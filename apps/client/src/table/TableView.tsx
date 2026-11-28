@@ -19,7 +19,6 @@ import {
   seats,
   handSuitOrder,
   sortHand,
-  suitGapShare,
   suitSymbols
 } from "./labels.js";
 import { DealAnimation } from "./DealAnimation.js";
@@ -249,9 +248,9 @@ export function TableView({
             : <span className={`seat-auction-call ${callChipClass(bid)}`} key={index}>{compactCallLabel(bid)}</span>)}</span> : null;
           // Beside a face-up hand at a side seat, the calls get their own row under the name, as wide as the hand.
           const callsInHead = !(revealed && (position === "left" || position === "right"));
-          // A hand still held (not dummy, not the face-up hands of a finished deal) along the top or bottom edge is fanned
-          // like the hand zone; dummy and the side seats keep their suit rows, laid out as dummy is on a real table.
-          const fanned = handLayout === "fan" && fixedPlayHands && !revealed && !isDummy && (position === "top" || position === "bottom");
+          // A face-up hand along the top or bottom edge is fanned like the hand zone; side seats keep their suit rows,
+          // laid out as dummy is on a real table.
+          const fanned = handLayout === "fan" && fixedPlayHands && !revealed && (position === "top" || position === "bottom");
           const fanOrder = fanned ? handSuitOrder(seatCards).flatMap((suit) => seatCards.filter((card) => card.suit === suit)) : [];
           const fanStyle = (card: Card) => fanned ? fanCardStyle(handLayout, fanOrder.indexOf(card), fanOrder.length) : undefined;
           const seatCanPlay = fixedPlayHands ? canAct && phase === "play" && shownActor === seat : playFromDummy && seat === dummySeat;
@@ -316,10 +315,10 @@ export function TableView({
 
       {fixedPlayHands || revealed ? null : <div className="hand-zone">
         {handSeat && handCards.length ? <section className="hand-panel" aria-label={`${seatNames[handSeat]}'s ${handIsInteractive ? "hand" : "cards"}`}>
-          <div className="cards-row" style={{ "--gap-share": suitGapShare(handCards) } as CSSProperties}>
+          <div className="cards-row">
             {handSeat !== bottomSeat || handIsDummy ? <span className="hand-tag" title={`${seatNames[handSeat]}${handIsDummy ? " · dummy" : ""}`}><span className={`seat-compass ${handIsDummy ? "dummy-compass" : ""}`} aria-hidden="true">{handSeat[0]!.toUpperCase()}</span><span className="sr-only">{seatNames[handSeat]}{handIsDummy ? ", dummy" : ""}</span></span> : null}
             {handCards.map((card, index) => {
-              const className = `playing-card ${isRedSuit(card.suit) ? "red-card" : ""} ${index > 0 && handCards[index - 1]!.suit !== card.suit ? "suit-gap" : ""}`;
+              const className = `playing-card ${isRedSuit(card.suit) ? "red-card" : ""}`;
               const fan = fanCardStyle(handLayout, index, handCards.length);
               return handIsInteractive && phase === "play"
                 ? <button className={`${className} ${hintedCards?.has(cardId(card)) ? "hinted-card" : ""} ${isQueued(handSeat, card) ? "queued-card" : ""}`} key={cardId(card)} style={fan} aria-label={`Play ${cardLabel(card)}`} disabled={cardsDisabled} onClick={() => onPlay?.(handSeat, card)}>{cardFace(card)}</button>

@@ -3,7 +3,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { TRAIT_PRESETS, type BotTraits, type Card, type Rank, type Suit } from "@contractplay/core";
 import type { OwnCharacter } from "@contractplay/persistence";
-import { botName, cardFace, claimText, handSuitOrder, isRedSuit, setBotFor, sortHand, suitGapShare, traitSummary } from "./labels.js";
+import { botName, cardFace, claimText, handSuitOrder, isRedSuit, setBotFor, sortHand, traitSummary } from "./labels.js";
 
 afterEach(cleanup);
 
@@ -53,18 +53,6 @@ describe("hand suit order", () => {
 
   it("sorts cards by that order and high to low within a suit", () => {
     expect(sortHand(hand("2A.K.3Q.T")).map(({ suit, rank }) => `${rank}${suit[0]}`)).toEqual(["As", "2s", "Kh", "Tc", "Qd", "3d"]);
-  });
-});
-
-describe("suit gap share", () => {
-  it("spreads the boundary gaps over the in-suit steps so the hand keeps its width", () => {
-    // 13 cards in four suits: 3 boundaries paid for by 9 in-suit steps.
-    expect(suitGapShare(sortHand(hand("AKQ.JT9.876.5432")))).toBeCloseTo(3 / 9);
-  });
-
-  it("is zero when no step lies inside a suit", () => {
-    expect(suitGapShare(sortHand(hand("A.K.Q.J")))).toBe(0);
-    expect(suitGapShare([])).toBe(0);
   });
 });
 

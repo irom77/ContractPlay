@@ -191,17 +191,6 @@ export function sortHand(cards: readonly Card[]): Card[] {
 }
 
 /**
- * Suit-group spacing for a spread hand of `count` cards: the extra room at each suit boundary is taken back from the
- * steps inside the suits, so the hand is exactly as wide as an evenly stepped one. Returns the share of one boundary
- * gap each in-suit step gives up.
- */
-export function suitGapShare(cards: readonly Card[]): number {
-  const boundaries = cards.slice(1).filter((card, index) => card.suit !== cards[index]!.suit).length;
-  const inSuitSteps = cards.length - 1 - boundaries;
-  return inSuitSteps > 0 ? boundaries / inSuitSteps : 0;
-}
-
-/**
  * Suit shapes drawn to be told apart at a glance rather than taken from whatever symbol font the system has: the spade
  * comes to a sharp point and the club is three separate round lobes; the heart is broad and round-shouldered and the
  * diamond is slim and pointed at both ends.

@@ -43,7 +43,7 @@
 <p align="center">Play, learn, and review contract bridge.</p>
 
 <p align="center">
-  <img src="docs/screenshots/bidding.png" alt="Bidding against bots: partner's 1♠ beside their seat, East's pass, and the bidding box in the middle of the table with 2♠ picked, its meaning, and Bid 2♠ to make it" width="49%" />
+  <img src="docs/screenshots/bidding.png" alt="Solo bidding against bots: partner's 1♠ and East's pass around the bidding box, with South's hand fanned across the bottom" width="49%" />
   <img src="docs/screenshots/play.png" alt="Card play: the contract and trick count in the status card, dummy across the table, the current trick, and the last trick beside the winner's place" width="49%" />
 </p>
 <p align="center">
