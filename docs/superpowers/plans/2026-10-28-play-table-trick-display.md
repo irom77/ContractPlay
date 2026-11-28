@@ -59,7 +59,7 @@
 - Consumes: Task 1 presentation state, `trickWinner`, contract strain, existing hand controls.
 - Produces: a four-position trick cross, displayed NS/EW completed-trick counts, and one responsive hand action row containing Show hint and Take back.
 
-- [x] **Step 1: Write failing UI tests** asserting cards carry seat-specific positioning classes; partnership totals reflect each completed trick's winner; Last trick is available after a trick but not during an in-progress trick; Show hint and Take back share a hand action row; Redo is disabled during the pause; and review transitions reset last-trick state.
+- [x] **Step 1: Write failing UI tests** asserting cards carry seat-specific positioning classes; partnership totals reflect each completed trick's winner; Last trick remains clickable during an in-progress trick without replacing its cards; Show hint and Take back share a hand action row; Redo is disabled during the pause; and review transitions reset last-trick state.
 - [x] **Step 2: Run the focused tests and confirm expected failures.** Run `pnpm exec vitest run apps/client/src/App.test.tsx -t "seat positions|partnership trick totals|hand action row"`.
 - [x] **Step 3: Implement the display.** Position North at top, East at right, South at bottom, West at left. Calculate NS/EW counts by applying the contract trump (if any) to each completed trick and mapping its winner to a partnership. Move Take back beside Show hint and the cards in the hand panel; keep controls usable at mobile widths. Record the user-facing change in `CHANGES.md`.
 - [x] **Step 4: Verify focused tests.** Run the command from Step 2 and confirm all targeted tests pass.
