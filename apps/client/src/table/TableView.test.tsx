@@ -179,6 +179,14 @@ describe("confirming calls", () => {
     expect(getByRole("button", { name: "2 spades" }).classList.contains("selected-bid")).toBe(true);
   });
 
+  it("keeps hearts and diamonds red in the confirmation button", async () => {
+    const { getByRole } = renderAuction(southToCall());
+    await userEvent.click(getByRole("button", { name: "2 hearts" }));
+    const confirm = getByRole("button", { name: "Confirm 2♥" });
+    expect(confirm.textContent).toBe("Bid 2♥");
+    expect(confirm.querySelector(".auction-call-red")?.textContent).toBe("♥");
+  });
+
   it("a second tap on the selected call, or the confirm button, makes it", async () => {
     const first = renderAuction(southToCall());
     await userEvent.click(first.getByRole("button", { name: "2 spades" }));

@@ -433,6 +433,7 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
 .call-preview strong { margin-right: .35em; color: var(--gold); font-family: var(--suit-font); }
 .call-preview strong.auction-call-red { color: #ff6b6b; }
 .call-preview .primary-button { flex: none; min-height: calc(4.7 * var(--u)); padding: 0 calc(1.6 * var(--u)); font-size: var(--text-m); white-space: nowrap; }
+.call-preview .primary-button .auction-call-red { color: var(--card-red); }
 /* A short screen (a phone on its side) has no height to spare: the meaning sits in a panel beside the box instead of under it. */
 @media (max-height: 500px) {
   .bid-picker { position: relative; }

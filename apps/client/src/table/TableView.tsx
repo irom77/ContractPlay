@@ -300,7 +300,7 @@ export function TableView({
             {confirmCalls ? <div className="call-preview">
               {selectedCall ? <>
                 <p role="status"><strong className={callChipClass(selectedCall)}>{compactCallLabel(selectedCall)}</strong> {confirmCalls.meaning(selectedCall)}</p>
-                <button className="primary-button" type="button" aria-label={`Confirm ${/^[1-7]/.test(selectedCall) ? compactCallLabel(selectedCall) : callLabel(selectedCall)}`} onClick={() => chooseCall(selectedCall)}>{/^[1-7]/.test(selectedCall) ? `Bid ${compactCallLabel(selectedCall)}` : callLabel(selectedCall)}</button>
+                <button className="primary-button" type="button" aria-label={`Confirm ${/^[1-7]/.test(selectedCall) ? compactCallLabel(selectedCall) : callLabel(selectedCall)}`} onClick={() => chooseCall(selectedCall)}>{/^[1-7]/.test(selectedCall) ? <>Bid {selectedCall[0]}<span className={callChipClass(selectedCall)}>{compactCallLabel(selectedCall).slice(1)}</span></> : callLabel(selectedCall)}</button>
               </> : <p className="quiet-copy">Tap a call to see what it means.</p>}
             </div> : null}
           </div> : null}
