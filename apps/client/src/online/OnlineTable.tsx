@@ -552,7 +552,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
       text: (index: number) => {
         const info = view.seats[game.auction[index]!.seat];
         const skill = info.kind === "bot" ? info.skill : info.kind === "human" && info.standIn ? info.standIn : "expert";
-        return explainBid(game.auction, index, view.style, skill);
+        return explainBid(game.auction, index, view.style, skill, view.revealed?.[game.auction[index]!.seat]);
       }
     };
   };

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Bidding explanations check revealed hands.** Completed-hand explanations flag when a call's conventional meaning does not fit the bidder's shown cards.
 - **Dummy stays in suit rows during play.** The fan layout only applies to the viewer's held hand; dummy's cards remain grouped by suit.
 - **Responsive table on phones through desktop.** The shared auction box fits narrow screens, keeps useful tap targets in portrait, and stays clear of player names in short landscape layouts. Portrait tablet sizing is bounded, while the card fan remains centered and fits the available width. The same layout applies across mocks and live tables.
 - **Settings for solo and online tables.** The hamburger menu now has one Settings panel for card layout, **Bid with one tap**, replay frequency, and bidding history order. Choose whether the newest or earliest bid appears nearest each player's name; that choice is remembered in this browser. Choose **Never**, **1 in 2** (the default), **1 in 3**, or **1 in 4** for replay frequency; that choice is remembered in this browser and applies to both solo and online play. At online tables, the player whose request starts a hand determines whether that hand may replay an archived deal. Admins see the same settings list.

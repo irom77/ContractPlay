@@ -23,6 +23,8 @@ type AuctionView = Readonly<{
   ours: readonly Placed[];
   theirs: readonly Placed[];
   style: HintStyle;
+  /** Supplied only when the bidder's cards are visible, such as after the hand ends. */
+  knownHand?: Hand | undefined;
   /** Whether the bidder uses the Expert bot's extra conventions: splinters, Reverse Drury and Lebensohl. */
   expert: boolean;
 }>;
@@ -56,7 +58,7 @@ export function highCardPoints(hand: Hand): number {
  * The meaning of the call at `index` in `auction`, judged from the calls made before it. `skill` is the level of the
  * player who made the call: only Expert uses splinters, Reverse Drury and Lebensohl.
  */
-export function explainBid(auction: readonly PublicBid[], index: number, style: HintStyle = "SAYC", skill: SkillLevel = "expert"): string {
+export function explainBid(auction: readonly PublicBid[], index: number, style: HintStyle = "SAYC", skill: SkillLevel = "expert", knownHand?: Hand): string {
   const entry = auction[index];
   if (!entry) return "";
   const prior = auction.slice(0, index);
@@ -68,7 +70,7 @@ export function explainBid(auction: readonly PublicBid[], index: number, style: 
   });
   const ours = bids.filter(({ seat }) => seat === me || seat === partner);
   const theirs = bids.filter(({ seat }) => seat !== me && seat !== partner);
-  const view: AuctionView = { prior, me, partner, bids, ours, theirs, style, expert: skill === "expert" };
+  const view: AuctionView = { prior, me, partner, bids, ours, theirs, style, expert: skill === "expert", knownHand };
 
   if (entry.bid === "pass") return explainPass(view);
   if (entry.bid === "double") return explainDouble(view);
@@ -225,7 +227,17 @@ function explainConvention(view: AuctionView, call: Contract): string | undefine
       if (at(4, "clubs")) return "Gerber: asks how many aces partner holds.";
       if (at(4, "notrump")) return "Quantitative 4NT: invites 6NT. Partner passes with a minimum and bids 6NT with a maximum.";
       if (first.level === 1) {
-        if (at(2, "spades")) return "Shows a weak hand with a long minor: asks partner to bid 3♣.";
+        if (at(2, "spades")) {
+          const longMajor = (["spades", "hearts"] as const)
+            .map((suit) => ({ suit, count: view.knownHand?.filter((card) => card.suit === suit).length ?? 0 }))
+            .find(({ count }) => count >= 5);
+          const longMinor = (["clubs", "diamonds"] as const)
+            .some((suit) => (view.knownHand?.filter((card) => card.suit === suit).length ?? 0) >= 6);
+          const mismatch = longMajor && !longMinor
+            ? ` The shown hand has ${longMajor.count} ${longMajor.suit}, so it does not fit that meaning.`
+            : "";
+          return `Shows a weak hand with a long minor: asks partner to bid 3♣.${mismatch}`;
+        }
         if (at(2, "notrump")) return "Invites game: 8–9 points, balanced. Partner passes with a minimum or bids 3NT with a maximum.";
         if (at(3, "notrump")) return "Bids game: 10–15 points with no interest in a major-suit fit. To play.";
         if (at(4, "diamonds")) return "Texas transfer: six or more hearts and enough for game. Partner is asked to bid 4♥.";
