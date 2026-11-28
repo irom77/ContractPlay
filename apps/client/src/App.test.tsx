@@ -380,7 +380,7 @@ describe("bridge table", () => {
     expect(menu.closest("details")!.classList.contains("game-menu")).toBe(true);
     // The hand's actions first, then this device's settings and hands, and dealing again apart at the end.
     expect(within(menu).getAllByRole("button", { hidden: true }).map((button) => button.textContent))
-      .toEqual(["Online tables", "Take back", "Auto play this hand", "Settings", "Bid with one tap", "Scores", "Recent hands", "About ContractPlay", "Deal a new hand"]);
+      .toEqual(["Online tables", "Take back", "Auto play this hand", "Settings", "Scores", "Recent hands", "About ContractPlay", "Deal a new hand"]);
     expect(menuItem("Take back")!.disabled).toBe(true);
     expect(menuItem("Deal a new hand")!.classList.contains("menu-danger")).toBe(true);
 
@@ -414,16 +414,18 @@ describe("bridge table", () => {
     expect(screen.getByText("East to bid")).toBeTruthy();
   });
 
-  it("switches to one-tap bidding from the game menu and remembers it", async () => {
+  it("switches to one-tap bidding in Settings and remembers it", async () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole("button", { name: "Start a new hand" }));
 
-    chooseMenu("Bid with one tap");
+    chooseMenu("Settings");
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Settings" })).getByRole("checkbox", { name: "Bid with one tap" }));
     expect(window.localStorage.getItem("contractplay.confirmCalls")).toBe("off");
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Settings" })).getByRole("button", { name: "Close" }));
     await user.click(screen.getByRole("button", { name: bidButtonLabel("1clubs") }));
     expect(screen.getByText("East to bid")).toBeTruthy();
-    expect(menuItem("Confirm each call")).toBeTruthy();
+    expect(menuItem("Settings")).toBeTruthy();
   });
 
   it("keeps the latest call visible in a long centered auction", async () => {
@@ -1907,6 +1909,17 @@ describe("solo deal replays", () => {
     expect(screen.queryByText(notice)).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(saved().currentRecord).toBeUndefined();
+  });
+
+  it("remembers the replay frequency and skips archive requests when set to Never", async () => {
+    const fetchMock = stubFetch(serving(replayRecord()));
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Start a new hand" }));
+    setSetting("Replay deals", "0");
+    expect(window.localStorage.getItem("contractplay.replayFrequency")).toBe("0");
+    chooseMenu("Deal a new hand");
+    await waitFor(() => expect(saved().handsStarted).toBe(2));
+    expect(calls(fetchMock, "/api/deals/replay")).toHaveLength(0);
   });
 
   it("starts one hand when New hand is pressed twice while the replay is being fetched", async () => {

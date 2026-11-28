@@ -432,7 +432,7 @@ export class TableObject extends DurableObject<Env> {
       const board = await this.env.SESSIONS.get(this.env.SESSIONS.idFromName(state.sessionId)).boardFor(state.id, state.handNumber);
       if (!board) return { state, refused: "not-ready" };
       beforeReduce = { ...state, sessionBoard: { ...board, index: state.handNumber } };
-    } else if (event.type === "message" && event.message.type === "deal" && retries > 0 && isReplayHand(state) && dealsNow(state, event.player)) {
+    } else if (event.type === "message" && event.message.type === "deal" && retries > 0 && isReplayHand(state, event.message.replayFrequency ?? 2) && dealsNow(state, event.player)) {
       const replay = await this.pickReplay(state);
       // The archive read let other messages in; this event was judged against a state that is gone, so judge it again.
       // Identity, not revision: connect and disconnect change the state without bumping it, and every change goes through save.

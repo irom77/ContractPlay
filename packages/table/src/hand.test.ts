@@ -78,6 +78,14 @@ describe("replayed hands", () => {
     expect(isReplayHand({ ...t, handNumber: 3 })).toBe(true);
     expect(isReplayHand({ ...t, handNumber: 1, sessionId: "session" })).toBe(false);
   });
+
+  it("uses the requested replay cadence, including never", () => {
+    const t = newTable();
+    expect(isReplayHand({ ...t, handNumber: 2 }, 3)).toBe(true);
+    expect(isReplayHand({ ...t, handNumber: 3 }, 3)).toBe(false);
+    expect(isReplayHand({ ...t, handNumber: 3 }, 4)).toBe(true);
+    expect(isReplayHand({ ...t, handNumber: 1 }, 0)).toBe(false);
+  });
 });
 
 describe("dealing", () => {

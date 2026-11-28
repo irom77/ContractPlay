@@ -9,8 +9,10 @@ import { GameMenu, type GameMenuItem } from "../table/GameMenu.js";
 import { FullscreenButton, useFullscreen } from "../table/FullscreenButton.js";
 import { ReloadButton } from "../table/ReloadButton.js";
 import { FORCED_PLAY_MS, forcedPlayEnabled } from "../table/forcedPlay.js";
-import { browserStorage, handLayoutMenuLabel, loadHandLayout, saveHandLayout, type HandLayout } from "../table/handLayout.js";
-import { confirmCallsMenuItem, loadConfirmCalls, saveConfirmCalls } from "../table/confirmCalls.js";
+import { browserStorage, loadHandLayout, saveHandLayout } from "../table/handLayout.js";
+import { loadConfirmCalls, saveConfirmCalls } from "../table/confirmCalls.js";
+import { loadReplayFrequency, saveReplayFrequency, type ReplayFrequency } from "../table/replayFrequency.js";
+import { UserPreferences } from "../table/UserPreferences.js";
 import { queuedPlay, queueStillValid, type QueuedCard } from "../table/queuedCard.js";
 import { bottomSeatFor } from "../table/bottomSeat.js";
 import { TableView } from "../table/TableView.js";
@@ -261,11 +263,10 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
   const previousHand = useRef<number | undefined>(undefined);
   const [forcedPlayOn] = useState(() => forcedPlayEnabled(storage));
   const [handLayout, setHandLayout] = useState(() => loadHandLayout(storage));
-  const switchHandLayout = () => { const next: HandLayout = handLayout === "fan" ? "line" : "fan"; setHandLayout(next); saveHandLayout(storage, next); };
   const [confirmCallsOn, setConfirmCallsOn] = useState(() => loadConfirmCalls(storage));
-  const confirmItem = confirmCallsMenuItem(confirmCallsOn, () => { const next = !confirmCallsOn; setConfirmCallsOn(next); saveConfirmCalls(storage, next); });
-  const handLayoutItem: GameMenuItem = { id: "hand-layout", label: handLayoutMenuLabel(handLayout), onSelect: switchHandLayout,
-    title: handLayout === "fan" ? "Lay every hand flat in a row, remembered in this browser" : "Hold every hand in a curved fan, remembered in this browser" };
+  const [replayFrequency, setReplayFrequency] = useState(() => loadReplayFrequency(storage));
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsItem: GameMenuItem = { id: "settings", label: "Settings", onSelect: () => setSettingsOpen(true) };
   // A take-back is on its way; the view it brings is remembered so a forced card there waits for the player.
   const takeBackSent = useRef(false);
   const [takenBackTo, setTakenBackTo] = useState<number>();
@@ -457,8 +458,20 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
 
   const send = (message: Outgoing) => {
     setNotice(undefined);
-    connection.current?.send(message);
+    connection.current?.send(message.type === "deal" ? { ...message, replayFrequency } : message);
   };
+
+  const settingsDialog = settingsOpen ? <div className="about-backdrop" onClick={() => setSettingsOpen(false)}>
+    <section className="about-dialog menu-dialog" role="dialog" aria-modal="true" aria-label="Settings" onClick={(event) => event.stopPropagation()}>
+      <h2>Settings</h2>
+      <section className="menu-settings" aria-label="User settings">
+        <UserPreferences handLayout={handLayout} onHandLayout={(next) => { setHandLayout(next); saveHandLayout(storage, next); }}
+          oneTap={!confirmCallsOn} onOneTap={(oneTap) => { const next = !oneTap; setConfirmCallsOn(next); saveConfirmCalls(storage, next); }}
+          replayFrequency={replayFrequency} onReplayFrequency={(next: ReplayFrequency) => { setReplayFrequency(next); saveReplayFrequency(storage, next); }} />
+      </section>
+      <button className="primary-button" type="button" autoFocus onClick={() => setSettingsOpen(false)}>Close</button>
+    </section>
+  </div> : null;
 
   const backButton = <button className="secondary-button" type="button" onClick={onLeave}>Back to lobby</button>;
   const statusLine = <>
@@ -597,8 +610,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
       ...rubberItem,
       { id: "hands", label: "Recent hands", onSelect: onRecentHands, title: "Review recent finished hands; you keep your seat" },
       seatingItem,
-      handLayoutItem,
-      confirmItem,
+      settingsItem,
       {
         id: "take-back", label: "Take back", disabled: inputDisabled || !canTakeBack(game, view.seats, yourSeat),
         title: "Undo your last call or card, and any bot play since, to choose again",
@@ -674,6 +686,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
               {view.claimRejected ? <p className="claim-notice" role="status">{claimRejectedText(view.claimRejected)}</p> : null}
               {replayLine}
               {rubberDialog}
+              {settingsDialog}
               {statusLine}
             </>}
           />
@@ -697,7 +710,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
       { id: "lobby", label: "Back to lobby", onSelect: onLeave, title: yourSeat ? "Keep your seat and return to the lobby" : "Return to the lobby" },
       seatingItem,
       ...rubberItem,
-      handLayoutItem,
+      settingsItem,
       ...(yourSeat ? [{ id: "leave", label: "Leave the table", tone: "danger" as const, disabled: status !== "open" || leaving,
         title: "Give up your seat and return to the lobby", onSelect: () => { setLeaving(true); send({ type: "leave" }); } }] : [])
     ];
@@ -733,6 +746,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
                 </>}
               </section>}
               {rubberDialog}
+              {settingsDialog}
               {statusLine}
             </>}
           />
@@ -742,6 +756,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
   }
 
   return <SeatingPanel view={view} own={ownCharacters} totals={totals} rubberSummary={rubberSummary} rubberHand={rubberHand} scorecard={scorecard()} statusLine={statusLine} backButton={backButton} copyNote={copyNote}
+    onOpenSettings={() => setSettingsOpen(true)} settingsDialog={settingsDialog}
     onBackToTable={seatingOpen && game && (view.revealed ? !view.handInProgress : !!yourSeat && (isLive(game) || holding)) ? () => setSeatingAt(undefined) : undefined}
     onCopy={() => {
       const link = `${location.origin}${location.pathname}#/table/${view.id}`;

@@ -10,6 +10,8 @@ export type TableStyle = "SAYC" | "2/1";
 /** How a table scores: rubber bridge (the default for new tables), or running duplicate-style totals (tables made before rubbers). */
 export type TableScoring = "rubber" | "duplicate";
 export const TABLE_SCORINGS: readonly TableScoring[] = ["rubber", "duplicate"];
+/** Replay one archived deal every N hands; zero disables replay offers. */
+export type ReplayFrequency = 0 | 2 | 3 | 4;
 
 export type SeatInfo =
   | { kind: "empty" }
@@ -71,7 +73,7 @@ export type ClientMessage =
   /** With `character` or `custom`, the seat gets that bot and its skill (the sent `skill` is ignored). */
   | { type: "setBot"; seat: Seat; skill: SkillLevel; character?: string; custom?: CustomBot }
   | { type: "clearSeat"; seat: Seat }
-  | { type: "deal" }
+  | { type: "deal"; replayFrequency?: ReplayFrequency }
   | { type: "act"; handNumber: number; revision: number; action: GameAction }
   | { type: "handToBot"; seat: Seat } | { type: "resume" } | { type: "autoPlay" }
   | { type: "takeBack" } | { type: "cancelHand" }
@@ -151,7 +153,13 @@ export function parseClientMessage(raw: string): ClientMessage | undefined {
       const character = typeof data.character === "string" ? botCharacter(data.character) : undefined;
       return character ? { type: "setBot", seat, skill: character.skill, character: character.id } : undefined;
     }
-    case "leave": case "refresh": case "deal": case "resume": case "autoPlay": case "takeBack": case "cancelHand": case "withdrawClaim": return { type: data.type };
+    case "leave": case "refresh": case "resume": case "autoPlay": case "takeBack": case "cancelHand": case "withdrawClaim": return { type: data.type };
+    case "deal": {
+      const frequency = data.replayFrequency;
+      return frequency === undefined ? { type: "deal" }
+        : frequency === 0 || frequency === 2 || frequency === 3 || frequency === 4 ? { type: "deal", replayFrequency: frequency }
+          : undefined;
+    }
     case "rename": {
       const name = cleanName(data.name, MAX_TABLE_NAME);
       return name === undefined ? undefined : { type: "rename", name };

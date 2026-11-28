@@ -94,7 +94,7 @@ const expectations: Record<string, () => Promise<void> | void> = {
     const menu = screen.getByRole("group", { name: "Game menu" });
     expect(menu.closest("details")!.open).toBe(true);
     expect(within(menu).getByRole("button", { name: "Back to lobby" })).toBeTruthy();
-    expect(within(menu).getByRole("button", { name: "Lay cards in a line" })).toBeTruthy();
+    expect(within(menu).getByRole("button", { name: "Settings" })).toBeTruthy();
     expect((within(menu).getByRole("button", { name: "Take back" }) as HTMLButtonElement).disabled).toBe(false);
     expect(within(menu).getByRole("button", { name: "Cancel this hand" })).toBeTruthy();
     expect(within(menu).getByRole("button", { name: "Scores" })).toBeTruthy();
@@ -224,7 +224,7 @@ const expectations: Record<string, () => Promise<void> | void> = {
     const menu = screen.getByRole("group", { name: "Game menu" });
     expect(menu.closest("details")!.open).toBe(true);
     expect(within(menu).getAllByRole("button").map((button) => button.textContent)).toEqual(
-      ["Online tables", "Claim", "Take back", "Auto play this hand", "Settings", "Bid with one tap", "Scores", "Recent hands", "About ContractPlay", "Deal a new hand"]);
+      ["Online tables", "Claim", "Take back", "Auto play this hand", "Settings", "Scores", "Recent hands", "About ContractPlay", "Deal a new hand"]);
     // No Take back or Redo buttons on the table itself.
     expect(document.querySelector(".history-controls")).toBeNull();
   },

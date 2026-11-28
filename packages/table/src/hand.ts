@@ -44,8 +44,9 @@ export function dealsNow(state: TableState, player: PlayerId | undefined): boole
   return readyNeeded(state).every((needed) => needed === player || ready.includes(needed));
 }
 
-/** Whether the next hand is a replay: every second hand (2nd, 4th, …) at a table outside a duplicate session. */
-export const isReplayHand = (state: TableState): boolean => !state.sessionId && (state.handNumber + 1) % 2 === 0;
+/** Whether the next hand meets the selected replay cadence at a table outside a duplicate session. */
+export const isReplayHand = (state: TableState, frequency: 0 | 2 | 3 | 4 = 2): boolean =>
+  !state.sessionId && frequency > 0 && (state.handNumber + 1) % frequency === 0;
 
 /** The vulnerability a replay must be played at: the rubber's at a rubber table, otherwise the archived deal's own. */
 export function replayVulnerability(state: TableState): Vulnerability | undefined {

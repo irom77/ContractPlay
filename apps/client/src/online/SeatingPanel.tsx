@@ -7,6 +7,7 @@ import { ContractOutcome } from "../table/ResultSummary.js";
 import { botCharacter } from "@contractplay/core";
 import { aggressionNames, botName, claimText, contractText, onlineBotOptions, seatNames, seats, setBotFor, skillNames, traitSummary } from "../table/labels.js";
 import { ReloadButton } from "../table/ReloadButton.js";
+import { GameMenu } from "../table/GameMenu.js";
 
 export type Outgoing = Exclude<ClientMessage, { type: "hello" }>;
 
@@ -33,7 +34,7 @@ export function DealButton({ view, newRubber, className = "primary-button", send
 }
 
 /** Between hands, for anyone unseated, or opened from the game menu mid-hand (then read-only): the four seats with their controls, the totals, the last result, and Deal. */
-export function SeatingPanel({ view, own, totals, rubberSummary, rubberHand, scorecard, statusLine, backButton, copyNote, onCopy, onBackToTable, send }: {
+export function SeatingPanel({ view, own, totals, rubberSummary, rubberHand, scorecard, statusLine, backButton, copyNote, onCopy, onBackToTable, onOpenSettings, settingsDialog, send }: {
   view: TableViewData; totals: string;
   own: readonly OwnCharacter[];
   /** A rubber table's rubber, shown as its scoresheet, and the last hand's line on it. */
@@ -42,6 +43,8 @@ export function SeatingPanel({ view, own, totals, rubberSummary, rubberHand, sco
   scorecard?: React.ReactNode; statusLine: React.ReactNode; backButton: React.ReactNode; copyNote: string | undefined; onCopy(): void;
   /** Back to the table the viewer opened seating from: the hand in play, or the finished hand laid out face-up. */
   onBackToTable?: (() => void) | undefined;
+  onOpenSettings(): void;
+  settingsDialog: React.ReactNode;
   send(message: Outgoing): void;
 }) {
   // Each open seat's bot choice: a skill level for a table bot, or a named bot's id.
@@ -82,11 +85,13 @@ export function SeatingPanel({ view, own, totals, rubberSummary, rubberHand, sco
           <span className="brand"><span className="brand-mark">C</span>ContractPlay</span>
           <span className="table-tools-row">
             {onBackToTable ? <button className="primary-button" type="button" onClick={onBackToTable}>Back to the table</button> : null}
+            <GameMenu items={[{ id: "settings", label: "Settings", onSelect: onOpenSettings }]} />
             <button className="secondary-button" type="button" onClick={onCopy}>Copy table link</button>
             {backButton}
             <ReloadButton />
           </span>
         </div>
+        {settingsDialog}
         <div className="lobby-panel">
           <div className="section-heading">
             <TableName name={view.name} canRename={yourSeat !== undefined && view.host === yourSeat} send={send} />

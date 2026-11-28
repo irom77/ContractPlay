@@ -342,10 +342,10 @@ describe("deal replays at online tables", () => {
     await waitFor(id, (s) => (s.nextHandReady?.length ?? 0) === 3);
   }
   /** Deals a hand and has everyone pass it out; resolves with the finished state. */
-  async function playPassedOut(id: string, clients: Awaited<ReturnType<typeof seatedFour>>) {
+  async function playPassedOut(id: string, clients: Awaited<ReturnType<typeof seatedFour>>, replayFrequency: 0 | 2 | 3 | 4 = 2) {
     const before = await state(id);
     if (before.game) await othersReady(id, clients);
-    clients[0]!.client.send({ type: "deal" });
+    clients[0]!.client.send({ type: "deal", replayFrequency });
     let current = await waitFor(id, (s) => s.handNumber === before.handNumber + 1);
     const dealt = current;
     for (let n = 0; n < 4; n++) {
@@ -383,6 +383,18 @@ describe("deal replays at online tables", () => {
     try { for (;;) views.push(await clients[0]!.client.view()); } catch { /* drained */ }
     expect(views.at(-1)!.replay).toMatchObject({ firstPlayedAt: 0, rescored: expect.any(Boolean) });
     expect((await results(3)).filter((row) => row.deal_id === dealId)).toHaveLength(2);
+  });
+
+  it("uses the frequency sent by the player whose request starts the hand", async () => {
+    const seeded = deal(createDeck().reverse());
+    const dealId = await new DealArchive(env.DB).record({ deal: seeded, dealer: "east", vulnerability: "None", actions: passedOut("east"), source: "online", playedAt: 0 });
+    const id = await table();
+    const clients = await seatedFour(id);
+    await playPassedOut(id, clients, 3);
+    const second = await playPassedOut(id, clients, 3);
+    expect(second.dealt.replay).toBeUndefined();
+    const third = await playPassedOut(id, clients, 3);
+    expect(third.dealt.replay?.dealId).toBe(dealId);
   });
 
   it("deals and finishes hands normally when the archive tables are missing", async () => {

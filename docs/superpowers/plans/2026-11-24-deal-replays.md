@@ -17,7 +17,7 @@ Solo calls two same-origin HTTP routes. Both sides show the replay through the e
 
 ## Global Constraints
 
-- Replay eligibility: `first_played_at <= now - 86_400_000` (24 h). Replays on hands 2, 4, 6, … of each table / solo run.
+- Replay eligibility: `first_played_at <= now - 86_400_000` (24 h). The browser preference selects the cadence (1 in 2 by default; 1 in 3, 1 in 4, or never); online uses the requester who starts the hand. No replays in duplicate sessions.
 - No replays in duplicate sessions (`state.sessionId`). Rubber replays keep the archived deal and dealer and play at the rubber's vulnerability.
 - Headline comparison: `compareWithField` method `butler` (record `scoring: "IMP"`), from the viewer's partnership; observers use NS.
 - Field: the original result plus at most the 50 most recent other results, identical rows grouped with `multiplicity`.
