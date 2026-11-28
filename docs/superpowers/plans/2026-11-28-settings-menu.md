@@ -2,9 +2,9 @@
 
 > **For agentic workers:** Implement inline in this session. Work task by task and follow TDD for behavior changes.
 
-**Goal:** Put table preferences in a Settings panel and let users choose a remembered replay frequency that applies in solo and online play.
+**Goal:** Put table preferences in a Settings panel and let users choose remembered replay cadence and bidding history order in solo and online play.
 
-**Architecture:** Add a shared browser-storage helper for replay frequency, with values `2 | 3 | 4 | 0` (0 means never). Solo reads it before requesting an archive replay; online sends it with each deal request and the server uses that requester's value when choosing a replay. Both table menus open a Settings panel containing card layout, call confirmation, and replay frequency.
+**Architecture:** Add shared browser-storage helpers for replay frequency, with values `2 | 3 | 4 | 0` (0 means never), and bidding history order (`newest | chronological`). Solo reads replay frequency before requesting an archive replay; online sends it with each deal request and the server uses that requester's value when choosing a replay. Both table menus open a Settings panel containing card layout, call confirmation, replay frequency, and bidding history order. The shared table view renders calls according to the saved order.
 
 **Tech Stack:** TypeScript, React, pnpm workspace, Vitest, Cloudflare Durable Objects.
 
@@ -17,6 +17,7 @@
 - Persist the replay frequency in browser storage.
 - Online replay selection happens server-side when a deal request starts a hand; validate the request value and pass it through the protocol boundary.
 - Keep the same settings list for admins and regular players.
+- Bidding history order defaults to newest first; chronological puts the earliest call nearest the player's name.
 
 ## Review Focus
 
@@ -25,6 +26,7 @@
 3. Online client sends the saved value and server uses that request's value. Test protocol parsing and table object dispatch.
 4. Settings persistence when storage throws: render/use defaults without crashing. Test helper safely reads and writes.
 5. Benchmark/duplicate-session tables: remain excluded from normal replay behavior. Test existing session and benchmark checks remain green.
+6. Bidding history order: both choices preserve the complete auction and call explanation indexes; test displayed order and persistence fallback.
 
 ---
 
@@ -73,3 +75,19 @@
 - [x] Update README and replay plan to document Settings and configurable cadence with the existing default.
 - [x] Record the behavior in CHANGES and update the live replay verification note in TODO.
 - [x] Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm web:verify` as required before pushing; all pass on the final tree.
+
+### Task 4: Remembered bidding history order
+
+**Files:**
+- Create: `apps/client/src/table/biddingHistoryOrder.ts`
+- Test: `apps/client/src/table/biddingHistoryOrder.test.ts`
+- Modify: `apps/client/src/table/UserPreferences.tsx`, `UserPreferences.test.tsx`, `TableView.tsx`, `TableView.test.tsx`, `App.tsx`, and `online/OnlineTable.tsx`
+- Modify: `README.md`, `CHANGES.md`, and this plan
+
+**Interfaces:**
+- Preference values are `"newest" | "chronological"`, stored at `contractplay.biddingHistoryOrder`; absent, invalid, or inaccessible storage defaults to `"newest"`.
+- `TableView` accepts an optional `biddingHistoryOrder`, defaulting to `"newest"`; chronological renders calls in auction order.
+- [x] Add failing tests for preference round-trip/fallback, Settings control, and the order of repeated calls by one seat.
+- [x] Verify the tests fail before implementation, then implement persistence and shared view wiring.
+- [x] Run `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `pnpm web:verify`; all pass.
+- [x] Update user-facing docs. No screenshot refresh is needed because the prescribed bidding screenshot contains only one call beside each name and the default order is unchanged.

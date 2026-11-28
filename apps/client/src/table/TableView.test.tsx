@@ -120,6 +120,26 @@ describe("card backs at hidden seats", () => {
   });
 });
 
+describe("bidding history order", () => {
+  const gameWithRepeatedBidder = () => apply(newGame(),
+    { type: "bid", seat: "north", bid: "1clubs" }, { type: "bid", seat: "east", bid: "pass" },
+    { type: "bid", seat: "south", bid: "1hearts" }, { type: "bid", seat: "west", bid: "pass" },
+    { type: "bid", seat: "north", bid: "2hearts" }, { type: "bid", seat: "east", bid: "pass" },
+    { type: "bid", seat: "south", bid: "pass" }, { type: "bid", seat: "west", bid: "pass" });
+
+  it("shows the newest bid nearest the name by default and can show chronological order", () => {
+    const game = gameWithRepeatedBidder();
+    const newest = renderTable(publicGame(game, []), { showCalls: true });
+    const newestCalls = newest.getByRole("group", { name: "North calls" }).querySelectorAll(".seat-auction-call");
+    expect([...newestCalls].map((call) => call.textContent)).toEqual(["2♥", "1♣"]);
+    newest.unmount();
+
+    const chronological = renderTable(publicGame(game, []), { showCalls: true, biddingHistoryOrder: "chronological" });
+    const chronologicalCalls = chronological.getByRole("group", { name: "North calls" }).querySelectorAll(".seat-auction-call");
+    expect([...chronologicalCalls].map((call) => call.textContent)).toEqual(["1♣", "2♥"]);
+  });
+});
+
 describe("bot seat badges", () => {
   it("draws bot seats as computers and the rest as circles", () => {
     const { container } = renderTable(publicGame(newGame(), ["north"]), { botSeats: ["east", "west"] });

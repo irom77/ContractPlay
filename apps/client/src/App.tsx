@@ -53,6 +53,7 @@ import { GameMenu, type GameMenuItem } from "./table/GameMenu.js";
 import { loadConfirmCalls, saveConfirmCalls } from "./table/confirmCalls.js";
 import { loadHandLayout, saveHandLayout, type HandLayout } from "./table/handLayout.js";
 import { loadReplayFrequency, saveReplayFrequency, type ReplayFrequency } from "./table/replayFrequency.js";
+import { loadBiddingHistoryOrder, saveBiddingHistoryOrder, type BiddingHistoryOrder } from "./table/biddingHistoryOrder.js";
 import { UserPreferences } from "./table/UserPreferences.js";
 import { ContractOutcome } from "./table/ResultSummary.js";
 import { FieldResult } from "./table/FieldResult.js";
@@ -191,6 +192,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   const [handLayout, setHandLayout] = useState(() => loadHandLayout(persistence.storage));
   const [confirmCallsOn, setConfirmCallsOn] = useState(() => loadConfirmCalls(persistence.storage));
   const [replayFrequency, setReplayFrequency] = useState(() => loadReplayFrequency(persistence.storage));
+  const [biddingHistoryOrder, setBiddingHistoryOrder] = useState(() => loadBiddingHistoryOrder(persistence.storage));
   // The position a take-back returned to: a forced card there waits for the player instead of replaying at once.
   const [takenBackTo, setTakenBackTo] = useState<GameState>();
   const [scoring, setScoring] = useState<ScoringFormat>(initialSetup.scoring);
@@ -918,7 +920,8 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     {playAgainstBots ? <><label>Your seat<select aria-label="Your seat" value={userSeat} onChange={(event) => setUserSeat(event.target.value as Seat)}>{seats.map((seat) => <option key={seat} value={seat}>{seatNames[seat]}</option>)}</select></label><BotCastFields cast={cast} onChange={setCast} records={castRecords} own={ownCharacters} onOwnChange={saveOwn} initialEditing={preview?.editingCharacter} />{castHasCustom(cast, ownCharacters) ? <><label>Bot skill<select aria-label="Bot skill" value={botSkill} onChange={(event) => setBotSkill(event.target.value as SkillLevel)}><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option><option value="expert">Expert</option></select></label><label>Bot aggressiveness<select aria-label="Bot aggressiveness" value={botAggression} onChange={(event) => setBotAggression(event.target.value as Aggression)}>{aggressionOptions}</select></label></> : null}<label>Bot bidding style<select aria-label="Bot bidding style" value={biddingStyle} onChange={(event) => setBiddingStyle(event.target.value as "SAYC" | "2/1")}><option value="SAYC">Basic SAYC</option><option value="2/1">Basic 2/1</option></select></label></> : null}
     <UserPreferences handLayout={handLayout} onHandLayout={chooseHandLayout} oneTap={!confirmCallsOn}
       onOneTap={(oneTap) => { const next = !oneTap; setConfirmCallsOn(next); saveConfirmCalls(persistence.storage, next); }}
-      replayFrequency={replayFrequency} onReplayFrequency={(next: ReplayFrequency) => { setReplayFrequency(next); saveReplayFrequency(persistence.storage, next); }} />
+      replayFrequency={replayFrequency} onReplayFrequency={(next: ReplayFrequency) => { setReplayFrequency(next); saveReplayFrequency(persistence.storage, next); }}
+      biddingHistoryOrder={biddingHistoryOrder} onBiddingHistoryOrder={(next: BiddingHistoryOrder) => { setBiddingHistoryOrder(next); saveBiddingHistoryOrder(persistence.storage, next); }} />
     <label className="setup-check"><input type="checkbox" checked={hintsOn} onChange={toggleHints} />Show hints while bidding and playing</label>
     <label className="setup-check"><input type="checkbox" checked={forcedPlayOn} onChange={toggleForcedPlay} />Play forced cards automatically</label>
   </>;
@@ -1143,6 +1146,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
           bottomSeat={bottomSeat}
           botSeats={playAgainstBots ? seats.filter((seat) => seat !== userSeat) : undefined}
           handLayout={handLayout}
+          biddingHistoryOrder={biddingHistoryOrder}
           seatLabel={(seat) => {
             const character = playAgainstBots ? castCharacterAt(cast, seat, userSeat, ownCharacters) : undefined;
             return character ? <span className="online-seat-label bot-name-tag" title={`${character.name}: ${character.blurb}`}><span className="online-seat-name">{character.name}</span></span> : null;

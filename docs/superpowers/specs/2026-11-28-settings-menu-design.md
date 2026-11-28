@@ -9,7 +9,9 @@ Give players one place in the table hamburger menu for personal play preferences
 - Add a Settings submenu/dialog to the solo and online table menus.
 - Group existing card layout and one-tap bidding controls there; retain their existing browser-persisted behavior.
 - Add a replay frequency setting, defaulting to the current one replay opportunity every two hands (1 in 2), with choices for other frequencies and no replays.
+- Add a remembered setting for per-seat bidding history order: newest call nearest the player's name (default) or earliest call nearest (chronological).
 - Persist the replay frequency in browser storage. For solo, use it when selecting replay deals. For online, include it with the deal request; the player whose request starts a hand determines that hand's replay frequency.
+- Persist bidding history order in browser storage and apply it to the call chips beside every player's name, during bidding and in revealed hands, in both solo and online tables.
 - Keep the same settings list for admins and regular players. The structure can accept admin-only entries later if a real setting needs one.
 - Update focused tests, README, TODO, CHANGES, and the relevant replay plan as needed.
 
@@ -18,6 +20,7 @@ Give players one place in the table hamburger menu for personal play preferences
 - Account-syncing preferences across devices.
 - Adding admin-only settings or changing permissions.
 - Changing replay eligibility, archive pools, or duplicate-session behavior.
+- Changing auction data or the ordering used by bidding explanations; only the visual order of each seat's displayed calls changes.
 
 ## Constraints
 
@@ -37,3 +40,4 @@ Give players one place in the table hamburger menu for personal play preferences
 - The person whose deal request starts an online hand supplies the replay frequency for that hand; all table players then share the resulting deal.
 - Show the same settings to admins and non-admins until admin-specific preferences exist.
 - The implementer will choose a small set of intuitive replay frequencies that includes Never and the default 1 in 2.
+- Bidding history order defaults to newest first, preserving current behavior. The alternate is chronological, with the earliest call nearest the player's name.

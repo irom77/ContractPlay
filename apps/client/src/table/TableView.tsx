@@ -24,6 +24,7 @@ import {
 } from "./labels.js";
 import { DealAnimation } from "./DealAnimation.js";
 import { defaultHandLayout, fanCardStyle, type HandLayout } from "./handLayout.js";
+import { type BiddingHistoryOrder } from "./biddingHistoryOrder.js";
 
 const tablePositions = ["bottom", "left", "top", "right"] as const;
 const liveTurnPhase = (phase: PublicGame["phase"]) => phase === "auction" || phase === "play";
@@ -81,6 +82,8 @@ export type TableViewProps = {
   overlay?: React.ReactNode;             // score panel, review/history controls, hint controls, messages
   /** How held hands (the hand zone and the backs at hidden seats) are spread: an arcing fan or a flat line. */
   handLayout?: HandLayout;
+  /** Whether each seat's newest or earliest call is nearest the player's name. */
+  biddingHistoryOrder?: BiddingHistoryOrder;
 };
 
 const tableWatermark = <svg className="table-watermark" viewBox="0 0 240 240" aria-hidden="true" focusable="false">
@@ -95,7 +98,7 @@ const MIN_PANEL_WIDTH = 320;
 /** The bridge table: status, seats with their calls and dummy, the trick, the bid picker, and the hand zone. */
 export function TableView({
   game, bottomSeat, actingSeat, displayedTrick, showCalls, onToggleCalls, lastTrickOpen, onToggleLastTrick, showBottomHand, fixedSeatHands = false, showBacksAtBottom = false, exposedSeat,
-  queueSeats, queuedCard, onQueue, cardsDisabled = false, bidsDisabled = false, statusText, ariaLabel, boardLabel, botSeats, seatLabel, onBid, onPlay, hintedBid, hintedCards, explainCall, confirmCalls, matchScore, revealedHands, dealing = false, tools, toolsNote, overlay, handLayout = defaultHandLayout
+  queueSeats, queuedCard, onQueue, cardsDisabled = false, bidsDisabled = false, statusText, ariaLabel, boardLabel, botSeats, seatLabel, onBid, onPlay, hintedBid, hintedCards, explainCall, confirmCalls, matchScore, revealedHands, dealing = false, tools, toolsNote, overlay, handLayout = defaultHandLayout, biddingHistoryOrder = "newest"
 }: TableViewProps): React.JSX.Element {
   const auctionListRef = useRef<HTMLOListElement>(null);
   const bidPickerRef = useRef<HTMLDivElement>(null);
@@ -239,8 +242,9 @@ export function TableView({
           const isDummy = dummyVisible && seat === dummySeat;
           const isBot = botSeats?.includes(seat) ?? false;
           const points = revealed ? highCardPoints([...revealed[seat]]) : undefined;
-          // A seat's calls read newest first: its latest call is the leftmost in the row.
-          const callChips = seatCalls.length ? <span className="seat-auction-calls" role="group" aria-label={`${seatNames[seat]} calls`}>{[...seatCalls].reverse().map(({ bid, index }) => explainCall
+          // Calls can read newest first or chronological, with the chosen end nearest the player's name.
+          const orderedSeatCalls = biddingHistoryOrder === "newest" ? [...seatCalls].reverse() : seatCalls;
+          const callChips = seatCalls.length ? <span className="seat-auction-calls" role="group" aria-label={`${seatNames[seat]} calls`}>{orderedSeatCalls.map(({ bid, index }) => explainCall
             ? <button type="button" className={`seat-auction-call ${callChipClass(bid)} ${shownExplanation === index ? "explained-call" : ""}`} key={index} aria-expanded={shownExplanation === index} aria-label={`Explain ${seatNames[seat]}'s ${callLabel(bid)}`} title="What does this call mean?" onClick={() => explainCall.onToggle(index)}>{compactCallLabel(bid)}</button>
             : <span className={`seat-auction-call ${callChipClass(bid)}`} key={index}>{compactCallLabel(bid)}</span>)}</span> : null;
           // Beside a face-up hand at a side seat, the calls get their own row under the name, as wide as the hand.

@@ -12,6 +12,7 @@ import { FORCED_PLAY_MS, forcedPlayEnabled } from "../table/forcedPlay.js";
 import { browserStorage, loadHandLayout, saveHandLayout } from "../table/handLayout.js";
 import { loadConfirmCalls, saveConfirmCalls } from "../table/confirmCalls.js";
 import { loadReplayFrequency, saveReplayFrequency, type ReplayFrequency } from "../table/replayFrequency.js";
+import { loadBiddingHistoryOrder, saveBiddingHistoryOrder, type BiddingHistoryOrder } from "../table/biddingHistoryOrder.js";
 import { UserPreferences } from "../table/UserPreferences.js";
 import { queuedPlay, queueStillValid, type QueuedCard } from "../table/queuedCard.js";
 import { bottomSeatFor } from "../table/bottomSeat.js";
@@ -265,6 +266,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
   const [handLayout, setHandLayout] = useState(() => loadHandLayout(storage));
   const [confirmCallsOn, setConfirmCallsOn] = useState(() => loadConfirmCalls(storage));
   const [replayFrequency, setReplayFrequency] = useState(() => loadReplayFrequency(storage));
+  const [biddingHistoryOrder, setBiddingHistoryOrder] = useState(() => loadBiddingHistoryOrder(storage));
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settingsItem: GameMenuItem = { id: "settings", label: "Settings", onSelect: () => setSettingsOpen(true) };
   // A take-back is on its way; the view it brings is remembered so a forced card there waits for the player.
@@ -467,7 +469,8 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
       <section className="menu-settings" aria-label="User settings">
         <UserPreferences handLayout={handLayout} onHandLayout={(next) => { setHandLayout(next); saveHandLayout(storage, next); }}
           oneTap={!confirmCallsOn} onOneTap={(oneTap) => { const next = !oneTap; setConfirmCallsOn(next); saveConfirmCalls(storage, next); }}
-          replayFrequency={replayFrequency} onReplayFrequency={(next: ReplayFrequency) => { setReplayFrequency(next); saveReplayFrequency(storage, next); }} />
+          replayFrequency={replayFrequency} onReplayFrequency={(next: ReplayFrequency) => { setReplayFrequency(next); saveReplayFrequency(storage, next); }}
+          biddingHistoryOrder={biddingHistoryOrder} onBiddingHistoryOrder={(next: BiddingHistoryOrder) => { setBiddingHistoryOrder(next); saveBiddingHistoryOrder(storage, next); }} />
       </section>
       <button className="primary-button" type="button" autoFocus onClick={() => setSettingsOpen(false)}>Close</button>
     </section>
@@ -638,6 +641,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
           <TableView
             game={game}
             handLayout={handLayout}
+            biddingHistoryOrder={biddingHistoryOrder}
             bottomSeat={bottomSeatFor(game, yourSeat, !!game.contract && cardDecider(game, view.seats, game.contract.declarer) === yourSeat)}
             actingSeat={actingSeat}
             dealing={dealing}
@@ -720,6 +724,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
           <TableView
             game={game}
             handLayout={handLayout}
+            biddingHistoryOrder={biddingHistoryOrder}
             bottomSeat={yourSeat ? bottomSeatFor(game, yourSeat, !!game.contract && cardDecider(game, view.seats, game.contract.declarer) === yourSeat) : "south"}
             displayedTrick={[]}
             showCalls={false}
