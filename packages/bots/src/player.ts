@@ -609,7 +609,7 @@ export class BeginnerBot implements BotPlayer {
           if (cards.length >= 2 && cards.some((card) => ["A", "K", "Q"].includes(card.rank))) return "3notrump";
           return "pass";
         }
-        if (response.bid === "2spades") return "3clubs";
+        if (response.bid === "2spades") return "pass";
         if (response.bid === "2clubs") {
           if (hand.filter((card) => card.suit === "hearts").length >= 4) return "2hearts";
           if (hand.filter((card) => card.suit === "spades").length >= 4) return "2spades";
@@ -665,17 +665,6 @@ export class BeginnerBot implements BotPlayer {
         }
         if (response.bid === "3diamonds") return "3hearts";
         if (response.bid === "3hearts") return "3spades";
-      }
-    }
-    if (contractCalls.length === 3) {
-      const [opening, minorRelay, openerResponse] = contractCalls;
-      if (
-        opening?.seat === partner && opening.bid === "1notrump" && minorRelay?.seat === seat && minorRelay.bid === "2spades" &&
-        openerResponse?.seat === partner && openerResponse.bid === "3clubs"
-      ) {
-        const clubs = hand.filter((card) => card.suit === "clubs").length;
-        const diamonds = hand.filter((card) => card.suit === "diamonds").length;
-        if (Math.max(clubs, diamonds) >= 6) return clubs > diamonds ? "pass" : "3diamonds";
       }
     }
     if (contractCalls.length === 4) {
@@ -1655,9 +1644,6 @@ export class BeginnerBot implements BotPlayer {
         .filter(({ length, topHonors }) => length >= 6 && topHonors >= 2)
         .sort((a, b) => b.length - a.length || b.topHonors - a.topHonors || (a.suit === "clubs" ? -1 : 1))[0];
       if (responderPoints >= 10 && responderPoints <= 15 && invitationalMinor) return `3${invitationalMinor.suit}` as Bid;
-      const clubs = hand.filter((card) => card.suit === "clubs").length;
-      const diamonds = hand.filter((card) => card.suit === "diamonds").length;
-      if (responderPoints < 8 && !hasFourCardMajor && Math.max(clubs, diamonds) >= 6) return "2spades";
       if (!isBalanced(hand) || responderPoints < 8) return "pass";
       if (responderPoints >= 16) return "4notrump";
       return responderPoints < 10 ? "2notrump" : "3notrump";

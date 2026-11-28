@@ -1180,8 +1180,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
             onToggle: (index) => setExplainedCall(shownExplanation === index ? undefined : { key: callsKey, index }),
             text: (index) => {
               const seat = shownGame.auction[index]!.seat;
-              const knownHand = shownGame.phase === "complete" ? shownGame.initialDeal[seat] : undefined;
-              return explainBid(shownGame.auction, index, biddingStyle, playAgainstBots && seat !== userSeat ? botSettingsAt({ cast, botSkill, botAggression }, seat, userSeat, ownCharacters).skill : "expert", knownHand);
+              return explainBid(shownGame.auction, index, biddingStyle, playAgainstBots && seat !== userSeat ? botSettingsAt({ cast, botSkill, botAggression }, seat, userSeat, ownCharacters).skill : "expert");
             }
           }}
           tools={tableTools}

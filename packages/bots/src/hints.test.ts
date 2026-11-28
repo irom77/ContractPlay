@@ -96,16 +96,10 @@ describe("explainBid", () => {
     expect(meaning(["1NT", "P", "4NT"])).toContain("Quantitative");
   });
 
-  it("flags when a revealed hand does not fit the weak-minor meaning of 2 spades over 1NT", () => {
-    const handWithLongSpades = hand(
-      "spades:Q", "spades:8", "spades:7", "spades:5", "spades:4", "spades:2",
-      "hearts:7", "hearts:5", "hearts:3", "clubs:7", "clubs:3", "diamonds:A", "diamonds:7"
-    );
+  it("explains 2 spades over 1NT as a natural weak six-card spade suit", () => {
     const calls = auction("1NT", "P", "2S");
 
-    expect(explainBid(calls, 2)).toContain("weak hand with a long minor");
-    expect(explainBid(calls, 2, "SAYC", "expert", handWithLongSpades))
-      .toContain("The shown hand has 6 spades, so it does not fit that meaning.");
+    expect(explainBid(calls, 2)).toContain("Natural 2♠: a weak hand with a six-card spade suit");
   });
 
   it("explains competitive calls", () => {

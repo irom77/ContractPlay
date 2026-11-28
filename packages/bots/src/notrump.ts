@@ -1,7 +1,7 @@
 import { isMajor, isMinor, isSuit, levelOf, otherMajor, type Eval, type Handler, type Letter, type Token, type View } from "./auction.js";
 
 /**
- * The notrump structure: Stayman, Jacoby transfers, the minor-suit relay, invitations and quantitative raises after a
+ * The notrump structure: Stayman, Jacoby transfers, invitations and quantitative raises after a
  * natural notrump bid of known strength, and natural bidding when an opponent overcalls a 1NT opening.
  */
 
@@ -65,11 +65,6 @@ function respond(h: Eval, v: View, nt: NotrumpBid): Token | undefined {
     }
     const flat = h.byLength.every((suit) => h[suit] >= 3);
     if (majors.some((major) => h[major] === 4) && hcp >= invite && !flat) return `${up}C`;
-    const minor = (["D", "C"] as const).filter((suit) => h[suit] >= 6).sort((a, b) => h[b] - h[a])[0];
-    if (minor && level === 1) {
-      if (hcp < invite - 1) return "2S";
-      if (hcp < game && h.count(minor, "AKQ") >= 2) return `3${minor}`;
-    }
     return notrump();
   }
 
@@ -91,7 +86,6 @@ function respond(h: Eval, v: View, nt: NotrumpBid): Token | undefined {
       if (reply === `${up + 1}${shownMajor}`) return hcp >= invite - 2 ? `4${shownMajor}` : "P";
       return notrump();
     }
-    if (first === "2S" && level === 1 && reply === "3C") return h.D > h.C ? "3D" : "P";
     if (level === 1 && isMajor(first?.[1]) && first![0] === "3" && reply === `4${first![1]}`) return hcp >= slam ? `6${first![1]}` : "P";
     if (first === "4C") return undefined;
     return "P";
@@ -113,7 +107,6 @@ function rebid(h: Eval, v: View, nt: NotrumpBid): Token | undefined {
     if (first === "4N") return accept ? "6N" : "P";
     if (first === "5N") return "6N";
     if (level === 1) {
-      if (first === "2S") return "3C";
       if (first === "2N") return accept ? "3N" : "P";
       if (first === "3C" || first === "3D") {
         const suit = first[1] as Letter;
