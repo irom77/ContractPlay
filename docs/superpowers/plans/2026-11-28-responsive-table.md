@@ -25,6 +25,7 @@
 - Long player names: labels do not collide with the bidding box or fan.
 - Desktop screens: current card scale and table balance remain intact.
 - Online and mock tables: shared sizing behaves consistently.
+- At online play tables, the viewer's held hand may fan; dummy stays grouped by suit.
 
 ### Task 1: Responsive shared table layout
 
