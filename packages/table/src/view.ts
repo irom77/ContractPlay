@@ -79,11 +79,13 @@ export function viewFor(state: TableState, player: PlayerId | undefined, session
   const replay = replayOf(state);
   const nextHand = nextHandOf(state);
   const waitingOn = pending ? pending.responders.filter((seat) => !pending.accepted.includes(seat)) : [];
+  const review = state.invalidation;
   return {
     ...summaryOf(state),
     seats: seatsFor(state, player),
     listed: state.listed, revision: state.revision, handNumber: state.handNumber, totals: { ...state.totals },
     ...(state.rubber ? { rubber: state.rubber } : {}),
+    ...(review ? { invalidation: { votes: review.votes.length, required: review.participants.length, eligible: !!player && review.participants.includes(player), voted: !!player && review.votes.includes(player), invalidated: review.invalidated } } : {}),
     ...(hostSeat ? { host: hostSeat } : {}),
     ...(yourSeat ? { yourSeat } : {}),
     canDeal: canDeal(state, player) && (!state.sessionId || (session !== undefined && !session.complete && !session.waitingForTables && session.completedBoards === state.handNumber)),
@@ -93,7 +95,7 @@ export function viewFor(state: TableState, player: PlayerId | undefined, session
     ...(session ? { session } : {}),
     ...(replay ? { replay } : {}),
     ...(nextHand ? { nextHand } : {}),
-    ...(yourSeat && state.game && betweenHands(state) ? { revealed: state.game.initialDeal } : {})
+    ...((yourSeat || (!!player && review?.participants.includes(player))) && state.game && betweenHands(state) ? { revealed: state.game.initialDeal } : {})
   };
 }
 
@@ -114,6 +116,7 @@ export function observerViewFor(state: TableState, session?: NonNullable<TableVi
   return {
     ...summaryOf(state), listed: state.listed, revision: state.revision, handNumber: state.handNumber,
     totals: { ...state.totals }, canDeal: false, observer: true,
-    ...(game ? { game } : {}), ...(completed ? { revealed: source!.initialDeal } : {})
+    ...(game ? { game } : {}), ...(completed ? { revealed: source!.initialDeal } : {}),
+    ...(state.invalidation ? { invalidation: { votes: state.invalidation.votes.length, required: state.invalidation.participants.length, eligible: false, voted: false, invalidated: state.invalidation.invalidated } } : {})
   };
 }

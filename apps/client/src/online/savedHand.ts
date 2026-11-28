@@ -25,5 +25,5 @@ export function savedHandFrom(view: TableView, id: string, savedAt: string): Sav
     if (!result.ok) return undefined;
     state = result.state;
   }
-  return { id, game: state, savedAt };
+  return { id, game: state, savedAt, ...(view.invalidation?.invalidated ? { pbnMetadata: { invalidated: true } } : {}) };
 }

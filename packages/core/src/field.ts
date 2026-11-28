@@ -32,6 +32,9 @@ export type HandRecord = Readonly<{
   expectedFieldCount?: number;
   /** PBN OptimumScore in North-South score units, when supplied by the archive. */
   doubleDummyPar?: number;
+  /** Record status survives PBN imports, board-set backups, and replay. */
+  invalidated?: boolean;
+  flags?: readonly string[];
   original?: readonly GameAction[];
   field: readonly TravellerRow[];
   replay?: ReplayInfo;

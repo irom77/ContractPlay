@@ -8,6 +8,12 @@ const normalizedDeal = (value: ReturnType<typeof deal>) => Object.fromEntries(
 );
 
 describe("PBN import and export", () => {
+  it("round-trips invalidation and future flags", () => {
+    const pbn = exportPbn({ dealer: "north", vulnerability: "None", actions: [], deal: deal(createDeck()), invalidated: true, flags: ["reviewed"] });
+    expect(pbn).toContain('[Invalidated "Yes"]');
+    expect(pbn).toContain('[Flag "reviewed"]');
+    expect(pbnBoardToRecord(parsePbn(pbn).boards[0]!)).toMatchObject({ invalidated: true, flags: ["reviewed"] });
+  });
   it.each([
     ["N", "north"], ["E", "east"], ["S", "south"], ["W", "west"]
   ] as const)("maps dealer %s to %s", (encoded, dealer) => {

@@ -323,6 +323,9 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
   left: calc((var(--room-left) + 100% - var(--room-right)) / 2); max-width: calc(100% - var(--room-left) - var(--room-right) - 3 * var(--u)); }
 .result-totals { font-size: var(--text-m) !important; }
 .result-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--u); }
+.hand-record-flags, .invalidation-control { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .5rem; margin: .5rem 0; }
+.hand-record-flags strong { color: #ffcf58; }
+.hand-record-flags span, .invalidation-control > span, .invalidation-control > p { color: var(--muted); font-size: var(--text-s); margin: 0; }
 .online-result .contract-outcome { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; margin: 0; }
 .online-result > .secondary-button { justify-self: start; }
 /* Tall, narrow windows: more height than width, so the edge hands grow and the top one clears the status card. */

@@ -28,6 +28,9 @@ export const MAX_BOARD_SET_LIBRARY_ENTRIES = 8;
 export const MAX_BOARD_SET_LIBRARY_CHARS = 1_500_000;
 
 export type PbnMetadata = Readonly<{
+  /** Result status is saved independently of the parsed PBN tags so future status flags can round-trip too. */
+  flags?: readonly string[];
+  invalidated?: boolean;
   tags?: readonly Readonly<{ name: string; value: string }>[];
   comments?: readonly string[];
 }>;
@@ -77,6 +80,8 @@ function isBid(value: unknown): boolean {
 
 function isPbnMetadata(value: unknown): value is PbnMetadata {
   return isRecord(value) &&
+    (value.invalidated === undefined || typeof value.invalidated === "boolean") &&
+    (value.flags === undefined || (Array.isArray(value.flags) && value.flags.every((flag) => typeof flag === "string"))) &&
     (value.tags === undefined || (Array.isArray(value.tags) && value.tags.every((tag) =>
       isRecord(tag) && typeof tag.name === "string" && typeof tag.value === "string"
     ))) &&
@@ -107,6 +112,8 @@ export function isHandRecord(value: unknown): value is HandRecord {
     (value.scoring === undefined || typeof value.scoring === "string") &&
     (value.expectedFieldCount === undefined || (Number.isInteger(value.expectedFieldCount) && Number(value.expectedFieldCount) >= 0)) &&
     (value.doubleDummyPar === undefined || Number.isInteger(value.doubleDummyPar)) &&
+    (value.invalidated === undefined || typeof value.invalidated === "boolean") &&
+    (value.flags === undefined || (Array.isArray(value.flags) && value.flags.every((flag) => typeof flag === "string"))) &&
     (value.original === undefined || (Array.isArray(value.original) && value.original.every(isAction))) &&
     (value.replay === undefined || isReplayInfo(value.replay)) &&
     Array.isArray(value.field) && value.field.every(isTravellerRow);

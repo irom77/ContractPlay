@@ -21,6 +21,7 @@ const valid: ClientMessage[] = [
   { type: "autoPlay" },
   { type: "takeBack" },
   { type: "cancelHand" },
+  { type: "invalidateHand" },
   { type: "claim", tricks: 0 },
   { type: "claim", tricks: 13 },
   { type: "answerClaim", accept: true, claimId: 7 },

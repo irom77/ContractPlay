@@ -67,7 +67,7 @@ describe("local solo store", () => {
 
   it("round-trips current and completed games", () => {
     const storage = new MemoryStorage();
-    const pbnMetadata = { tags: [{ name: "Event", value: "Club Night" }], comments: ["Imported note"] };
+    const pbnMetadata = { invalidated: true, flags: ["reviewed"], tags: [{ name: "Event", value: "Club Night" }], comments: ["Imported note"] };
     const data: SoloData = {
       version: 1,
       currentHandId: "hand-1",
@@ -79,6 +79,12 @@ describe("local solo store", () => {
     saveSoloData(storage, data);
 
     expect(loadSoloData(storage)).toEqual(data);
+  });
+
+  it("rejects malformed saved status metadata", () => {
+    const storage = new MemoryStorage();
+    storage.setItem("contractplay.solo", JSON.stringify({ ...emptyData, completedHands: [{ ...record, pbnMetadata: { invalidated: "yes" } }] }));
+    expect(loadSoloData(storage).completedHands).toHaveLength(0);
   });
 
   it("keeps a saved hand's name and still loads hands saved without one", () => {

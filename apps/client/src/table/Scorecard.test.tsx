@@ -13,6 +13,13 @@ const show = (rubber: Rubber, passedOut = false) => {
 };
 
 describe("Scorecard", () => {
+  it("shows an invalidated hand in review without claiming its points were scored", () => {
+    const hand = { ...scoreRubberHand("invalid", { level: 3, strain: "notrump", declarer: "north", doubled: 0 }, 9, "None"), invalidated: true };
+    const rubber = { hands: [hand] };
+    show(rubber);
+    expect(screen.getByText("Hand invalidated; no score added to the rubber.")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Scorecard" }).textContent).not.toContain("N–S: +");
+  });
   it("explains a doubled contract made with an overtrick, line by line", () => {
     const card = show({ hands: [scoreRubberHand("a", { level: 2, strain: "spades", declarer: "east", doubled: 1 }, 9, "None")] });
     const lines = [...card.getByRole("region", { name: "Last hand's points" }).querySelectorAll("li")].map((line) => line.textContent);

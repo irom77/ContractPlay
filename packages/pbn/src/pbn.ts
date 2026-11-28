@@ -9,6 +9,9 @@ export type PbnHand = Readonly<{
   deal?: Deal;
   tags?: readonly PbnTag[];
   comments?: readonly string[];
+  /** Status flags are exported with the board so saved records retain review decisions. */
+  flags?: readonly string[];
+  invalidated?: boolean;
 }>;
 export type PbnBoard = Readonly<{
   tags: readonly PbnTag[];
@@ -80,7 +83,12 @@ function openingLeader(hand: PbnHand): Seat | undefined {
 export function exportPbn(hand: PbnHand): string {
   const claim = hand.actions.find((action): action is Extract<GameAction, { type: "claim" }> => action.type === "claim");
   const claimed = claim && hand.deal ? replay(hand, hand.deal) : undefined;
-  const tags = [...(hand.tags ?? []).filter((tag) => !["dealer", "vulnerable", "deal", ...(claimed?.score ? ["result"] : [])].includes(tag.name.toLowerCase()))];
+  const tags = [...(hand.tags ?? []).filter((tag) => !["dealer", "vulnerable", "deal", "invalidated", ...(claimed?.score ? ["result"] : [])].includes(tag.name.toLowerCase()))];
+  const knownFlags = new Set(tags.filter((tag) => tag.name.toLowerCase() === "flag").map((tag) => tag.value.toLowerCase()));
+  tags.push(...(hand.flags ?? []).filter((flag) => !knownFlags.has(flag.toLowerCase())).map((flag) => ({ name: "Flag", value: flag })));
+  if (hand.invalidated || hand.tags?.some((tag) => tag.name.toLowerCase() === "invalidated" && tag.value.toLowerCase() === "yes")) {
+    tags.push({ name: "Invalidated", value: "Yes" });
+  }
   tags.push({ name: "Dealer", value: seatLetter[hand.dealer] });
   tags.push({ name: "Vulnerable", value: hand.vulnerability === "Both" ? "All" : hand.vulnerability });
   if (hand.deal) {
@@ -626,6 +634,8 @@ export function pbnBoardToRecord(board: PbnBoard): HandRecord | undefined {
     ...(event !== undefined ? { event } : {}),
     ...(scoring !== undefined ? { scoring } : {}),
     ...(par !== undefined ? { doubleDummyPar: par } : {}),
+    ...(tag("Invalidated")?.trim().toLowerCase() === "yes" ? { invalidated: true } : {}),
+    ...(board.tags.filter((entry) => entry.name.toLowerCase() === "flag").length ? { flags: board.tags.filter((entry) => entry.name.toLowerCase() === "flag").map((entry) => entry.value) } : {}),
     dealer: board.dealer,
     vulnerability: board.vulnerability ?? "None",
     deal: board.deal,

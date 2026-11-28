@@ -102,6 +102,7 @@ export function SeatingPanel({ view, own, totals, rubberSummary, rubberHand, sco
           {view.handInProgress ? <p>{yourSeat ? "A hand is in progress. Seats can change when it ends." : "A hand is in progress. You can take a seat when it ends."}</p> : null}
           {view.revealed && view.game ? <section className="online-result" aria-label="Last hand">
             <HandResultSummary game={view.game} rubberHand={rubberSummary ? rubberHand ?? null : undefined} />
+            {view.invalidation?.eligible ? <InvalidationControl state={view.invalidation} onVote={() => send({ type: "invalidateHand" })} /> : null}
           </section> : null}
           <div className="online-seats">
             {seats.map((seat) => {
@@ -165,6 +166,15 @@ export function HandResultSummary({ game, rubberHand }: { game: PublicGame; rubb
     {game.claim ? <p className="claim-line">{claimText(game.claim, contract.declarer, 13 - game.completedTricks.length)}</p> : null}
     {rubberHand === undefined ? <p className="hand-points-line">{`${score.score >= 0 ? "NS" : "EW"} +${Math.abs(score.score)}`}</p> : null}
   </>;
+}
+
+export function InvalidationControl({ state, onVote }: { state: NonNullable<TableViewData["invalidation"]>; onVote(): void }) {
+  if (state.invalidated) return <p className="hand-record-flags" role="status"><strong>Invalidated</strong><span>Excluded from rubber scoring</span></p>;
+  return <div className="invalidation-control" role="group" aria-label="Hand invalidation">
+    {state.voted ? <p role="status">Your vote is recorded · {state.votes} of {state.required}</p>
+      : <button className="secondary-button" type="button" onClick={onVote}>Invalidate hand</button>}
+    {!state.voted ? <span>{state.votes} of {state.required} human votes</span> : null}
+  </div>;
 }
 
 /** "Bot · Advanced" for a table bot; "Bold Bea · Advanced · Aggressive" for a named one. */

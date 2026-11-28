@@ -32,7 +32,7 @@ import { charactersFor, loadOwnCharacters } from "../ownCharacters.js";
 import { loadPartnerResults, onlineCast, partnerResultOf, recordPartnerResult, type PartnerResult } from "../partnerResults.js";
 import { NameGate } from "./Lobby.js";
 import { savedHandFrom } from "./savedHand.js";
-import { DealButton, HandResultSummary, SeatingPanel, type Outgoing } from "./SeatingPanel.js";
+import { DealButton, HandResultSummary, InvalidationControl, SeatingPanel, type Outgoing } from "./SeatingPanel.js";
 import { FieldResult } from "../table/FieldResult.js";
 import { replayNotice } from "../replays.js";
 import { benchmarkAdminApi, type BenchmarkAdminApi } from "./benchmarkStop.js";
@@ -144,7 +144,14 @@ function saveToHistory(storage: StorageLike, view: TableViewData, account?: Acco
     const data = loadSoloData(storage);
     const id = `online-${view.id}-${view.handNumber}`;
     const existing = data.completedHands.find((hand) => hand.id === id && hand.onlineHistory?.ownerPlayerId === account?.playerId);
-    if (existing) return existing;
+    if (existing) {
+      if (view.invalidation?.invalidated && !existing.pbnMetadata?.invalidated) {
+        const updated = { ...existing, pbnMetadata: { ...existing.pbnMetadata, invalidated: true } };
+        saveSoloData(storage, { ...data, completedHands: data.completedHands.map((hand) => hand.id === id ? updated : hand) });
+        return updated;
+      }
+      return existing;
+    }
     const hand = savedHandFrom(view, id, new Date().toISOString());
     if (!hand) return;
     // Named after the viewer's dealt cards (South's for someone not seated).
@@ -705,6 +712,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
     // Once a rubber is won: deal a new one, or go back to the lobby. Close puts the card away to see the hands.
     // Seating is in the game menu.
     const resultActions = <>
+      {view.invalidation?.eligible ? <InvalidationControl state={view.invalidation} onVote={() => send({ type: "invalidateHand" })} /> : null}
       <DealButton view={view} newRubber={!!rubberSummary?.winner} send={send} />
       {rubberSummary?.winner ? <button className="secondary-button" type="button" onClick={onLeave}>Back to lobby</button> : null}
       {rubberSummary?.winner && yourSeat ? <button className="secondary-button" type="button" disabled={status !== "open" || leaving} onClick={() => { setLeaving(true); send({ type: "leave" }); }}>Leave the table</button> : null}

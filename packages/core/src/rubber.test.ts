@@ -91,6 +91,18 @@ describe("rubber summary", () => {
     expect(summary.winner).toBeUndefined();
   });
 
+  it("keeps invalidated hands in the record but excludes their scores and game progress", () => {
+    const first = scoreRubberHand("1", contract(2, "hearts"), 8, "None");
+    const invalid = { ...scoreRubberHand("2", contract(4, "spades"), 10, "None"), invalidated: true };
+    const last = scoreRubberHand("3", contract(2, "clubs", "east"), 8, "None");
+    const rubber = { hands: [first, invalid, last] };
+    const summary = summarizeRubber(rubber);
+    expect(rubber.hands.map((hand) => hand.handId)).toEqual(["1", "2", "3"]);
+    expect(summary.gamesWon).toEqual({ NS: 0, EW: 0 });
+    expect(summary.vulnerability).toBe("None");
+    expect(summary.totals).toEqual({ NS: 60, EW: 40 });
+  });
+
   it("ends when a side wins two games, with 700 for two games to none", () => {
     const summary = summarizeRubber(rubberOf(
       scoreRubberHand("1", contract(4, "spades"), 10, "None"),

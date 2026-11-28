@@ -81,7 +81,8 @@ function startHand(state: TableState, at: number, random?: () => number): Outcom
   const replayBoard = !state.sessionId && state.replayBoard?.index === handNumber - 1 ? state.replayBoard : undefined;
   const replay = replayBoard ? { replay: { dealId: replayBoard.dealId, record: replayBoard.record } } : {};
   // Every deal drops the injected board and the last hand's replay; a replayed hand then gets its own.
-  const base = withoutKeys(state, "replayBoard", "replay", "nextHandReady");
+  const base = withoutKeys(state, "replayBoard", "replay", "nextHandReady", "invalidation");
+  const handParticipants = SEATS.flatMap((seat) => state.seats[seat].kind === "human" ? [state.seats[seat].player] : []);
   const deal = sessionBoard?.deal ?? replayBoard?.record.deal ?? dealCards(shuffle(createDeck(), random));
   if (scoringOf(state) === "rubber") {
     // Rubber deals rotate the dealer from North and take vulnerability from games won; a won rubber starts a new one.
@@ -89,14 +90,14 @@ function startHand(state: TableState, at: number, random?: () => number): Outcom
     const next = nextRubberDeal(state.rubber ?? emptyRubber(), "north");
     const game = createGameState({ deal, dealer: replayBoard?.record.dealer ?? next.dealer, vulnerability: next.vulnerability });
     const rubber = { ...next.rubber, activeHandId: rubberHandId(handNumber) };
-    return accept(base, { handNumber, game, rubber, ...replay, turnSince: at, lastHumanAt: at, trickJustCompleted: false });
+    return accept(base, { handNumber, game, rubber, handParticipants, ...replay, turnSince: at, lastHumanAt: at, trickJustCompleted: false });
   }
   const game = createGameState({
     deal,
     dealer: sessionBoard?.dealer ?? replayBoard?.record.dealer ?? SEATS[(handNumber - 1) % 4]!,
     vulnerability: sessionBoard?.vulnerability ?? replayBoard?.record.vulnerability ?? VULNERABILITY[(handNumber - 1) % 16]!
   });
-  return accept(base, { handNumber, game, ...replay, turnSince: at, lastHumanAt: at, trickJustCompleted: false });
+  return accept(base, { handNumber, game, handParticipants, ...replay, turnSince: at, lastHumanAt: at, trickJustCompleted: false });
 }
 
 /** The seat whose holder decides for `seat`, including a human dummy taking over for a bot declarer. */
@@ -136,7 +137,21 @@ export function record(state: TableState, action: GameAction, at: number, byHuma
   }
   // Auto play lasts for one hand: when the last card is played, or the hand is passed out, those players get their seats back.
   const seats = game.phase === "complete" || game.phase === "passed-out" ? withoutAutoPlay(state.seats) : state.seats;
-  return accept(withoutClaim(state), { game, totals, ...rubber, seats, turnSince: at, trickJustCompleted, ...(byHuman ? { lastHumanAt: at } : {}) });
+  const invalidation = game.phase === "complete" && scoringOf(state) === "rubber" && !state.sessionId ? { invalidation: {
+    participants: state.handParticipants ?? SEATS.flatMap((seat) => state.seats[seat].kind === "human" ? [state.seats[seat].player] : []), votes: [], invalidated: false
+  } } : {};
+  return accept(withoutClaim(state), { game, totals, ...rubber, ...invalidation, seats, turnSince: at, trickJustCompleted, ...(byHuman ? { lastHumanAt: at } : {}) });
+}
+
+/** Records one captured human participant's vote. A unanimous vote marks the rubber entry without hiding the hand. */
+export function invalidateHand(state: TableState, player: PlayerId): Outcome {
+  const review = state.invalidation;
+  if (scoringOf(state) !== "rubber" || state.sessionId || !state.game || state.game.phase !== "complete" || !review || !review.participants.includes(player)) return refuse(state, "not-allowed");
+  if (review.votes.includes(player) || review.invalidated) return { state };
+  const votes = [...review.votes, player];
+  const invalidated = review.participants.every((participant) => votes.includes(participant));
+  const rubber = state.rubber && invalidated ? { rubber: { ...state.rubber, hands: state.rubber.hands.map((hand) => hand.handId === rubberHandId(state.handNumber) ? { ...hand, invalidated: true } : hand) } } : {};
+  return accept(state, { invalidation: { ...review, votes, invalidated }, ...rubber });
 }
 
 export function act(state: TableState, player: PlayerId, message: { handNumber: number; revision: number; action: GameAction }, at: number): Outcome {

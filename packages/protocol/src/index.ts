@@ -2,7 +2,7 @@ import { botCharacter, cleanName, isBotTraits, isOwnCharacterId, MAX_CHARACTER_N
 export { cleanName } from "@contractplay/core";
 import type { Aggression, BotTraits, Card, Deal, GameAction, GameState, HandRecord, Rubber, Seat, SkillLevel, TravellerRow } from "@contractplay/core";
 
-export const PROTOCOL_VERSION = 10;
+export const PROTOCOL_VERSION = 11;
 export const MAX_MESSAGE_BYTES = 4096;
 export const MAX_PLAYER_NAME = 20;
 export const MAX_TABLE_NAME = 40;
@@ -64,6 +64,8 @@ export type TableView = TableSummary & {
    * and `record` (earlier results, without the original play's actions).
    */
   replay?: { firstPlayedAt: number; rescored?: boolean; original?: TravellerRow; record?: HandRecord };
+  /** Unanimous vote state for invalidating the completed hand. */
+  invalidation?: { votes: number; required: number; eligible: boolean; voted: boolean; invalidated: boolean };
 };
 
 export type ClientMessage =
@@ -77,6 +79,7 @@ export type ClientMessage =
   | { type: "act"; handNumber: number; revision: number; action: GameAction }
   | { type: "handToBot"; seat: Seat } | { type: "resume" } | { type: "autoPlay" }
   | { type: "takeBack" } | { type: "cancelHand" }
+  | { type: "invalidateHand" }
   /** The host renames the table; `name` is cleaned and 1–MAX_TABLE_NAME characters. */
   | { type: "rename"; name: string }
   | { type: "claim"; tricks: number } | { type: "answerClaim"; accept: boolean; claimId: number } | { type: "withdrawClaim" };
@@ -153,7 +156,7 @@ export function parseClientMessage(raw: string): ClientMessage | undefined {
       const character = typeof data.character === "string" ? botCharacter(data.character) : undefined;
       return character ? { type: "setBot", seat, skill: character.skill, character: character.id } : undefined;
     }
-    case "leave": case "refresh": case "resume": case "autoPlay": case "takeBack": case "cancelHand": case "withdrawClaim": return { type: data.type };
+    case "leave": case "refresh": case "resume": case "autoPlay": case "takeBack": case "cancelHand": case "invalidateHand": case "withdrawClaim": return { type: data.type };
     case "deal": {
       const frequency = data.replayFrequency;
       return frequency === undefined ? { type: "deal" }

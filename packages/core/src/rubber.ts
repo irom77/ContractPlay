@@ -11,6 +11,8 @@ export type RubberHand = Readonly<{
   handId: string;
   below: SidePoints;
   above: SidePoints;
+  /** Excluded from rubber scoring but retained for review. */
+  invalidated?: boolean;
   /** How the points were earned, for the scorecard's breakdown. Missing on hands scored before breakdowns. */
   detail?: RubberHandDetail;
 }>;
@@ -146,6 +148,7 @@ export function summarizeRubber(rubber: Rubber): RubberSummary {
   let wonOn: string | undefined;
   for (const hand of rubber.hands) {
     if (winner) break;
+    if (hand.invalidated) continue;
     for (const side of SIDES) {
       if (hand.above[side]) aboveEntries = addEntry(aboveEntries, side, { handId: hand.handId, points: hand.above[side] });
       if (hand.below[side]) currentEntries = addEntry(currentEntries, side, { handId: hand.handId, points: hand.below[side] });
@@ -200,8 +203,8 @@ export function recordRubberHand(rubber: Rubber, handId: string, game: GameState
   if (rubber.activeHandId !== handId) return rubber;
   const existing = rubber.hands.some((hand) => hand.handId === handId);
   if (game.phase === "complete" && game.contract && game.score) {
-    const scored = scoreRubberHand(handId, game.contract, game.score.tricksTaken, game.vulnerability, game.initialDeal);
     const previous = rubber.hands.find((hand) => hand.handId === handId);
+    const scored = { ...scoreRubberHand(handId, game.contract, game.score.tricksTaken, game.vulnerability, game.initialDeal), ...(previous?.invalidated ? { invalidated: true } : {}) };
     if (previous && JSON.stringify(previous) === JSON.stringify(scored)) return rubber;
     return { ...rubber, hands: [...rubber.hands.filter((hand) => hand.handId !== handId), scored] };
   }

@@ -55,13 +55,13 @@ import { loadHandLayout, saveHandLayout, type HandLayout } from "./table/handLay
 import { loadReplayFrequency, saveReplayFrequency, type ReplayFrequency } from "./table/replayFrequency.js";
 import { loadBiddingHistoryOrder, saveBiddingHistoryOrder, type BiddingHistoryOrder } from "./table/biddingHistoryOrder.js";
 import { UserPreferences } from "./table/UserPreferences.js";
-import { ContractOutcome } from "./table/ResultSummary.js";
 import { FieldResult } from "./table/FieldResult.js";
 import { fetchReplay, replayNotice, useSoloResultPost } from "./replays.js";
 import { botSettingsAt, castCharacterAt, castHasCustom, loadSoloSetup, saveSoloSetup, soloSetupStored, type BotCast, type SoloScoring } from "./soloSetup.js";
 import { BotCastFields } from "./table/BotCastFields.js";
 import { castMemberName, editedNote, loadPartnerResults, opponentStats, opponentSummary, partnerResultOf, partnerStats, partnerSummary, recordPartnerResult, type PartnerResult } from "./partnerResults.js";
 import { compassSideNames, handsOnCard, Scorecard, weTheySideNames } from "./table/Scorecard.js";
+import { ContractOutcome, HandRecordFlags } from "./table/ResultSummary.js";
 import { currentAccount } from "./online/auth.js";
 import { syncOnlineHands, uploadSoloHand } from "./online/handHistory.js";
 import { syncBotResults, uploadBotResult } from "./online/botResultsSync.js";
@@ -857,12 +857,15 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   async function downloadHand(id: string) {
     const hand = newestHands(soloData.completedHands).find((candidate) => candidate.id === id);
     if (!hand) return;
+    const flags = hand.pbnMetadata?.flags ?? hand.record?.flags;
     const contents = exportPbn({
       dealer: hand.game.dealer,
       vulnerability: hand.game.vulnerability,
       actions: hand.game.history.actions,
       deal: hand.game.initialDeal,
-      ...hand.pbnMetadata
+      ...hand.pbnMetadata,
+      ...((hand.pbnMetadata?.invalidated ?? hand.record?.invalidated) ? { invalidated: true } : {}),
+      ...(flags ? { flags } : {})
     });
     if (!contents) return;
     if (isNativeClient()) {
@@ -1063,6 +1066,17 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   // online tables; Close puts it away to look at the cards (Scores in the menu brings it back).
   const scorecardClosed = !!currentHandId && closedScorecard === currentHandId;
   const scorecardActions = <>
+    {(() => {
+      const saved = soloData.completedHands.find((hand) => hand.id === currentHandId);
+      const invalidated = !!saved?.pbnMetadata?.invalidated || !!saved?.pbnMetadata?.tags?.some((tag) => tag.name.toLowerCase() === "invalidated" && tag.value.toLowerCase() === "yes") ||
+        !!saved?.record?.invalidated || rubber.hands.some((hand) => hand.handId === currentHandId && hand.invalidated);
+      return saved && !isReviewing && !invalidated
+        ? <button className="secondary-button" type="button" onClick={() => {
+          setCurrentPbnMetadata((metadata) => ({ ...metadata, invalidated: true }));
+          setRubber((current) => ({ ...current, hands: current.hands.map((hand) => hand.handId === currentHandId ? { ...hand, invalidated: true } : hand) }));
+        }}>Invalidate hand</button>
+        : null;
+    })()}
     <button className="primary-button" type="button" autoFocus disabled={replayPending} onClick={startHand}>{rubberSummary.winner ? "Play another rubber" : "Next deal"}</button>
     {rubberSummary.winner && online ? <button className="secondary-button" type="button" onClick={goOnline}>Online tables</button> : null}
     <button className="secondary-button" type="button" onClick={() => setClosedScorecard(currentHandId)}>Close</button>
@@ -1087,6 +1101,8 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     {...(!isReviewing && boardSet ? { label: boardLabel(boardSet) } : {})}
     actions={<>
       {handOver && replayOriginal(shownRecord) ? <button className="secondary-button" type="button" onClick={() => viewOriginal(shownRecord)}>View original play</button> : null}
+      {handOver && !isReviewing && soloData.completedHands.some((hand) => hand.id === currentHandId) && !soloData.completedHands.find((hand) => hand.id === currentHandId)?.pbnMetadata?.invalidated && !currentRecord?.invalidated
+        ? <button className="secondary-button" type="button" onClick={() => setCurrentPbnMetadata((metadata) => ({ ...metadata, invalidated: true }))}>Invalidate hand</button> : null}
       {nextButton}
     </>} /> : null;
   // A replayed rubber hand is still set against the deal's earlier results, above the scorecard.
@@ -1099,9 +1115,15 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       {originalTag}
       <h2>{contractText(contract)} by {seatNames[contract.declarer]}</h2>
       <ContractOutcome score={shownGame.score} />
+      <HandRecordFlags metadata={selectedHand?.pbnMetadata ?? soloData.completedHands.find((hand) => hand.id === currentHandId)?.pbnMetadata} record={selectedHand?.record ?? currentRecord} />
       {shownGame.claim ? <p className="claim-line">{claimText(shownGame.claim, contract.declarer, remainingTricks(shownGame))}</p> : null}
       {inRubber ? <>{replayResult}<Scorecard summary={rubberSummary} hands={cardHands} names={sideNames} actions={scorecardActions} /></> : fieldResult ?? <>
         <p className="hand-points-line">{`${duplicateScore >= 0 ? "NS" : "EW"} +${Math.abs(duplicateScore)}`}</p>
+        {(() => {
+          const saved = soloData.completedHands.find((hand) => hand.id === currentHandId);
+          const marked = saved?.pbnMetadata?.invalidated || saved?.pbnMetadata?.tags?.some((tag) => tag.name.toLowerCase() === "invalidated" && tag.value.toLowerCase() === "yes");
+          return saved && !isReviewing && !marked ? <button className="secondary-button" type="button" onClick={() => setCurrentPbnMetadata((metadata) => ({ ...metadata, invalidated: true }))}>Invalidate hand</button> : null;
+        })()}
         {nextButton}{backButton}
       </>}
     </section> : null}

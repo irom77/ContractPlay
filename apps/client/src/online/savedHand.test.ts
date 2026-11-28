@@ -57,6 +57,13 @@ describe("savedHandFrom", () => {
     expect(saved?.game.history.actions).toEqual(original.history.actions);
   });
 
+  it("persists an invalidation flag into the saved online hand for later replay", async () => {
+    const original = await playedHand(7);
+    const table = { ...finishedTable(original), invalidation: { participants: ["alice"], votes: ["alice"], invalidated: true } };
+    const saved = savedHandFrom(viewFor(table, "alice"), "online-T-2", "now");
+    expect(saved?.pbnMetadata).toEqual({ invalidated: true });
+  });
+
   it("returns undefined without the revealed deal", async () => {
     const original = await playedHand(7);
     const view = viewFor(finishedTable(original), "alice");

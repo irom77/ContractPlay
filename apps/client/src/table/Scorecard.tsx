@@ -48,6 +48,7 @@ function detailMatches(hand: RubberHand): boolean {
 
 /** One line per point award on the hand, then the game or rubber it won. */
 function breakdownLines(hand: RubberHand, summary: RubberSummary, names: SideNames): ReactNode[] {
+  if (hand.invalidated) return [<>Hand invalidated; no score added to the rubber.</>];
   const lines: ReactNode[] = [];
   if (detailMatches(hand)) {
     for (const item of hand.detail!.items) {

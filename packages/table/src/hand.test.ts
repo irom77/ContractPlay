@@ -265,6 +265,45 @@ async function botsUntilHuman(state: TableState): Promise<TableState> {
   return t;
 }
 
+describe("completed hand invalidation", () => {
+  it("requires every captured human participant and keeps the hand visible after invalidation", async () => {
+    let done: TableState | undefined;
+    for (let seed = 1; seed <= 8 && !done; seed++) {
+      let started = sendOk(fourHumans("rubber"), "p0", { type: "deal" }, 1, seededRandom(seed));
+      started = sendOk(started, "p3", { type: "leave" });
+      const candidate = await playOut(started);
+      if (candidate.game?.phase === "complete") done = candidate;
+    }
+    expect(done?.game?.phase).toBe("complete");
+    let table = done!;
+    expect(table.invalidation?.participants).toHaveLength(4);
+    expect(send(table, "spectator", { type: "invalidateHand" }).refused).toBe("not-allowed");
+    table = sendOk(table, "p0", { type: "invalidateHand" });
+    expect(table.invalidation).toMatchObject({ votes: ["p0"], invalidated: false });
+    table = sendOk(table, "p1", { type: "invalidateHand" });
+    table = sendOk(table, "p2", { type: "invalidateHand" });
+    expect(table.invalidation?.invalidated).toBe(false);
+    expect(viewFor(table, "p3")).toMatchObject({ invalidation: { eligible: true, voted: false }, revealed: table.game?.initialDeal });
+    table = sendOk(table, "p3", { type: "invalidateHand" });
+    expect(table.invalidation?.invalidated).toBe(true);
+    expect(table.rubber?.hands.at(-1)?.invalidated).toBe(true);
+    expect(viewFor(table, "p0")).toMatchObject({ invalidation: { votes: 4, required: 4, eligible: true, voted: true, invalidated: true }, revealed: table.game?.initialDeal });
+    expect(send(table, "p0", { type: "invalidateHand" }).state).toBe(table);
+  });
+
+  it("allows a solo human to invalidate a completed hand against bots", async () => {
+    let done: TableState | undefined;
+    for (let seed = 1; seed <= 8 && !done; seed++) {
+      const candidate = await playOut(sendOk(tableWithBots("rubber"), "alice", { type: "deal" }, 1, seededRandom(seed)));
+      if (candidate.game?.phase === "complete") done = candidate;
+    }
+    expect(done?.game?.phase).toBe("complete");
+    const invalidated = sendOk(done!, "alice", { type: "invalidateHand" });
+    expect(invalidated.invalidation).toMatchObject({ invalidated: true, participants: ["alice"] });
+    expect(invalidated.rubber?.hands.at(-1)?.invalidated).toBe(true);
+  });
+});
+
 describe("taking back", () => {
   it("rewinds the sender's last call along with every bot action since", async () => {
     let t = await botsUntilHuman(sendOk(tableWithBots(), "alice", { type: "deal" }, 1, seededRandom(7)));
