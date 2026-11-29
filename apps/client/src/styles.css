@@ -48,6 +48,7 @@ h2, h3 { font-family: Georgia, serif; font-weight: 500; }
 .secondary-button:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); }
 .secondary-button:disabled { opacity: .4; cursor: not-allowed; }
 .icon-button { display: grid; width: max(34px, calc(5.4 * var(--u))); height: max(34px, calc(5.4 * var(--u))); place-items: center; border: 1px solid rgba(255, 255, 255, .2); border-radius: 8px; padding: 0; background: rgba(8, 28, 24, .55); color: var(--ink); cursor: pointer; list-style: none; }
+.table-tools .icon-button { width: 34px; height: 34px; }
 .icon-button::-webkit-details-marker { display: none; }
 .icon-button:hover, .table-menu[open] > .icon-button, .icon-button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
 .icon-button svg { width: 58%; height: 58%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
