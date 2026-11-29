@@ -279,7 +279,7 @@ button.seat-auction-call:hover, .seat-auction-call.explained-call { outline: max
 .auction-layout .pos-right .call-meaning { top: auto; bottom: calc(100% + var(--u)); }
 
 /* ---------- Dummy ---------- */
-.dummy-table-hand { display: flex; gap: calc(.8 * var(--u)); --h: calc(14 * var(--u)); --step: calc(4.2 * var(--u)); }
+.dummy-table-hand { display: flex; gap: 0; --h: calc(14 * var(--u)); --step: calc(4.2 * var(--u)); }
 .fixed-seat-hand { position: relative; z-index: 4; }
 /* Dummy's seat badge turns from a circle into a rounded square with a gold ring drawn inside its border, so it keeps the
    size of every other seat badge and dummy reads at a glance without a text tag. */
@@ -289,6 +289,7 @@ button.seat-auction-call:hover, .seat-auction-call.explained-call { outline: max
 .pos-left .dummy-table-hand, .pos-right .dummy-table-hand { flex-direction: column; gap: calc(.5 * var(--u)); --h: calc(8.2 * var(--u)); --step: calc(2.7 * var(--u)); }
 .pos-right .dummy-table-hand { align-items: flex-end; }
 .dummy-suit-row { display: flex; }
+.pos-top .dummy-suit-row + .dummy-suit-row, .pos-bottom .dummy-suit-row + .dummy-suit-row { margin-left: calc(-.8 * var(--u)); }
 button.dummy-card { cursor: pointer; transition: transform .12s ease; }
 @media (hover: hover) { button.dummy-card:hover:not(:disabled) { z-index: 1; transform: translateY(calc(1.2 * var(--u))); } }
 .dummy-card.hinted-card { z-index: 1; box-shadow: 0 0 0 max(2px, calc(.4 * var(--u))) var(--gold), 0 0 calc(2 * var(--u)) var(--gold); }
