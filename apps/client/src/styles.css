@@ -68,6 +68,8 @@ h2, h3 { font-family: Georgia, serif; font-weight: 500; }
 .table-tools { top: calc(1.5 * var(--u)); left: calc(2 * var(--u)); flex-direction: column; align-items: flex-start; }
 .table-tools-row { display: flex; align-items: center; gap: var(--u); }
 .table-tools-icons { display: flex; gap: var(--u); }
+.table-tools .table-tools-row { flex-direction: column; align-items: flex-start; }
+.table-tools .icon-button svg, .reload-button svg { width: 42%; height: 42%; }
 .start-bar .reload-button { width: 32px; height: 32px; }
 .history-controls { bottom: var(--u); left: calc(2 * var(--u)); }
 .hint-controls { right: calc(2 * var(--u)); bottom: var(--u); flex-direction: column; align-items: flex-end; }

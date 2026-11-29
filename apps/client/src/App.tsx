@@ -1057,7 +1057,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   ];
   const tableTools = <>
     <GameMenu items={menuItems} defaultOpen={preview?.menuOpen ?? false} />
-    {fullscreenButton}
+    <span className="table-tools-icons">{fullscreenButton}</span>
   </>;
 
   // At the end of a rubber hand the scorecard offers the next deal, or once the rubber is won, another rubber or the
