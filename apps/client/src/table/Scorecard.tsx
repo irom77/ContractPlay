@@ -93,7 +93,8 @@ export function Scorecard({ summary, hands, names = compassSideNames, passedOut 
 }) {
   const last = passedOut ? undefined : hands.at(-1);
   const winner = summary.winner;
-  const status = `Games: ${names.NS.short} ${summary.gamesWon.NS}, ${names.EW.short} ${summary.gamesWon.EW} · ${summary.vulnerability === "None" ? "Neither side" : summary.vulnerability === "Both" ? "Both sides" : names[summary.vulnerability].short} vulnerable`;
+  const dealsPlayed = hands.length + (passedOut ? 1 : 0);
+  const status = `${plural(dealsPlayed, "deal")} played · Games: ${names.NS.short} ${summary.gamesWon.NS}, ${names.EW.short} ${summary.gamesWon.EW} · ${summary.vulnerability === "None" ? "Neither side" : summary.vulnerability === "Both" ? "Both sides" : names[summary.vulnerability].short} vulnerable`;
   const lead: Side | undefined = summary.totals.NS === summary.totals.EW ? undefined : summary.totals.NS > summary.totals.EW ? "NS" : "EW";
   const lines = last ? breakdownLines(last, summary, names) : [];
   const lastLabel = last?.detail ? <>{contractText(last.detail.contract)} by {seatName(last.detail.contract.declarer)}</> : null;

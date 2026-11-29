@@ -37,6 +37,15 @@ describe("Scorecard", () => {
   it("says a passed-out hand scored nothing", () => {
     const card = show({ hands: [scoreRubberHand("a", { level: 1, strain: "clubs", declarer: "north", doubled: 0 }, 7, "None")] }, true);
     expect(card.getByRole("region", { name: "Last hand's points" }).textContent).toBe("Passed out: no score.");
+    expect(card.getByText(/2 deals played/)).toBeTruthy();
+  });
+
+  it("shows zero deals at the start of a rubber and counts invalidated deals", () => {
+    const empty = show({ hands: [] });
+    expect(empty.getByText(/0 deals played/)).toBeTruthy();
+    cleanup();
+    const invalidated = { ...scoreRubberHand("a", { level: 3, strain: "notrump", declarer: "north", doubled: 0 }, 9, "None"), invalidated: true };
+    expect(show({ hands: [invalidated] }).getByText(/1 deal played/)).toBeTruthy();
   });
 
   it("falls back to points above and below the line when a stored breakdown does not add up", () => {

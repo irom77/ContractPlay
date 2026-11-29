@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Rubber scorecards show deals played.** The status line on the scorecard now includes how many deals have been played in that rubber, including a current passed-out deal.
 - **Invalidate a hand by agreement.** Solo players can mark a completed hand invalid; online, every human who played it must vote. Invalidated hands stay fully available for review, but add no points or vulnerability to a rubber. The decision is saved as `[Invalidated "Yes"]` in PBN, and result panels show invalidation and other saved flags when a hand is replayed.
 - **2♠ over 1NT is natural.** The bidding explanation now describes a weak six-card spade suit. Bots no longer use 2♠ as a relay to find a minor; the 1NT opener passes a natural weak 2♠ signoff.
 - **Dummy stays in suit rows during play.** The fan layout only applies to the viewer's held hand; dummy's cards remain grouped by suit, with the suit groups closer together.

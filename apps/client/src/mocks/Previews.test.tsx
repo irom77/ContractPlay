@@ -121,7 +121,7 @@ const expectations: Record<string, () => Promise<void> | void> = {
     expect(result.textContent).toMatch(/4♠ by North/);
     const card = within(result).getByRole("region", { name: "Scorecard" });
     expect(within(card).getByRole("heading", { name: "Alex & Bot" })).toBeTruthy();
-    expect(within(card).getByText("Games: N–S 1, E–W 0 · N–S vulnerable")).toBeTruthy();
+    expect(within(card).getByText("1 deal played · Games: N–S 1, E–W 0 · N–S vulnerable")).toBeTruthy();
     expect(within(card).getByRole("img", { name: "Game 1 to N–S" })).toBeTruthy();
     expect(within(card).getByRole("region", { name: "Last hand's points" }).textContent).toMatch(/N–S: \+120 for making 4♠ \(below the line\)[\s\S]*N–S win game 1/);
     expect(within(result).getByRole("button", { name: "Deal" })).toBeTruthy();
@@ -136,7 +136,7 @@ const expectations: Record<string, () => Promise<void> | void> = {
   "rubber-score": () => {
     const dialog = screen.getByRole("dialog", { name: "Scores" });
     const card = within(dialog).getByRole("region", { name: "Scorecard" });
-    expect(within(card).getByText("Games: N–S 0, E–W 0 · Neither side vulnerable")).toBeTruthy();
+    expect(within(card).getByText("2 deals played · Games: N–S 0, E–W 0 · Neither side vulnerable")).toBeTruthy();
     expect(within(card).getByRole("list", { name: "E–W above the line: 30, 50" })).toBeTruthy();
     expect(within(card).getByRole("list", { name: "E–W game 1: 60" })).toBeTruthy();
     expect(within(card).getByRole("region", { name: "Last hand's points" }).textContent).toMatch(/E–W: \+50 for defeating 3NT by 1/);
