@@ -5,6 +5,7 @@ import type { Bid, GameAction, Seat } from "@contractplay/core";
 import authMigration from "../migrations/0001_auth.sql?raw";
 import rateMigration from "../migrations/0002_auth_rate_limits.sql?raw";
 import archiveMigration from "../migrations/0003_deal_archive.sql?raw";
+import replayRotationMigration from "../migrations/0008_replay_rotation.sql?raw";
 import worker from "./index.js";
 
 const origin = "https://bridge.example";
@@ -22,7 +23,7 @@ const post = (body: unknown, ip?: string, headers: Record<string, string> = {}) 
   call("/api/deals/results", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body), headers }, ip);
 
 beforeAll(async () => {
-  for (const migration of [authMigration, rateMigration, archiveMigration]) await env.DB.exec(sql(migration));
+  for (const migration of [authMigration, rateMigration, archiveMigration, replayRotationMigration]) await env.DB.exec(sql(migration));
 });
 beforeEach(async () => {
   await env.DB.batch(["deal_results", "archived_deals", "auth_rate_limits"].map((table) => env.DB.prepare(`DELETE FROM ${table}`)));

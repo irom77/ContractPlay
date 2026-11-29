@@ -5,13 +5,13 @@ Date: 2026-11-24. Status: draft for owner approval.
 ## Intent
 
 Players want to compare themselves with other people who held the same cards, the way Shark Bridge does, without having
-to organise a duplicate session. So every second hand comes from the archive of deals played at least a day ago, and when it ends the
+to organise a duplicate session. So every fourth hand comes from the archive of deals played at least a day ago, and when it ends the
 player sees how their score compares in IMPs with everyone who played that deal before.
 
 ## Goals
 
 - Every finished hand, solo or online, is kept in a server-side archive of deals and results.
-- Every second hand (a table's 2nd, 4th, 6th, …) is a replay: a random archived deal first played at least 24 hours ago.
+- Every fourth hand (a table's 4th, 8th, 12th, …) is offered as a replay: an archived deal first played at least 24 hours ago, selected least recently replayed first.
 - When a replayed hand starts, everyone at the table is told it is a replay, with the original date and time, and
   that some of them may have played it before.
 - When a replayed hand ends, the result panel shows:
@@ -117,7 +117,7 @@ The original result is the earliest row for the deal. A passed-out hand is recor
   `TableState`). `dealHand` then uses its deal and dealer, and its vulnerability except at a rubber table, which
   keeps the rubber's. With no replay available it deals fresh.
 - **Solo:** `GET /api/deals/replay` (rate-limited) returns the same record. Solo counts the new hands it starts
-  (persisted with the solo data); on every second one it asks for a replay (passing the rubber's vulnerability in rubber scoring) and otherwise
+  (persisted with the solo data); on every fourth one it asks for a replay (passing the rubber's vulnerability in rubber scoring) and otherwise
   shuffles. Imported, board-set and "Play this deal again" hands do not count and are not archived, and neither are
   hands played with "play against bots" off (one person seeing all four hands). *Builder's call.*
 - **Solo gets the record up front** (*builder's call*): the replay response carries the full record, so the comparison
@@ -152,6 +152,12 @@ hands) that an online table might later replay, or to plant a deal of their own.
 `archived_deals` has `pool` (`solo` | `online`, where the deal was first played) with `UNIQUE (pool, deal_key)`;
 online tables replay only `online` deals, solo routes serve and add to only `solo` deals, and `replayOf` must name a
 deal in the caller's pool. Solo and online results are therefore never compared on the same deal.
+
+## Addendum (2026-11-29): fixed cadence and replay rotation
+
+The browser replay-frequency setting was removed. Solo and online now use a fixed one-in-four cadence. Migration
+`0008_replay_rotation.sql` tracks `last_replayed_at`; `pickReplay` chooses the least recently replayed eligible deal in
+the matching pool. This reduces repeated deals across the archive while preserving anonymous storage.
 
 ## Left to the builder
 

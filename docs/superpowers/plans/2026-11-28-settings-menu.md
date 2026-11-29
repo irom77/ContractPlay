@@ -1,5 +1,7 @@
 # Settings Menu Implementation Plan
 
+> Replay-frequency controls described below were superseded on 2026-11-29. Deal replay cadence is fixed at one in four; migration `0008_replay_rotation.sql` rotates eligible deals by least-recently-replayed time.
+
 > **For agentic workers:** Implement inline in this session. Work task by task and follow TDD for behavior changes.
 
 **Goal:** Put table preferences in a Settings panel and let users choose remembered replay cadence and bidding history order in solo and online play.

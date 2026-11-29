@@ -154,7 +154,7 @@ describe("OnlineTable seating", () => {
     await user.click(screen.getByLabelText("Game menu", { selector: "summary" }));
     await user.click(within(screen.getByRole("group", { name: "Game menu", hidden: true })).getByRole("button", { name: "Settings", hidden: true }));
     expect(screen.getByRole("dialog", { name: "Settings" })).toBeTruthy();
-    expect(screen.getByLabelText("Replay deals")).toBeTruthy();
+    expect(screen.queryByLabelText("Replay deals")).toBeNull();
   });
 
   it("lets a seated viewer add a bot with the chosen skill", async () => {
@@ -230,13 +230,12 @@ describe("OnlineTable seating", () => {
   it("enables Deal only when the view allows it and sends deal", async () => {
     const user = userEvent.setup();
     const storage = memoryStorage();
-    storage.setItem("contractplay.replayFrequency", "3");
     const service = setup({ storage });
     service.push(tableView({ yourSeat: "north", seats: seatedNorth }));
     expect((screen.getByRole("button", { name: "Deal" }) as HTMLButtonElement).disabled).toBe(true);
     service.push(tableView({ yourSeat: "north", seats: seatedNorth, canDeal: true }));
     await user.click(screen.getByRole("button", { name: "Deal" }));
-    expect(service.sent).toEqual([{ type: "deal", replayFrequency: 3 }]);
+    expect(service.sent).toEqual([{ type: "deal" }]);
   });
 
   it("always shows the running totals", () => {
@@ -863,7 +862,7 @@ describe("OnlineTable play", () => {
     const ready = within(screen.getByRole("region", { name: "Hand result" })).getByRole("button", { name: "Ready" }) as HTMLButtonElement;
     expect(ready.title).toBe("Confirm you are ready. The next hand is dealt once East is ready too");
     await user.click(ready);
-    expect(service.sent).toEqual([{ type: "deal", replayFrequency: 2 }]);
+    expect(service.sent).toEqual([{ type: "deal" }]);
     service.push(after({ ready: ["north", "south"], waitingOn: ["east"] }));
     expect((within(screen.getByRole("region", { name: "Hand result" })).getByRole("button", { name: "Waiting for East" }) as HTMLButtonElement).disabled).toBe(true);
     // East went away: nobody is left to wait for, so Deal deals.
@@ -963,7 +962,7 @@ describe("OnlineTable play", () => {
     expect(document.querySelector(".hand-zone")).toBeNull();
 
     await user.click(within(screen.getByRole("region", { name: "Hand result" })).getByRole("button", { name: "Deal" }));
-    expect(service.sent.at(-1)).toEqual({ type: "deal", replayFrequency: 2 });
+    expect(service.sent.at(-1)).toEqual({ type: "deal" });
 
     // Seating lives in the game menu, not on the result card; it swaps the table for the seat controls, and Back to the
     // table brings the result back.

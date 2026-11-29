@@ -1,6 +1,7 @@
 import { applyAction, botCharacter, createDeck, createGameState, deal as dealCards, emptyRubber, nextRubberDeal, playContextFor, recordRubberHand, rewindTo, SEATS, shuffle } from "@contractplay/core";
 import type { BotConfig, GameAction, GameState, Seat, SkillLevel, Vulnerability } from "@contractplay/core";
 import { createBot } from "@contractplay/bots";
+import { REPLAY_FREQUENCY } from "@contractplay/protocol";
 import {
   BOT_PAUSE_MS, TRICK_PAUSE_MS, accept, betweenHands, refuse, scoringOf, seatOf, withoutAutoPlay, withoutClaim, withoutGame, withoutKeys,
   type Outcome, type PlayerId, type TableState
@@ -45,8 +46,8 @@ export function dealsNow(state: TableState, player: PlayerId | undefined): boole
 }
 
 /** Whether the next hand meets the selected replay cadence at a table outside a duplicate session. */
-export const isReplayHand = (state: TableState, frequency: 0 | 2 | 3 | 4 = 2): boolean =>
-  !state.sessionId && frequency > 0 && (state.handNumber + 1) % frequency === 0;
+export const isReplayHand = (state: TableState): boolean =>
+  !state.sessionId && (state.handNumber + 1) % REPLAY_FREQUENCY === 0;
 
 /** The vulnerability a replay must be played at: the rubber's at a rubber table, otherwise the archived deal's own. */
 export function replayVulnerability(state: TableState): Vulnerability | undefined {

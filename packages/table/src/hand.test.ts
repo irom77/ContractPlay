@@ -21,12 +21,12 @@ function expectTotals(done: TableState): void {
 }
 
 describe("replayed hands", () => {
-  it("deals hand 2 from the replay board with its dealer and vulnerability, then hand 3 fresh", () => {
-    const t = afterOnePassedOut("duplicate");
+  it("deals hand 4 from the replay board with its dealer and vulnerability, then hand 5 fresh", () => {
+    const t = { ...afterOnePassedOut("duplicate"), handNumber: 3 };
     expect(isReplayHand(t)).toBe(true);
     expect(replayVulnerability(t)).toBeUndefined();
-    const started = sendOk(othersReady({ ...t, replayBoard: { index: 1, dealId: "deal-1", record: replayRecord } }, "p1"), "p1", { type: "deal" });
-    expect(started.handNumber).toBe(2);
+    const started = sendOk(othersReady({ ...t, replayBoard: { index: 3, dealId: "deal-1", record: replayRecord } }, "p1"), "p1", { type: "deal" });
+    expect(started.handNumber).toBe(4);
     expect(started.game?.initialDeal).toEqual(replayRecord.deal);
     expect(started.game).toMatchObject({ dealer: "west", vulnerability: "Both" });
     expect(started.replay).toEqual({ dealId: "deal-1", record: replayRecord });
@@ -36,7 +36,7 @@ describe("replayed hands", () => {
     for (let k = 0; k < 4; k++) done = sendOk(done, `p${SEATS.indexOf(done.game!.currentActor)}`, act(done, pass(done.game!.currentActor)));
     expect(isReplayHand(done)).toBe(false);
     const fresh = sendOk(othersReady(done, "p2"), "p2", { type: "deal" }, 1, seededRandom(5));
-    expect(fresh.handNumber).toBe(3);
+    expect(fresh.handNumber).toBe(5);
     expect(fresh.game!.initialDeal).not.toEqual(replayRecord.deal);
     expect("replay" in fresh).toBe(false);
   });
@@ -71,20 +71,13 @@ describe("replayed hands", () => {
     expect("replayBoard" in started).toBe(false);
   });
 
-  it("replays every second hand, never at a session table", () => {
+  it("replays every fourth hand, never at a session table", () => {
     const t = fourHumans("duplicate");
     expect(isReplayHand(t)).toBe(false);
-    expect(isReplayHand({ ...t, handNumber: 1 })).toBe(true);
+    expect(isReplayHand({ ...t, handNumber: 2 })).toBe(false);
     expect(isReplayHand({ ...t, handNumber: 3 })).toBe(true);
-    expect(isReplayHand({ ...t, handNumber: 1, sessionId: "session" })).toBe(false);
-  });
-
-  it("uses the requested replay cadence, including never", () => {
-    const t = newTable();
-    expect(isReplayHand({ ...t, handNumber: 2 }, 3)).toBe(true);
-    expect(isReplayHand({ ...t, handNumber: 3 }, 3)).toBe(false);
-    expect(isReplayHand({ ...t, handNumber: 3 }, 4)).toBe(true);
-    expect(isReplayHand({ ...t, handNumber: 1 }, 0)).toBe(false);
+    expect(isReplayHand({ ...t, handNumber: 7 })).toBe(true);
+    expect(isReplayHand({ ...t, handNumber: 3, sessionId: "session" })).toBe(false);
   });
 });
 

@@ -118,7 +118,7 @@ describe("bridge table", () => {
   afterEach(() => vi.useRealTimers());
   // These tests were written for a manual table, solo's default before it remembered its setup and defaulted to bots.
   beforeEach(() => { window.localStorage.clear(); seedManualTable(); });
-  // No deal archive here: every second new hand's replay request fails at once and a fresh hand is dealt.
+  // No deal archive here: replay requests fails at once and a fresh hand is dealt.
   beforeEach(() => vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline"))));
 
   it("keeps online archives separate from the solo completion limit", () => {
@@ -1873,8 +1873,11 @@ describe("solo deal replays", () => {
   const serving = (record: object) => async () => ({ status: 200, json: async () => ({ dealId: "deal-7", record }) });
   const calls = (fetchMock: ReturnType<typeof stubFetch>, path: string) => fetchMock.mock.calls.filter(([url]) => url.startsWith(path));
   const saved = () => loadSoloData(window.localStorage);
+  const seedReplayHand = (count: number) => saveSoloData(window.localStorage, {
+    version: 1, currentHandId: null, currentGame: null, completedHands: [], handsStarted: count
+  });
 
-  it("replays an archived deal on every second new hand and shows the notice for that hand", async () => {
+  it("replays an archived deal on every fourth new hand and shows the notice for that hand", async () => {
     const record = replayRecord();
     const fetchMock = stubFetch(serving(record));
     render(<App />);
@@ -1883,6 +1886,8 @@ describe("solo deal replays", () => {
     expect(calls(fetchMock, "/api/deals/replay")).toHaveLength(0);
     expect(screen.queryByText(notice)).toBeNull();
 
+    chooseMenu("Deal a new hand");
+    chooseMenu("Deal a new hand");
     chooseMenu("Deal a new hand");
     expect(await screen.findByText(notice)).toBeTruthy();
     expect(calls(fetchMock, "/api/deals/replay").map(([url]) => url)).toEqual(["/api/deals/replay"]);
@@ -1894,11 +1899,12 @@ describe("solo deal replays", () => {
     expect(calls(fetchMock, "/api/deals/replay")).toHaveLength(1);
     expect(screen.queryByText(notice)).toBeNull();
     expect(saved().currentRecord).toBeUndefined();
-    expect(saved().handsStarted).toBe(3);
+    expect(saved().handsStarted).toBe(5);
   });
 
   it("deals a fresh hand with no notice or error when the replay request fails", async () => {
     const fetchMock = stubFetch(() => Promise.reject(new TypeError("Failed to fetch")));
+    seedReplayHand(2);
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "Start a new hand" }));
     const first = saved().currentHandId;
@@ -1911,20 +1917,17 @@ describe("solo deal replays", () => {
     expect(saved().currentRecord).toBeUndefined();
   });
 
-  it("remembers the replay frequency and skips archive requests when set to Never", async () => {
-    const fetchMock = stubFetch(serving(replayRecord()));
+  it("does not expose replay cadence as a user setting", async () => {
+    stubFetch();
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "Start a new hand" }));
-    setSetting("Replay deals", "0");
-    expect(window.localStorage.getItem("contractplay.replayFrequency")).toBe("0");
-    chooseMenu("Deal a new hand");
-    await waitFor(() => expect(saved().handsStarted).toBe(2));
-    expect(calls(fetchMock, "/api/deals/replay")).toHaveLength(0);
+    expect(screen.queryByLabelText("Replay deals")).toBeNull();
   });
 
   it("starts one hand when New hand is pressed twice while the replay is being fetched", async () => {
     let answer: (value: unknown) => void = () => {};
     const fetchMock = stubFetch(() => new Promise((resolve) => { answer = resolve; }));
+    seedReplayHand(2);
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "Start a new hand" }));
 
@@ -1935,14 +1938,14 @@ describe("solo deal replays", () => {
 
     expect(await screen.findByText(notice)).toBeTruthy();
     expect(calls(fetchMock, "/api/deals/replay")).toHaveLength(1);
-    expect(saved().handsStarted).toBe(2);
+    expect(saved().handsStarted).toBe(4);
     expect(menuItem("Deal a new hand")!.disabled).toBe(false);
   });
 
   it("asks for a replay at the rubber's vulnerability in rubber scoring and keeps it", async () => {
     window.localStorage.setItem("contractplay.scoring", "rubber");
     saveSoloData(window.localStorage, {
-      version: 1, currentHandId: null, currentGame: null, completedHands: [], handsStarted: 1,
+      version: 1, currentHandId: null, currentGame: null, completedHands: [], handsStarted: 3,
       rubber: { hands: [{ handId: "h1", below: { NS: 120, EW: 0 }, above: { NS: 0, EW: 0 } }], lastDealer: "north" }
     });
     const record = replayRecord();
@@ -2024,6 +2027,7 @@ describe("solo deal replays", () => {
   it("deals a fresh hand when the replay request hangs for three seconds", async () => {
     vi.useFakeTimers();
     stubFetch(() => new Promise(() => {}));
+    seedReplayHand(2);
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "Start a new hand" }));
     const first = saved().currentHandId;
@@ -2037,6 +2041,7 @@ describe("solo deal replays", () => {
 
   it("deals a fresh hand with no notice when the replay is malformed", async () => {
     stubFetch(serving({ ...replayRecord(), dealer: "middle" }));
+    seedReplayHand(2);
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "Start a new hand" }));
     const first = saved().currentHandId;
@@ -2050,7 +2055,7 @@ describe("solo deal replays", () => {
   it("takes the rubber as it stands once the replay arrives", async () => {
     window.localStorage.setItem("contractplay.scoring", "rubber");
     saveSoloData(window.localStorage, {
-      version: 1, currentHandId: "playing", currentGame: gameAfterPlays(51), completedHands: [], handsStarted: 1,
+      version: 1, currentHandId: "playing", currentGame: gameAfterPlays(51), completedHands: [], handsStarted: 3,
       rubber: { hands: [], lastDealer: "west", activeHandId: "playing" }
     });
     let answer: (value: unknown) => void = () => {};

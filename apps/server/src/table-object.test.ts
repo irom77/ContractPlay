@@ -5,6 +5,7 @@ import type { ServerMessage, TableView } from "@contractplay/protocol";
 import type { TableState } from "@contractplay/table";
 import migration from "../migrations/0001_auth.sql?raw";
 import archiveMigration from "../migrations/0003_deal_archive.sql?raw";
+import replayRotationMigration from "../migrations/0008_replay_rotation.sql?raw";
 import worker from "./index.js";
 import { AuthStore } from "./auth-store.js";
 import { DealArchive } from "./deal-archive.js";
@@ -23,6 +24,7 @@ const sql = (text: string) => text.replace(/--[^\n]*/g, "").replace(/\n/g, " ");
 beforeAll(async () => {
   await env.DB.exec(migration.replace(/\n/g, " "));
   await env.DB.exec(sql(archiveMigration));
+  await env.DB.exec(sql(replayRotationMigration));
 });
 beforeEach(async () => {
   await env.DB.batch(["deal_results", "archived_deals", "sessions", "account_player_identities", "accounts"].map((name) => env.DB.prepare(`DELETE FROM ${name}`)));
@@ -342,10 +344,10 @@ describe("deal replays at online tables", () => {
     await waitFor(id, (s) => (s.nextHandReady?.length ?? 0) === 3);
   }
   /** Deals a hand and has everyone pass it out; resolves with the finished state. */
-  async function playPassedOut(id: string, clients: Awaited<ReturnType<typeof seatedFour>>, replayFrequency: 0 | 2 | 3 | 4 = 2) {
+  async function playPassedOut(id: string, clients: Awaited<ReturnType<typeof seatedFour>>) {
     const before = await state(id);
     if (before.game) await othersReady(id, clients);
-    clients[0]!.client.send({ type: "deal", replayFrequency });
+    clients[0]!.client.send({ type: "deal" });
     let current = await waitFor(id, (s) => s.handNumber === before.handNumber + 1);
     const dealt = current;
     for (let n = 0; n < 4; n++) {
@@ -367,7 +369,7 @@ describe("deal replays at online tables", () => {
     expect(finished.replay).toBeUndefined();
   });
 
-  it("deals the second hand from an eligible archived deal and records its result against it", async () => {
+  it("deals the fourth hand from an eligible archived deal and records its result against it", async () => {
     const seeded = deal(createDeck().reverse());
     const dealId = await new DealArchive(env.DB).record({ deal: seeded, dealer: "east", vulnerability: "None", actions: passedOut("east"), source: "online", playedAt: 0 });
     const id = await table();
@@ -375,31 +377,35 @@ describe("deal replays at online tables", () => {
     const first = await playPassedOut(id, clients);
     expect(first.dealt.replay).toBeUndefined();
     expect(first.dealt.game!.initialDeal).not.toEqual(seeded);
-    const second = await playPassedOut(id, clients);
-    expect(second.dealt.replay?.dealId).toBe(dealId);
-    expect(second.dealt.game!.initialDeal).toEqual(seeded);
-    expect(second.dealt.game!.dealer).toBe("east");
+    expect((await playPassedOut(id, clients)).dealt.replay).toBeUndefined();
+    expect((await playPassedOut(id, clients)).dealt.replay).toBeUndefined();
+    const fourth = await playPassedOut(id, clients);
+    expect(fourth.dealt.replay?.dealId).toBe(dealId);
+    expect(fourth.dealt.game!.initialDeal).toEqual(seeded);
+    expect(fourth.dealt.game!.dealer).toBe("east");
     const views: TableView[] = [];
     try { for (;;) views.push(await clients[0]!.client.view()); } catch { /* drained */ }
     expect(views.at(-1)!.replay).toMatchObject({ firstPlayedAt: 0, rescored: expect.any(Boolean) });
-    expect((await results(3)).filter((row) => row.deal_id === dealId)).toHaveLength(2);
+    expect((await results(5)).filter((row) => row.deal_id === dealId)).toHaveLength(2);
   });
 
-  it("uses the frequency sent by the player whose request starts the hand", async () => {
+  it("uses the fixed one-in-four cadence regardless of client preferences", async () => {
     const seeded = deal(createDeck().reverse());
     const dealId = await new DealArchive(env.DB).record({ deal: seeded, dealer: "east", vulnerability: "None", actions: passedOut("east"), source: "online", playedAt: 0 });
     const id = await table();
     const clients = await seatedFour(id);
-    await playPassedOut(id, clients, 3);
-    const second = await playPassedOut(id, clients, 3);
+    await playPassedOut(id, clients);
+    const second = await playPassedOut(id, clients);
     expect(second.dealt.replay).toBeUndefined();
-    const third = await playPassedOut(id, clients, 3);
-    expect(third.dealt.replay?.dealId).toBe(dealId);
+    const third = await playPassedOut(id, clients);
+    expect(third.dealt.replay).toBeUndefined();
+    const fourth = await playPassedOut(id, clients);
+    expect(fourth.dealt.replay?.dealId).toBe(dealId);
   });
 
   it("deals and finishes hands normally when the archive tables are missing", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    onTestFinished(async () => { warn.mockRestore(); await env.DB.exec(sql(archiveMigration)); });
+    onTestFinished(async () => { warn.mockRestore(); await env.DB.exec(sql(archiveMigration)); await env.DB.exec(sql(replayRotationMigration)); });
     await env.DB.exec("DROP TABLE deal_results; DROP TABLE archived_deals;");
     const id = await table();
     const clients = await seatedFour(id);
@@ -432,6 +438,8 @@ describe("deal replays at online tables", () => {
     const id = await table();
     const clients = await seatedFour(id);
     await playPassedOut(id, clients);
+    await playPassedOut(id, clients);
+    await playPassedOut(id, clients);
     const pick = vi.spyOn(DealArchive.prototype, "pickReplay");
     onTestFinished(() => { pick.mockRestore(); });
     const spectator = await socket(id);
@@ -451,13 +459,15 @@ describe("deal replays at online tables", () => {
     const id = await table();
     const clients = await seatedFour(id);
     await playPassedOut(id, clients);
+    await playPassedOut(id, clients);
+    await playPassedOut(id, clients);
     const pick = vi.spyOn(DealArchive.prototype, "pickReplay");
     onTestFinished(() => { pick.mockRestore(); });
     await othersReady(id, clients);
     expect(pick).not.toHaveBeenCalled();
-    expect((await state(id)).handNumber).toBe(1);
+    expect((await state(id)).handNumber).toBe(3);
     clients[0]!.client.send({ type: "deal" });
-    const settled = await waitFor(id, (s) => s.handNumber === 2);
+    const settled = await waitFor(id, (s) => s.handNumber === 4);
     expect(pick).toHaveBeenCalledTimes(1);
     expect(settled.replay).toBeDefined();
     expect("nextHandReady" in settled).toBe(false);
@@ -467,6 +477,8 @@ describe("deal replays at online tables", () => {
     await new DealArchive(env.DB).record({ deal: deal(createDeck().reverse()), dealer: "east", vulnerability: "None", actions: passedOut("east"), source: "online", playedAt: 0 });
     const id = await table();
     const clients = await seatedFour(id);
+    await playPassedOut(id, clients);
+    await playPassedOut(id, clients);
     await playPassedOut(id, clients);
     const real = DealArchive.prototype.pickReplay;
     const tableObject = await runInDurableObject(env.TABLES.get(env.TABLES.idFromName(id)), (instance) => instance as unknown as { dispatch(event: unknown): Promise<unknown> });
@@ -487,7 +499,7 @@ describe("deal replays at online tables", () => {
     expect(calls).toBe(1);
     const settled = await state(id);
     // the deal was judged against the table as it now is (a seat empty), so it is refused and nothing stale is stored
-    expect(settled.handNumber).toBe(1);
+    expect(settled.handNumber).toBe(3);
     expect(settled.seats.west.kind).toBe("empty");
     expect(settled.replayBoard).toBeUndefined();
   });
@@ -496,6 +508,8 @@ describe("deal replays at online tables", () => {
     await new DealArchive(env.DB).record({ deal: deal(createDeck().reverse()), dealer: "east", vulnerability: "None", actions: passedOut("east"), source: "online", playedAt: 0 });
     const id = await table();
     const clients = await seatedFour(id);
+    await playPassedOut(id, clients);
+    await playPassedOut(id, clients);
     await playPassedOut(id, clients);
     const tableObject = await runInDurableObject(env.TABLES.get(env.TABLES.idFromName(id)), (instance) => instance as unknown as { dispatch(event: unknown): Promise<unknown> });
     const west = (await state(id)).seats.west;
@@ -513,7 +527,7 @@ describe("deal replays at online tables", () => {
     await new Promise((resolve) => setTimeout(resolve, 300));
     expect(calls).toBe(3);
     const settled = await state(id);
-    expect(settled.handNumber).toBe(2);
+    expect(settled.handNumber).toBe(4);
     expect(settled.replayBoard).toBeUndefined();
   });
 
@@ -521,6 +535,8 @@ describe("deal replays at online tables", () => {
     await new DealArchive(env.DB).record({ deal: deal(createDeck().reverse()), dealer: "east", vulnerability: "None", actions: passedOut("east"), source: "online", playedAt: 0 });
     const id = await table();
     const clients = await seatedFour(id);
+    await playPassedOut(id, clients);
+    await playPassedOut(id, clients);
     await playPassedOut(id, clients);
     const real = DealArchive.prototype.pickReplay;
     const tableObject = await runInDurableObject(env.TABLES.get(env.TABLES.idFromName(id)), (instance) => instance as unknown as { dispatch(event: unknown): Promise<unknown> });
@@ -536,7 +552,7 @@ describe("deal replays at online tables", () => {
     await othersReady(id, clients);
     const before = await state(id);
     clients[0]!.client.send({ type: "deal" });
-    const settled = await waitFor(id, (s) => s.handNumber === 2);
+    const settled = await waitFor(id, (s) => s.handNumber === 4);
     expect(settled.replay).toBeDefined();
     expect(settled.connections[west.player]).not.toEqual(before.connections[west.player]);
   });

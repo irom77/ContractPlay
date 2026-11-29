@@ -46,7 +46,7 @@ export type SoloData = Readonly<{
   boardSet?: BoardSet;
   boardSetLibrary?: readonly BoardSetLibraryEntry[];
   currentRecord?: HandRecord;
-  /** New solo hands dealt so far; every second one may replay an archived deal. */
+  /** New solo hands dealt so far; every fourth one may replay an archived deal. */
   handsStarted?: number;
 }>;
 

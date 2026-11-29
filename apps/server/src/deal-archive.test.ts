@@ -6,6 +6,7 @@ import {
 } from "@contractplay/core";
 import authMigration from "../migrations/0001_auth.sql?raw";
 import archiveMigration from "../migrations/0003_deal_archive.sql?raw";
+import replayRotationMigration from "../migrations/0008_replay_rotation.sql?raw";
 import { DealArchive, MAX_FIELD_RESULTS, REPLAY_MIN_AGE_MS, type ArchiveInput } from "./deal-archive.js";
 
 const HOUR = 3_600_000;
@@ -46,6 +47,7 @@ const results = async (dealId: string) => (await env.DB.prepare(
 beforeAll(async () => {
   await env.DB.exec(sql(authMigration));
   await env.DB.exec(sql(archiveMigration));
+  await env.DB.exec(sql(replayRotationMigration));
 });
 beforeEach(async () => {
   await env.DB.batch([env.DB.prepare("DELETE FROM deal_results"), env.DB.prepare("DELETE FROM archived_deals")]);
@@ -128,6 +130,14 @@ describe("DealArchive.pickReplay", () => {
     expect(compareWithField(replay!.record.field, 0, "NS", fieldMethod(replay!.record.scoring))!.method).toBe("butler");
   });
 
+  it("rotates through eligible deals before replaying one again", async () => {
+    const first = await archive.record(input({ playedAt: 0 }));
+    const second = await archive.record(input({ deal: otherDeal, actions: passedOut, playedAt: 1 }));
+    expect(await archive.pickReplay(25 * HOUR, "solo")).toMatchObject({ dealId: first });
+    expect(await archive.pickReplay(25 * HOUR + 1, "solo")).toMatchObject({ dealId: second });
+    expect(await archive.pickReplay(25 * HOUR + 2, "solo")).toMatchObject({ dealId: first });
+  });
+
   it("rescores the field to a target vulnerability", async () => {
     await archive.record(input());
     const vulnerable = await archive.pickReplay(25 * HOUR, "solo", "NS");
@@ -180,20 +190,20 @@ describe("DealArchive.pickReplay", () => {
     ]);
   });
 
-  it("picks among eligible deals with the random probe", async () => {
+  it("rotates through eligible deals by least-recently-replayed time", async () => {
     const first = await archive.record(input());
     const second = await archive.record(input({ deal: otherDeal, playedAt: HOUR }));
     await archive.record(input({ dealer: "south", actions: bids("south", "pass", "pass", "pass", "pass"), playedAt: 20 * HOUR }));
     const now = 25.5 * HOUR;
-    expect((await archive.pickReplay(now, "solo", undefined, () => 0))?.dealId).toBe(first);
-    expect((await archive.pickReplay(now, "solo", undefined, () => 0.99))?.dealId).toBe(second);
+    expect((await archive.pickReplay(now, "solo"))?.dealId).toBe(first);
+    expect((await archive.pickReplay(now, "solo"))?.dealId).toBe(second);
   });
 
-  it("never offers a deal from the other pool, even when the probe lands on it", async () => {
+  it("never offers a deal from the other pool", async () => {
     await archive.record(input({ source: "online" }));
     expect(await archive.pickReplay(25 * HOUR, "solo")).toBeUndefined();
     const solo = await archive.record(input({ deal: otherDeal, playedAt: HOUR }));
-    expect((await archive.pickReplay(26 * HOUR, "solo", undefined, () => 0))?.dealId).toBe(solo);
-    expect((await archive.pickReplay(26 * HOUR, "online", undefined, () => 0.99))?.dealId).not.toBe(solo);
+    expect((await archive.pickReplay(26 * HOUR, "solo"))?.dealId).toBe(solo);
+    expect((await archive.pickReplay(26 * HOUR, "online"))?.dealId).not.toBe(solo);
   });
 });

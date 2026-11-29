@@ -11,7 +11,6 @@ import { ReloadButton } from "../table/ReloadButton.js";
 import { FORCED_PLAY_MS, forcedPlayEnabled } from "../table/forcedPlay.js";
 import { browserStorage, loadHandLayout, saveHandLayout } from "../table/handLayout.js";
 import { loadConfirmCalls, saveConfirmCalls } from "../table/confirmCalls.js";
-import { loadReplayFrequency, saveReplayFrequency, type ReplayFrequency } from "../table/replayFrequency.js";
 import { loadBiddingHistoryOrder, saveBiddingHistoryOrder, type BiddingHistoryOrder } from "../table/biddingHistoryOrder.js";
 import { UserPreferences } from "../table/UserPreferences.js";
 import { queuedPlay, queueStillValid, type QueuedCard } from "../table/queuedCard.js";
@@ -272,7 +271,6 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
   const [forcedPlayOn] = useState(() => forcedPlayEnabled(storage));
   const [handLayout, setHandLayout] = useState(() => loadHandLayout(storage));
   const [confirmCallsOn, setConfirmCallsOn] = useState(() => loadConfirmCalls(storage));
-  const [replayFrequency, setReplayFrequency] = useState(() => loadReplayFrequency(storage));
   const [biddingHistoryOrder, setBiddingHistoryOrder] = useState(() => loadBiddingHistoryOrder(storage));
   const [settingsOpen, setSettingsOpen] = useState(false);
   const settingsItem: GameMenuItem = { id: "settings", label: "Settings", onSelect: () => setSettingsOpen(true) };
@@ -467,7 +465,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
 
   const send = (message: Outgoing) => {
     setNotice(undefined);
-    connection.current?.send(message.type === "deal" ? { ...message, replayFrequency } : message);
+    connection.current?.send(message);
   };
 
   const settingsDialog = settingsOpen ? <div className="about-backdrop" onClick={() => setSettingsOpen(false)}>
@@ -476,7 +474,6 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
       <section className="menu-settings" aria-label="User settings">
         <UserPreferences handLayout={handLayout} onHandLayout={(next) => { setHandLayout(next); saveHandLayout(storage, next); }}
           oneTap={!confirmCallsOn} onOneTap={(oneTap) => { const next = !oneTap; setConfirmCallsOn(next); saveConfirmCalls(storage, next); }}
-          replayFrequency={replayFrequency} onReplayFrequency={(next: ReplayFrequency) => { setReplayFrequency(next); saveReplayFrequency(storage, next); }}
           biddingHistoryOrder={biddingHistoryOrder} onBiddingHistoryOrder={(next: BiddingHistoryOrder) => { setBiddingHistoryOrder(next); saveBiddingHistoryOrder(storage, next); }} />
       </section>
       <button className="primary-button" type="button" autoFocus onClick={() => setSettingsOpen(false)}>Close</button>

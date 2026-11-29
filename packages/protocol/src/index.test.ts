@@ -46,12 +46,9 @@ describe("parseClientMessage", () => {
   });
   it.each(valid)("round-trips %j", (m) => expect(parse(m)).toEqual(m));
 
-  it("accepts the supported replay frequencies on deal requests only", () => {
-    for (const replayFrequency of [0, 2, 3, 4]) {
-      expect(parse({ type: "deal", replayFrequency })).toEqual({ type: "deal", replayFrequency });
-    }
-    for (const replayFrequency of [1, 5, -1, "2"]) expect(parse({ type: "deal", replayFrequency })).toBeUndefined();
+  it("accepts fixed-cadence deal requests without client replay preferences", () => {
     expect(parse({ type: "deal" })).toEqual({ type: "deal" });
+    expect(parse({ type: "deal", replayFrequency: 2 })).toEqual({ type: "deal" });
   });
 
   it("cleans a table rename and refuses an empty or overlong name", () => {

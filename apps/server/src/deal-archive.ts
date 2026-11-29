@@ -97,18 +97,12 @@ export class DealArchive {
   }
 
   /**
-   * A random deal from `pool` first played at least REPLAY_MIN_AGE_MS before `now`; its record's field is rescored to
-   * `vulnerability` when given, else to the deal's own.
+   * The least recently replayed eligible deal from `pool`; its field is rescored to `vulnerability` when given, else to the deal's own.
    */
-  async pickReplay(now: number, pool: DealPool, vulnerability?: Vulnerability, random: () => number = Math.random): Promise<ReplayDeal | undefined> {
+  async pickReplay(now: number, pool: DealPool, vulnerability?: Vulnerability): Promise<ReplayDeal | undefined> {
     const cutoff = now - REPLAY_MIN_AGE_MS;
-    const newest = await this.db.prepare("SELECT rowid FROM archived_deals WHERE pool = ? AND first_played_at <= ? ORDER BY first_played_at DESC LIMIT 1")
-      .bind(pool, cutoff).first<{ rowid: number }>();
-    if (!newest) return undefined;
-    // The newest eligible row bounds the probe, so a probe from any start at or below it finds a row.
-    const probe = 1 + Math.floor(random() * newest.rowid);
-    const deal = await this.db.prepare(`SELECT * FROM archived_deals WHERE rowid >= ? AND rowid <= ? AND pool = ? AND first_played_at <= ?
-      ORDER BY rowid LIMIT 1`).bind(probe, newest.rowid, pool, cutoff).first<DealRow>();
+    const deal = await this.db.prepare(`SELECT * FROM archived_deals WHERE pool = ? AND first_played_at <= ?
+      ORDER BY last_replayed_at, rowid LIMIT 1`).bind(pool, cutoff).first<DealRow>();
     if (!deal) return undefined;
     // The original (earliest) result plus at most the MAX_FIELD_RESULTS most recent others, so reads stay bounded.
     const columns = "SELECT rowid, vulnerability, contract, declarer, tricks, ns_score FROM deal_results WHERE deal_id = ?";
@@ -119,6 +113,7 @@ export class DealArchive {
     ]);
     const original = first!.results[0];
     if (!original) return undefined;
+    await this.db.prepare("UPDATE archived_deals SET last_replayed_at = ? WHERE id = ?").bind(now, deal.id).run();
     const target = vulnerability ?? deal.vulnerability;
     const held = [original, ...recent!.results.reverse()];
     const rows = held.map((row) => row.vulnerability === target ? travellerRow(row) : rescoreRow(travellerRow(row), target));

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Archive every finished hand in D1 and make every second hand, solo and online, a replay of a deal first
+**Goal:** Archive every finished hand in D1 and make every fourth hand, solo and online, a replay of a deal first
 played at least a day ago, with a start notice and an IMP comparison against the average of earlier results.
 
 **Architecture:** A D1-backed `DealArchive` (server) records results and picks replays. Online tables call it
@@ -17,7 +17,7 @@ Solo calls two same-origin HTTP routes. Both sides show the replay through the e
 
 ## Global Constraints
 
-- Replay eligibility: `first_played_at <= now - 86_400_000` (24 h). The browser preference selects the cadence (1 in 2 by default; 1 in 3, 1 in 4, or never); online uses the requester who starts the hand. No replays in duplicate sessions.
+- Replay eligibility: `first_played_at <= now - 86_400_000` (24 h). Replay cadence is fixed at one in four hands, in solo and online play. The archive selects the least recently replayed eligible deal, keeping pools separate. No replays in duplicate sessions.
 - No replays in duplicate sessions (`state.sessionId`). Rubber replays keep the archived deal and dealer and play at the rubber's vulnerability.
 - Headline comparison: `compareWithField` method `butler` (record `scoring: "IMP"`), from the viewer's partnership; observers use NS.
 - Field: the original result plus at most the 50 most recent other results, identical rows grouped with `multiplicity`.
@@ -26,6 +26,10 @@ Solo calls two same-origin HTTP routes. Both sides show the replay through the e
 - The server recomputes every score from actions with core; claims are stored with `claimed = 1`.
 - Archive failures (including a missing table before the migration is applied) never block dealing or finishing a hand: log and deal fresh.
 - Rate limits per address and hour: 120 result posts, 60 replay requests (`auth_rate_limits`, hashed key).
+
+## Update (2026-11-29)
+
+Replay cadence is fixed at one in four; no browser setting or protocol override remains. Migration `0008_replay_rotation.sql` adds `last_replayed_at` and an index so each pool rotates through eligible archived deals by least-recently-replayed time.
 - Start notice copy: `Replayed deal · first played 12 Nov 2026, 14:32 · some of you may have played it before.` (solo: `… · you may have played it before.`); date formatted with `Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })` in the viewer's zone.
 - Result panel copy: `Original: 4♠ by S · 10 tricks · NS +620 · 12 Nov 2026`; when rescored, `Earlier results rescored at your vulnerability`.
 - `CLAUDE.md`: previews in `#/mocks` for new states, focused tests, TODO/CHANGES/README current. Verify with `pnpm typecheck`, `pnpm lint`, `pnpm test`.
