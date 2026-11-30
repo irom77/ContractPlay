@@ -100,4 +100,4 @@
 - [x] Add the admin section using existing tab/API conventions; list newest reports, display category/date/title, detail text/screenshot/diagnostics, and confirm deletion.
 - [x] Document the feedback flow and privacy behavior in README; complete the feedback roadmap item in TODO; add shipped behavior to CHANGES.
 - [x] Run workspace checks required by `AGENTS.md`: `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm web:verify`.
-- [ ] Commit finished changes to `main` and push after all checks pass, as required by `AGENTS.md`.
+- [x] Commit finished changes to `main` and push after all checks pass, as required by `AGENTS.md`.
