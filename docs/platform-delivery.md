@@ -117,7 +117,7 @@ After configuration and a checked deployment, verify real email receipt, one-tim
 
 To enable it:
 
-1. In the Cloudflare dashboard, open **Account API tokens**, choose **Create Token**, and under **Permission policies** select the **Edit Cloudflare Workers** template. Scope it to the one account, and name it for this repository.
+1. In the Cloudflare dashboard, open **Account API tokens**, choose **Create Token**, and grant **Workers Scripts: Edit** and **D1: Edit** on the one account. Name it for this repository. D1 edit is required because each deploy applies pending database migrations before publishing the Worker.
 2. Add two repository secrets under **Settings -> Secrets and variables -> Actions**: `CLOUDFLARE_API_TOKEN` (the token) and `CLOUDFLARE_ACCOUNT_ID` (shown in the dashboard). Never commit either value.
 
 Cloudflare also publishes an official `cloudflare/wrangler-action`; this workflow runs `wrangler deploy` directly with the two environment variables instead, which Cloudflare's CI documentation describes.
