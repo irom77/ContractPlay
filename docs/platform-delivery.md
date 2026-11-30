@@ -113,7 +113,7 @@ After configuration and a checked deployment, verify real email receipt, one-tim
 
 ### Deploying from GitHub Actions
 
-`.github/workflows/deploy-cloudflare.yml` runs on pushes to `main` and by manual dispatch. It installs, runs `pnpm web:verify`, and runs `wrangler deploy` in `apps/server`. Until the token secret exists the deploy step is skipped with a notice, so the workflow still passes. Pull requests do not trigger it, and the job runs only from `main`, so a manual run from another branch does nothing. It also skips the deploy, with a notice naming the missing secret, unless both secrets below are set.
+`.github/workflows/deploy-cloudflare.yml` runs on pushes to `main` and by manual dispatch. It installs, runs `pnpm web:verify`, applies pending remote D1 migrations, then runs `wrangler deploy` in `apps/server`. Migrations must be applied before the Worker uses their schema. Until the token secret exists the deploy step is skipped with a notice, so the workflow still passes. Pull requests do not trigger it, and the job runs only from `main`, so a manual run from another branch does nothing. It also skips the deploy, with a notice naming the missing secret, unless both secrets below are set.
 
 To enable it:
 
