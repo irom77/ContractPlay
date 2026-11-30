@@ -27,7 +27,7 @@ describe("Admin", () => {
     history.replaceState(null, "", "/admin#jobs");
     render(<Admin baseUrl="https://x.test" players={players} />);
     const tabs = within(screen.getByRole("tablist", { name: "Admin sections" }));
-    expect(tabs.getAllByRole("tab").map((tab) => tab.firstChild?.textContent)).toEqual(["Players", "Online tables", "Profiles", "Cohorts", "Jobs"]);
+    expect(tabs.getAllByRole("tab").map((tab) => tab.firstChild?.textContent)).toEqual(["Players", "Online tables", "Feedback", "Profiles", "Cohorts", "Jobs"]);
     expect(tabs.getByRole("tab", { name: "Jobs" }).getAttribute("aria-selected")).toBe("true");
     expect(await screen.findByRole("region", { name: "Benchmark jobs" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Players" })).toBeNull();
@@ -42,5 +42,40 @@ describe("Admin", () => {
     await user.click(tabs.getByRole("tab", { name: "Online tables" }));
     expect(await screen.findByText("There are no open tables.")).toBeTruthy();
     expect(location.hash).toBe("#tables");
+  });
+
+  it("loads feedback details and screenshot, and deletes a report", async () => {
+    const id = "10000000-0000-4000-8000-000000000001";
+    const report = { id, kind: "bug", title: "Cards are missing", description: "North's card disappeared.", screenshot: "data:image/jpeg;base64,AAAA", diagnostics: { tableId: "table-1", currentTrick: [] }, createdAt: 1764000000000 };
+    const fetcher = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      const path = input.toString();
+      if (path.endsWith("/api/admin/tables")) return Response.json({ tables: [] });
+      if (path.endsWith("/api/admin/feedback") && init?.method !== "DELETE") return Response.json({ reports: [{ id, kind: "bug", title: report.title, createdAt: report.createdAt }] });
+      if (path.endsWith(`/api/admin/feedback/${id}`) && init?.method === "DELETE") return new Response(null, { status: 204 });
+      if (path.endsWith(`/api/admin/feedback/${id}`)) return Response.json(report);
+      if (path.includes("/profiles")) return Response.json({ profiles: [] });
+      if (path.includes("/cohorts")) return Response.json({ cohorts: [] });
+      if (path.includes("/jobs")) return Response.json({ jobs: [] });
+      return Response.json({ imports: [] });
+    });
+    vi.stubGlobal("fetch", fetcher);
+    vi.stubGlobal("confirm", vi.fn(() => true));
+    history.replaceState(null, "", "/admin#feedback");
+    render(<Admin baseUrl="https://x.test" players={players} />);
+    expect(await screen.findByText("Cards are missing")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: /Cards are missing/ }));
+    expect(await screen.findByText("North's card disappeared.")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Screenshot attached to feedback" })).toBeTruthy();
+    expect(screen.getByText(/table-1/)).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Delete report" }));
+    expect(await screen.findByText("No feedback yet.")).toBeTruthy();
+  });
+
+  it("shows the existing admin denial screen when the inbox is forbidden", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) => input.toString().endsWith("/api/admin/feedback")
+      ? new Response(null, { status: 403 }) : Response.json({ tables: [] })));
+    history.replaceState(null, "", "/admin#feedback");
+    render(<Admin baseUrl="https://x.test" players={players} />);
+    expect(await screen.findByText("Your account isn't an admin. Ask an admin to give you admin rights.")).toBeTruthy();
   });
 });

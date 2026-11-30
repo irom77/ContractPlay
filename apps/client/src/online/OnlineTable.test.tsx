@@ -14,6 +14,8 @@ import { handName } from "../handNames.js";
 import { OnlineTable } from "./OnlineTable.js";
 import { loadPartnerResults } from "../partnerResults.js";
 
+vi.mock("../feedback/screenshot.js", () => ({ captureTableScreenshot: async () => undefined }));
+
 function memoryStorage(): StorageLike {
   const data = new Map<string, string>();
   return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v), removeItem: (k) => void data.delete(k) };
@@ -129,6 +131,18 @@ function beforeTrickWonByNorthSouth(game: GameState): GameState {
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("OnlineTable seating", () => {
+  it("opens the feedback form with the current online table context", async () => {
+    const user = userEvent.setup();
+    const service = setup();
+    const game = newGame();
+    service.push(tableView({ yourSeat: "north", seats: seatedNorth, game: publicGame(game, ["north"]), handInProgress: true }));
+    await user.click(screen.getByLabelText("Game menu", { selector: "summary" }));
+    await user.click(within(screen.getByRole("group", { name: "Game menu", hidden: true }))
+      .getByRole("button", { name: "Feedback", hidden: true }));
+    expect(await screen.findByRole("dialog", { name: "Send feedback" })).toBeTruthy();
+    expect(screen.getByText(/shares your message, screenshot and available game details/i)).toBeTruthy();
+  });
+
   it("shows a session's released board and waiting state", () => {
     const service = setup();
     const game = newGame();

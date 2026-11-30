@@ -15,6 +15,8 @@ import { suitSymbols } from "./table/labels.js";
 import { replayNotice } from "./replays.js";
 import { defaultSoloSetup, saveSoloSetup } from "./soloSetup.js";
 
+vi.mock("./feedback/screenshot.js", () => ({ captureTableScreenshot: async () => undefined }));
+
 const seedManualTable = () => saveSoloSetup(window.localStorage, { ...defaultSoloSetup, opponents: "manual" });
 
 function completedGame() {
@@ -120,6 +122,25 @@ describe("bridge table", () => {
   beforeEach(() => { window.localStorage.clear(); seedManualTable(); });
   // No deal archive here: replay requests fails at once and a fresh hand is dealt.
   beforeEach(() => vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline"))));
+
+  it("opens a feedback form from the solo table menu with current game context", async () => {
+    storeCurrentGame(completedGame());
+    render(<App />);
+    chooseMenu("Feedback");
+    expect(await screen.findByRole("dialog", { name: "Send feedback" })).toBeTruthy();
+    expect(screen.getByText(/shares your message, screenshot and available game details/i)).toBeTruthy();
+  });
+
+  it("keeps Feedback available while reviewing a saved hand", async () => {
+    const game = completedGame();
+    storeCurrentGame(game, [{ id: "review-feedback", game, savedAt: "2026-11-30T12:00:00.000Z" }]);
+    render(<App />);
+    chooseMenu("Recent hands");
+    await userEvent.click((await screen.findAllByRole("button", { name: /Review / }))[0]!);
+    expect(screen.getByRole("region", { name: "Hand review" })).toBeTruthy();
+    chooseMenu("Feedback");
+    expect(await screen.findByRole("dialog", { name: "Send feedback" })).toBeTruthy();
+  });
 
   it("keeps online archives separate from the solo completion limit", () => {
     const game = completedGame();
@@ -382,7 +403,7 @@ describe("bridge table", () => {
     expect(menu.closest("details")!.classList.contains("game-menu")).toBe(true);
     // The hand's actions first, then this device's settings and hands, and dealing again apart at the end.
     expect(within(menu).getAllByRole("button", { hidden: true }).map((button) => button.textContent))
-      .toEqual(["Online tables", "Take back", "Auto play this hand", "Settings", "Scores", "Recent hands", "About ContractPlay", "Deal a new hand"]);
+      .toEqual(["Online tables", "Take back", "Auto play this hand", "Settings", "Scores", "Recent hands", "Feedback", "About ContractPlay", "Deal a new hand"]);
     expect(menuItem("Take back")!.disabled).toBe(true);
     expect(menuItem("Deal a new hand")!.classList.contains("menu-danger")).toBe(true);
 

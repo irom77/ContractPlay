@@ -14,6 +14,7 @@ import { parseDeal, readLimited } from "./deal-input.js";
 import { handHistoryRoute } from "./hand-history.js";
 import { botResultsRoute } from "./bot-results.js";
 import { charactersRoute } from "./characters.js";
+import { feedbackRoute } from "./feedback.js";
 import { VERIFIED_ACCOUNT_HEADER } from "./table-object.js";
 import type { VerifiedAccount } from "./table-object.js";
 
@@ -157,6 +158,7 @@ export default {
     if (path === "/api/account/online-hands" || path.startsWith("/api/account/online-hands/")) return handHistoryRoute(request, env);
     if (path === "/api/account/bot-results" || path.startsWith("/api/account/bot-results/")) return botResultsRoute(request, env);
     if (path === "/api/account/characters" || path.startsWith("/api/account/characters/")) return charactersRoute(request, env);
+    if (path === "/api/feedback" || path === "/api/admin/feedback" || path.startsWith("/api/admin/feedback/")) return feedbackRoute(request, env);
     if (path.startsWith("/api/deals/")) return dealRoute(request, env);
     if (path.startsWith("/api/auth/")) return authRoute(request, env, ctx);
     if (path === ADMIN_BENCHMARK_PATH || path.startsWith(`${ADMIN_BENCHMARK_PATH}/`)) return benchmarkRoute(request, env, true);

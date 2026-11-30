@@ -69,6 +69,9 @@ import { CharacterLimitError, syncCharacters, uploadCharacters } from "./online/
 import { applyCharacters, changedCharacters, charactersFor, loadOwnCharacters, saveOwnCharacters } from "./ownCharacters.js";
 import { serviceUrl } from "./online/connection.js";
 import type { BenchmarkPracticeSetup } from "./online/benchmarkPractice.js";
+import { FeedbackDialog } from "./feedback/FeedbackDialog.js";
+import { soloFeedbackDiagnostics, type FeedbackDiagnostics } from "./feedback/diagnostics.js";
+import { captureTableScreenshot } from "./feedback/screenshot.js";
 
 const vulnerabilities: readonly Vulnerability[] = ["None", "NS", "EW", "Both"];
 const hintsStorageKey = "contractplay.hints";
@@ -126,7 +129,7 @@ export type SoloPreview = Readonly<{
 }>;
 
 /** The game menu's larger entries open as dialogs over the table. */
-export type MenuDialog = "settings" | "rubber" | "hands" | "about";
+export type MenuDialog = "settings" | "rubber" | "hands" | "about" | "feedback";
 /** Shared with online play, so the Auto play banner stays where the player last put it. */
 const autoPlayBannerKey = "contractplay.resumeBanner";
 
@@ -228,6 +231,8 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     return game ? { game, returnCursor: 0 } : undefined;
   });
   const [dialog, setDialog] = useState<MenuDialog | undefined>(preview?.dialog ?? initialDialog);
+  const [feedbackDiagnostics, setFeedbackDiagnostics] = useState<FeedbackDiagnostics>();
+  const [feedbackScreenshot, setFeedbackScreenshot] = useState<string>();
   useEffect(() => {
     if (frozen || benchmarkPractice || dialog !== "hands" || serviceUrl() === undefined) return;
     let active = true;
@@ -912,6 +917,17 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
 
   const online = serviceUrl() !== undefined;
   const goOnline = () => { location.hash = "#/online"; };
+  const openFeedback = () => {
+    if (!serviceUrl()) { setMessage("Feedback is unavailable in this build."); return; }
+    if (!shownGame) return;
+    setFeedbackDiagnostics(soloFeedbackDiagnostics(shownGame, soloData.handsStarted ?? 1, boardSet ? boardSet.position + 1 : undefined));
+    setFeedbackScreenshot(undefined);
+    void captureTableScreenshot().then((screenshot) => {
+      setFeedbackScreenshot(screenshot);
+      setDialog("feedback");
+    });
+  };
+  const closeFeedback = () => { setDialog(undefined); setFeedbackDiagnostics(undefined); setFeedbackScreenshot(undefined); };
   const rubberSummary = summarizeRubber(rubber);
   const rubberUnderway = !!rubber.lastDealer && !rubberSummary.winner;
   const dealSettings = <>
@@ -958,11 +974,14 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   </section>;
   const fullscreenButton = <><FullscreenButton fullscreen={fullscreen} onToggle={toggleFullscreen} /><ReloadButton /></>;
   const version = <span className="header-version">Version {__CONTRACTPLAY_VERSION__}</span>;
-  const dialogTitles: Record<MenuDialog, string> = { settings: "Settings", rubber: "Scores", hands: "Recent hands", about: "ContractPlay" };
+  const dialogTitles: Record<MenuDialog, string> = { settings: "Settings", rubber: "Scores", hands: "Recent hands", about: "ContractPlay", feedback: "Send feedback" };
   // The scorecard calls the user's partnership "We" against bots; otherwise the compass sides.
   const sideNames = playAgainstBots ? weTheySideNames(userSeat === "north" || userSeat === "south" ? "NS" : "EW") : compassSideNames;
   const cardHands = handsOnCard(rubber, rubberSummary);
-  const menuDialog = dialog ? <div className="about-backdrop" onClick={() => setDialog(undefined)}>
+  const menuDialog = dialog === "feedback" && feedbackDiagnostics && serviceUrl()
+    ? <FeedbackDialog baseUrl={serviceUrl()!} diagnostics={feedbackDiagnostics}
+      {...(feedbackScreenshot ? { screenshot: feedbackScreenshot } : {})} onClose={closeFeedback} />
+    : dialog ? <div className="about-backdrop" onClick={() => setDialog(undefined)}>
     <section className={`about-dialog ${dialog === "about" ? "" : "menu-dialog"}`} role="dialog" aria-modal="true" aria-label={dialogTitles[dialog]} onClick={(event) => event.stopPropagation()}>
       {dialog === "about" ? <span className="brand-mark" aria-hidden="true">C</span> : null}
       {/* Recent hands keeps its own heading, with the count of saved hands. */}
@@ -1032,6 +1051,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       ? { id: "exit-review", label: "Back to your result", onSelect: backToResult }
       : { id: "exit-review", label: "Exit review", onSelect: exitReview },
     { id: "hands", label: "Recent hands", onSelect: () => setDialog("hands") },
+    { id: "feedback", label: "Feedback", onSelect: openFeedback },
     { id: "about", label: "About ContractPlay", onSelect: () => setDialog("about") }
   ] : [
     ...(benchmarkPractice && onExitBenchmarkPractice ? [{ id: "benchmark-return", label: "Return to benchmark replay", onSelect: onExitBenchmarkPractice }] : []),
@@ -1043,6 +1063,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     ...(benchmarkPractice ? [] : [{ id: "settings", label: "Settings", title: "Scoring, deal, cards, bidding, and hints", onSelect: () => setDialog("settings") }]),
     ...(scoring === "rubber" || inRubber ? [{ id: "rubber", label: "Scores", title: "The rubber scorecard: above and below the line, games, totals, and the last hand's points", onSelect: () => setDialog("rubber") }] : []),
     ...(benchmarkPractice ? [] : [{ id: "hands", label: "Recent hands", title: "Review, export, or import hands", onSelect: () => setDialog("hands") }]),
+    { id: "feedback", label: "Feedback", title: "Report a bug or request an enhancement", onSelect: openFeedback },
     { id: "about", label: "About ContractPlay", onSelect: () => setDialog("about") },
     ...(benchmarkPractice && onExitBenchmarkPractice ? [
       { id: "deal", label: "Finish practice", title: "Return to this benchmark replay", onSelect: onExitBenchmarkPractice }

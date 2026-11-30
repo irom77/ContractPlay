@@ -4,6 +4,7 @@ import type { SeatInfo, TableSummary } from "@contractplay/protocol";
 import { botName, seatNames, seats } from "../table/labels.js";
 import { BenchmarkAdmin, type BenchmarkTab } from "./BenchmarkAdmin.js";
 import { PlayersAdmin, playersAdminApi, type PlayersAdminApi } from "./PlayersAdmin.js";
+import { FeedbackAdmin } from "./FeedbackAdmin.js";
 import { ReloadButton } from "../table/ReloadButton.js";
 
 type AdminTable = TableSummary & { listed: boolean };
@@ -14,15 +15,16 @@ function seatDescription(seat: SeatInfo): string {
   return `${seat.name}${seat.away ? " · away" : ""}`;
 }
 
-type AdminTab = "players" | "tables" | BenchmarkTab;
+type AdminTab = "players" | "tables" | "feedback" | BenchmarkTab;
 const TABS: readonly { id: AdminTab; label: string }[] = [
   { id: "players", label: "Players" }, { id: "tables", label: "Online tables" },
+  { id: "feedback", label: "Feedback" },
   { id: "profiles", label: "Profiles" }, { id: "cohorts", label: "Cohorts" }, { id: "jobs", label: "Jobs" }
 ];
 /** The tab named in the address (`/admin#jobs`), so a reload or bookmark keeps it; Players otherwise. */
 const tabFromHash = (): AdminTab => TABS.find((tab) => `#${tab.id}` === location.hash)?.id ?? "players";
 
-/** /admin, for signed-in admins only: one box at a time (players, online tables, and bot benchmarks), chosen with tabs. */
+/** /admin, for signed-in admins only: one section at a time, chosen with tabs. */
 export function Admin({ baseUrl, players }: { baseUrl: string; players?: PlayersAdminApi }) {
   const [tables, setTables] = useState<AdminTable[]>();
   const [loading, setLoading] = useState(true);
@@ -131,6 +133,9 @@ export function Admin({ baseUrl, players }: { baseUrl: string; players?: Players
           ) : null}
           {error ? <p className="error-message admin-message" role="alert">{error}</p> : null}
           {notice ? <p className="admin-notice" role="status">{notice}</p> : null}
+        </section>
+        <section className="lobby-panel admin-panel" hidden={tab !== "feedback"}>
+          <FeedbackAdmin baseUrl={baseUrl} onDenied={setDenied} />
         </section>
         <BenchmarkAdmin baseUrl={baseUrl} tab={tab} />
       </section>

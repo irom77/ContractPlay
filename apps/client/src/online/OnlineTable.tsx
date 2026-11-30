@@ -36,6 +36,9 @@ import { FieldResult } from "../table/FieldResult.js";
 import { replayNotice } from "../replays.js";
 import { benchmarkAdminApi, type BenchmarkAdminApi } from "./benchmarkStop.js";
 import { StopRunButton } from "./StopRunButton.js";
+import { FeedbackDialog } from "../feedback/FeedbackDialog.js";
+import { onlineFeedbackDiagnostics, type FeedbackDiagnostics } from "../feedback/diagnostics.js";
+import { captureTableScreenshot } from "../feedback/screenshot.js";
 
 /** How long the host waits on a present player's turn before "Hand to a bot" is offered (the service's limit). */
 const IDLE_MS = 120_000;
@@ -286,10 +289,29 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
   // The hand during or after which the viewer opened the seating screen from the game menu; a new deal brings the table back.
   const [seatingAt, setSeatingAt] = useState<number>();
   const [rubberShown, setRubberShown] = useState(rubberOpen);
+  const [feedbackDiagnostics, setFeedbackDiagnostics] = useState<FeedbackDiagnostics>();
+  const [feedbackScreenshot, setFeedbackScreenshot] = useState<string>();
+  const [feedbackReady, setFeedbackReady] = useState(false);
   // The finished hand whose result card the player closed to look at the cards.
   const [closedResult, setClosedResult] = useState<number | undefined>(undefined);
   const queueOwners = view ? queueOwnerSeats(view) : [];
   const activeQueued = queued && view?.game && queueOwners.includes(queued.seat) && queueStillValid(view.game, queued, String(view.handNumber), !!view.claim) ? queued : undefined;
+
+  const openFeedback = () => {
+    if (!view) return;
+    setFeedbackDiagnostics(onlineFeedbackDiagnostics(view));
+    setFeedbackScreenshot(undefined);
+    setFeedbackReady(false);
+    void captureTableScreenshot().then((screenshot) => {
+      setFeedbackScreenshot(screenshot);
+      setFeedbackReady(true);
+    });
+  };
+  const closeFeedback = () => { setFeedbackReady(false); setFeedbackDiagnostics(undefined); setFeedbackScreenshot(undefined); };
+  const feedbackDialog = feedbackReady && feedbackDiagnostics
+    ? <FeedbackDialog baseUrl={baseUrl} diagnostics={feedbackDiagnostics}
+      {...(feedbackScreenshot ? { screenshot: feedbackScreenshot } : {})} onClose={closeFeedback} />
+    : null;
 
   useEffect(() => {
     const handlers = {
@@ -616,6 +638,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
         title: "Claim some or all of the remaining tricks", onSelect: () => setClaimPickedAt(view.revision) }] : []),
       ...rubberItem,
       { id: "hands", label: "Recent hands", onSelect: onRecentHands, title: "Review recent finished hands; you keep your seat" },
+      { id: "feedback", label: "Feedback", title: "Report a bug or request an enhancement", onSelect: openFeedback },
       seatingItem,
       settingsItem,
       {
@@ -697,6 +720,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
               {replayLine}
               {rubberDialog}
               {settingsDialog}
+              {feedbackDialog}
               {statusLine}
             </>}
           />
@@ -721,6 +745,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
       { id: "lobby", label: "Back to lobby", onSelect: onLeave, title: yourSeat ? "Keep your seat and return to the lobby" : "Return to the lobby" },
       seatingItem,
       ...rubberItem,
+      { id: "feedback", label: "Feedback", title: "Report a bug or request an enhancement", onSelect: openFeedback },
       settingsItem,
       ...(yourSeat ? [{ id: "leave", label: "Leave the table", tone: "danger" as const, disabled: status !== "open" || leaving,
         title: "Give up your seat and return to the lobby", onSelect: () => { setLeaving(true); send({ type: "leave" }); } }] : [])
@@ -759,6 +784,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
               </section>}
               {rubberDialog}
               {settingsDialog}
+              {feedbackDialog}
               {statusLine}
             </>}
           />
