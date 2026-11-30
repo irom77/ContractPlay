@@ -4754,6 +4754,13 @@ describe("beginner bot", () => {
     expect(choice).toEqual({ suit: "hearts", rank: "4" });
   });
 
+  it("does not lead a singleton club against notrump with Rookie Ray's hand", async () => {
+    const bot = createBot({ skill: "beginner", biddingStyle: "SAYC" });
+    const west = hand("spades:Q", "spades:9", "spades:5", "spades:4", "spades:3", "hearts:K", "hearts:4", "hearts:2", "clubs:4", "diamonds:9", "diamonds:8", "diamonds:5", "diamonds:3");
+    const choice = await bot.chooseCard({ seat: "west", declarer: "south", hand: west, currentTrick: [], played: [] });
+    expect(choice).toEqual({ suit: "spades", rank: "4" });
+  });
+
   it("does not underlead an ace on an Expert opening lead against a suit contract", async () => {
     const bot = createBot({ skill: "expert", biddingStyle: "2/1" });
     const cards = hand("spades:A", "spades:8", "spades:6", "spades:4", "spades:2", "hearts:K", "hearts:3", "diamonds:Q", "diamonds:2", "clubs:K", "clubs:3", "clubs:2", "clubs:4");

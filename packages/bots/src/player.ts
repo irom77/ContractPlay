@@ -1731,6 +1731,9 @@ export class BeginnerBot implements BotPlayer {
 
   async chooseCard(context: PlayContext) {
     const choices = legalCards(context);
+    if (context.currentTrick.length === 0 && context.hand.length === 13 && !context.trump) {
+      return topOfTouchingHonorSequence(context.hand) ?? fourthHighestFromLongestSuit(context.hand) ?? lowestCard(context.hand);
+    }
     return [...choices].sort((a, b) => cardId(a).localeCompare(cardId(b)))[0]!;
   }
 }
