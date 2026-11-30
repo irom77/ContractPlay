@@ -631,9 +631,11 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
         title: live ? "Give up your seat; a bot finishes the hand for you" : "Give up your seat and return to the lobby",
         onSelect: () => { setLeaving(true); send({ type: "leave" }); } }
     ];
-    const displayedTrick = holding && game.currentTrick.length === 0
-      ? hold.cards
-      : game.currentTrick.length ? game.currentTrick : lastTrickOpen ? game.completedTricks.at(-1) ?? [] : [];
+    const displayedTrick = lastTrickOpen
+      ? game.completedTricks.at(-1) ?? []
+      : holding && game.currentTrick.length === 0
+        ? hold.cards
+        : game.currentTrick;
     const statusText = !live ? (game.phase === "complete" ? "Hand complete" : "Passed out")
       : actingSeat ? (game.phase === "auction" ? "Your call" : actingSeat === yourSeat ? "Your play" : game.currentActor === game.contract?.declarer ? "Play declarer's hand" : "Play from dummy")
         : activeQueued ? `Queued: ${cardLabel(activeQueued.card)}`

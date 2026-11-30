@@ -587,6 +587,18 @@ describe("OnlineTable play", () => {
     expect(trick()).toHaveLength(0);
   });
 
+  it("reviews the last completed trick during an in-progress trick", () => {
+    const service = setup();
+    service.push(inHand(playCards(oneNoTrump(), 5), ["north", "south"]));
+    const trick = () => within(screen.getByRole("region", { name: "Current trick" })).queryAllByRole("img");
+    expect(trick()).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Last trick" }));
+    expect(trick()).toHaveLength(4);
+    fireEvent.click(screen.getByRole("button", { name: "Hide last trick" }));
+    expect(trick()).toHaveLength(1);
+  });
+
   it("draws the held trick, with input disabled, in the very first render of the completing view", () => {
     vi.useFakeTimers();
     const service = setup();

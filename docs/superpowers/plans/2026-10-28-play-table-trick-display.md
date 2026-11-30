@@ -65,3 +65,4 @@
 - [x] **Step 4: Verify focused tests.** Run the command from Step 2 and confirm all targeted tests pass.
 - [x] **Step 5: Run repository checks.** Run `pnpm test`, `pnpm typecheck`, and `pnpm lint`; resolve any regressions introduced by this work and report any unrelated existing failures by name.
 - [x] **Step 6: Review the diff.** Run `git diff --check` and inspect the final changes in `App.tsx`, `styles.css`, tests, and `CHANGES.md`.
+- [x] **Follow-up: Review on demand during a live trick.** Let explicit Last trick review take priority over both the current trick and its brief completion display, in solo and online tables; hiding it restores the in-progress trick. Update the app guidance and test the regression.

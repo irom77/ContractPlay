@@ -570,11 +570,11 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     setScoring(next);
   }
   const phaseLabel = shownGame?.phase === "complete" ? "Hand complete" : "Passed out";
-  const displayedTrick = !isReviewing && temporaryTrick?.handId === currentHandId
-    ? temporaryTrick.cards
-    : shownGame?.currentTrick.length
-      ? shownGame.currentTrick
-      : lastTrickOpen ? shownGame?.completedTricks.at(-1) ?? [] : [];
+  const displayedTrick = lastTrickOpen
+    ? shownGame?.completedTricks.at(-1) ?? []
+    : !isReviewing && temporaryTrick?.handId === currentHandId
+      ? temporaryTrick.cards
+      : shownGame?.currentTrick ?? [];
 
   const autoStarted = useRef(false);
   useEffect(() => {

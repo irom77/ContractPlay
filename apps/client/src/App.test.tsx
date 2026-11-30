@@ -189,7 +189,7 @@ describe("bridge table", () => {
     expect(currentTrick.querySelectorAll(".trick-card")).toHaveLength(0);
   });
 
-  it("keeps last-trick access available during an in-progress trick", () => {
+  it("shows the last completed trick on demand during an in-progress trick", () => {
     vi.useFakeTimers();
     const game = gameAfterPlays(5);
     storeCurrentGame(game);
@@ -199,8 +199,10 @@ describe("bridge table", () => {
     const lastTrick = screen.getByRole("button", { name: "Last trick" });
     expect(lastTrick.hasAttribute("disabled")).toBe(false);
     fireEvent.click(lastTrick);
-    expect(currentTrick.querySelectorAll(".trick-card")).toHaveLength(1);
+    expect(currentTrick.querySelectorAll(".trick-card")).toHaveLength(4);
     expect(screen.getByRole("button", { name: "Hide last trick" }).getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Hide last trick" }));
+    expect(currentTrick.querySelectorAll(".trick-card")).toHaveLength(1);
   });
 
   it("clears the temporary trick on undo after trick completion", () => {

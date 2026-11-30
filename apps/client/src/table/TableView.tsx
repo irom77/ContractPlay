@@ -282,7 +282,7 @@ export function TableView({
 
         {/* The last trick lies beside the card of the seat that won it, as a won trick is gathered in front of its winner; once
             every hand is face-up at the end of the deal there is no trick to look back on. */}
-        {lastTrick && lastTrickWinner && !revealed ? <div className={`last-trick-spot last-trick-at-${positionOf(lastTrickWinner)}`}><button className="last-trick-button" type="button" aria-pressed={lastTrickOpen} aria-label={lastTrickOpen ? "Hide last trick" : "Last trick"} title={game.currentTrick.length > 0 ? lastTrickOpen ? "The last trick will be shown when this trick clears" : "Show the last completed trick when this trick clears" : lastTrickOpen ? "Hide last trick" : "Show the last trick on the table"} onClick={onToggleLastTrick}>
+        {lastTrick && lastTrickWinner && !revealed ? <div className={`last-trick-spot last-trick-at-${positionOf(lastTrickWinner)}`}><button className="last-trick-button" type="button" aria-pressed={lastTrickOpen} aria-label={lastTrickOpen ? "Hide last trick" : "Last trick"} title={lastTrickOpen ? "Hide the last completed trick" : "Show the last completed trick on the table"} onClick={onToggleLastTrick}>
           <span className="last-trick-label" aria-hidden="true">Last trick</span>
           {lastTrick.filter(({ seat }) => seat === lastTrickWinner).map(({ seat, card }) => <span className={`last-trick-chip ${isRedSuit(card.suit) ? "red-card" : ""}`} key={seat} aria-hidden="true">{card.rank === "T" ? "10" : card.rank}{suitSymbols[card.suit]}</span>)}
         </button></div> : null}
