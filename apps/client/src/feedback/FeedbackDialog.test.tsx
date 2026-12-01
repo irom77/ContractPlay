@@ -40,12 +40,13 @@ describe("FeedbackDialog", () => {
     render(<FeedbackDialog baseUrl="https://contractplay.example" diagnostics={diagnostics}
       screenshot="data:image/jpeg;base64,Zm9v" onClose={() => {}} />);
     await userEvent.selectOptions(screen.getByLabelText("Feedback type"), "enhancement");
+    await userEvent.type(screen.getByLabelText("Email for follow-up (optional)"), "ann@example.com");
     await userEvent.type(screen.getByLabelText("Title"), "Add a score summary");
     await userEvent.type(screen.getByLabelText("What happened or what would you like?"), "Show the result in the table.");
     await userEvent.click(screen.getByRole("button", { name: "Send feedback" }));
     expect(fetch).toHaveBeenCalledWith("https://contractplay.example/api/feedback", expect.objectContaining({
       method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ kind: "enhancement", title: "Add a score summary", description: "Show the result in the table.",
+      body: JSON.stringify({ kind: "enhancement", contactEmail: "ann@example.com", title: "Add a score summary", description: "Show the result in the table.",
         screenshot: "data:image/jpeg;base64,Zm9v", diagnostics })
     }));
     expect((await screen.findByRole("status")).textContent).toContain("Thanks for your feedback.");

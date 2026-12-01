@@ -11,6 +11,7 @@ type FeedbackDialogProps = {
 
 export function FeedbackDialog({ baseUrl, diagnostics, screenshot: initialScreenshot, onClose }: FeedbackDialogProps) {
   const [kind, setKind] = useState<FeedbackKind>("bug");
+  const [contactEmail, setContactEmail] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [screenshot, setScreenshot] = useState(initialScreenshot);
@@ -37,7 +38,7 @@ export function FeedbackDialog({ baseUrl, diagnostics, screenshot: initialScreen
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind, title: title.trim(), description: description.trim(),
+        body: JSON.stringify({ kind, ...(contactEmail.trim() ? { contactEmail: contactEmail.trim() } : {}), title: title.trim(), description: description.trim(),
           ...(screenshot ? { screenshot } : {}), diagnostics })
       });
       if (!response.ok) throw new Error("The feedback service returned an error.");
@@ -54,7 +55,7 @@ export function FeedbackDialog({ baseUrl, diagnostics, screenshot: initialScreen
       onClick={(event) => event.stopPropagation()}>
       <h2>Send feedback</h2>
       {sent ? <p className="feedback-success" role="status">Thanks for your feedback.</p> : <>
-        <p className="quiet-copy feedback-disclosure">Submitting shares your message, screenshot and available game details with ContractPlay administrators. A revealed deal may include all four hands.</p>
+        <p className="quiet-copy feedback-disclosure">Submitting shares your message, screenshot and available game details with ContractPlay administrators. A revealed deal may include all four hands. Add an email if you would like a reply.</p>
         <form className="feedback-form" noValidate onSubmit={(event) => { void submit(event); }}>
           <label className="feedback-field">Feedback type
             <select aria-label="Feedback type" value={kind} onChange={(event) => setKind(event.target.value as FeedbackKind)}>
@@ -64,6 +65,9 @@ export function FeedbackDialog({ baseUrl, diagnostics, screenshot: initialScreen
           </label>
           <label className="feedback-field">Title
             <input aria-label="Title" maxLength={120} value={title} onChange={(event) => setTitle(event.target.value)} />
+          </label>
+          <label className="feedback-field">Email for follow-up (optional)
+            <input aria-label="Email for follow-up (optional)" type="email" maxLength={254} value={contactEmail} onChange={(event) => setContactEmail(event.target.value)} />
           </label>
           <label className="feedback-field">What happened or what would you like?
             <textarea aria-label="What happened or what would you like?" maxLength={5000} rows={5}

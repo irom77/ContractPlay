@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 
 type FeedbackKind = "bug" | "enhancement" | "bridge_issue";
 type FeedbackSummary = { id: string; kind: FeedbackKind; title: string; createdAt: number };
-type FeedbackReport = FeedbackSummary & { description: string; screenshot: string | null; diagnostics: unknown };
+type FeedbackReport = FeedbackSummary & { contactEmail: string | null; description: string; screenshot: string | null; diagnostics: unknown };
 
 function kindLabel(kind: FeedbackKind) {
   return kind === "bridge_issue" ? "Bidding or play issue" : kind === "bug" ? "Bug" : "Enhancement";
@@ -71,6 +71,7 @@ export function FeedbackAdmin({ baseUrl, onDenied }: { baseUrl: string; onDenied
           <div className="admin-table-heading"><div><span className={`admin-badge ${kindClass(selected.kind)}`}>{kindLabel(selected.kind)}</span><h2>{selected.title}</h2><time className="quiet-copy">{new Date(selected.createdAt).toLocaleString()}</time></div>
             <button className="admin-remove" type="button" disabled={busy} onClick={() => { void remove(selected); }}>Delete report</button></div>
           <p className="feedback-description">{selected.description}</p>
+          {selected.contactEmail ? <p className="feedback-contact">Reply to: <a href={`mailto:${selected.contactEmail}`}>{selected.contactEmail}</a></p> : null}
           {selected.screenshot ? <a href={selected.screenshot} target="_blank" rel="noreferrer"><img className="feedback-admin-screenshot" src={selected.screenshot} alt="Screenshot attached to feedback" /></a> : <p className="quiet-copy">No screenshot attached.</p>}
           <h3>Diagnostics</h3><pre className="feedback-diagnostics">{JSON.stringify(selected.diagnostics, null, 2)}</pre>
         </> : <p className="quiet-copy">Choose a report to view its details.</p>}

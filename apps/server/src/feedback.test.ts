@@ -4,6 +4,7 @@ import authMigration from "../migrations/0001_auth.sql?raw";
 import rateMigration from "../migrations/0002_auth_rate_limits.sql?raw";
 import adminMigration from "../migrations/0007_admin_accounts.sql?raw";
 import feedbackMigration from "../migrations/0009_feedback.sql?raw";
+import contactEmailMigration from "../migrations/0011_feedback_contact_email.sql?raw";
 import bridgeIssueMigration from "../migrations/0010_feedback_bridge_issue.sql?raw";
 import { hash } from "./auth.js";
 import { AuthStore } from "./auth-store.js";
@@ -53,6 +54,7 @@ describe("feedback report intake", () => {
     await env.DB.prepare(`INSERT INTO feedback_reports (id, kind, title, description, diagnostics_json, created_at)
       VALUES (?, 'bug', 'Old report', 'Keep this report', '{}', 1)`).bind("old-report").run();
     await env.DB.exec(bridgeIssueMigration.replace(/--[^\n]*/g, "").replace(/\n/g, " "));
+    await env.DB.exec(contactEmailMigration.replace(/--[^\n]*/g, "").replace(/\n/g, " "));
     expect(await env.DB.prepare("SELECT kind, title FROM feedback_reports WHERE id = 'old-report'").first())
       .toEqual({ kind: "bug", title: "Old report" });
     await env.DB.prepare(`INSERT INTO feedback_reports (id, kind, title, description, diagnostics_json, created_at)
@@ -62,7 +64,7 @@ describe("feedback report intake", () => {
   });
 
   it("stores a valid report and keeps the screenshot out of the admin summary", async () => {
-    const response = await submit(report());
+    const response = await submit(report({ contactEmail: "ann@example.com" }));
     expect(response.status).toBe(201);
     const { id } = await response.json() as { id: string };
 
@@ -73,7 +75,7 @@ describe("feedback report intake", () => {
     expect(body.reports).toEqual([expect.objectContaining({ id, kind: "bug", title: "Auction stopped" })]);
     expect(body.reports[0]).not.toHaveProperty("screenshot");
     const detail = await call(`/api/admin/feedback/${id}`, {}, { token: adminToken });
-    expect(await detail.json()).toEqual(expect.objectContaining({ id, screenshot: "data:image/jpeg;base64,Zm9v" }));
+    expect(await detail.json()).toEqual(expect.objectContaining({ id, contactEmail: "ann@example.com", screenshot: "data:image/jpeg;base64,Zm9v" }));
   });
 
   it("accepts a report about a bidding or play decision", async () => {
@@ -86,6 +88,7 @@ describe("feedback report intake", () => {
 
   it("rejects invalid kinds and non-JPEG screenshot data", async () => {
     expect((await submit(report({ kind: "question" }))).status).toBe(400);
+    expect((await submit(report({ contactEmail: "not-an-email" }), "192.0.2.4")).status).toBe(400);
     expect((await submit(report({ screenshot: "data:image/png;base64,Zm9v" }), "192.0.2.2")).status).toBe(400);
     expect((await submit(report({ screenshot: `data:image/jpeg;base64,${"A".repeat(700 * 1024 + 4)}` }), "192.0.2.3")).status).toBe(400);
     expect((await env.DB.prepare("SELECT COUNT(*) AS count FROM feedback_reports").first<{ count: number }>())?.count).toBe(0);

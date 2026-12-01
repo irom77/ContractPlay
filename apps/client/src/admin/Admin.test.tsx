@@ -47,7 +47,7 @@ describe("Admin", () => {
 
   it("loads feedback details and screenshot, and deletes a report", async () => {
     const id = "10000000-0000-4000-8000-000000000001";
-    const report = { id, kind: "bug", title: "Cards are missing", description: "North's card disappeared.", screenshot: "data:image/jpeg;base64,AAAA", diagnostics: { tableId: "table-1", currentTrick: [] }, createdAt: 1764000000000 };
+    const report = { id, kind: "bug", title: "Cards are missing", description: "North's card disappeared.", contactEmail: "ann@example.com", screenshot: "data:image/jpeg;base64,AAAA", diagnostics: { tableId: "table-1", currentTrick: [] }, createdAt: 1764000000000 };
     const fetcher = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
       const path = input.toString();
       if (path.endsWith("/api/admin/tables")) return Response.json({ tables: [] });
@@ -66,6 +66,7 @@ describe("Admin", () => {
     expect(await screen.findByText("Cards are missing")).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: /Cards are missing/ }));
     expect(await screen.findByText("North's card disappeared.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "ann@example.com" }).getAttribute("href")).toBe("mailto:ann@example.com");
     expect(screen.getByRole("img", { name: "Screenshot attached to feedback" })).toBeTruthy();
     expect(screen.getByText(/table-1/)).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Delete report" }));

@@ -110,3 +110,12 @@ Spec: [`docs/superpowers/specs/2026-12-01-bridge-feedback-kind-design.md`](../sp
 - [x] Cover acceptance, display, migration preservation and existing kinds with focused tests.
 - [x] Document **Bidding or play issue** and classify the first report after reviewing its deal. Do not change bot play without evidence of an incorrect decision.
 - [x] Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm web:verify`; apply the production migration and update the first report category. Commit and push `main` after checks.
+
+### Follow-up: allow email follow-up
+
+Spec: [`docs/superpowers/specs/2026-12-01-feedback-contact-email-design.md`](../specs/2026-12-01-feedback-contact-email-design.md)
+
+- [x] Add an optional, validated contact email to feedback submission and persist it with migration `0011_feedback_contact_email.sql`.
+- [x] Show the contact address only on the protected admin report detail, as a `mailto:` link; disclose its follow-up purpose on the form.
+- [x] Test submission/storage, invalid addresses, form payload, and admin reply link.
+- [x] Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm web:verify`; apply `0011_feedback_contact_email.sql` remotely; commit and push `main` after checks.

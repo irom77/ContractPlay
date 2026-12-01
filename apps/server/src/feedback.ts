@@ -23,6 +23,7 @@ type FeedbackKind = "bug" | "enhancement" | "bridge_issue";
 type FeedbackReport = {
   id: string;
   kind: FeedbackKind;
+  contactEmail: string | null;
   title: string;
   description: string;
   diagnostics: string;
@@ -43,7 +44,14 @@ function parseReport(value: unknown): Omit<FeedbackReport, "id" | "createdAt"> |
     if (typeof value.screenshot !== "string" || value.screenshot.length > MAX_SCREENSHOT_CHARS || !JPEG_DATA_URL.test(value.screenshot)) return undefined;
     screenshot = value.screenshot;
   }
-  return { kind: value.kind, title: value.title.trim(), description: value.description.trim(), diagnostics: diagnosticsJson, screenshot };
+  let contactEmail: string | null = null;
+  if (value.contactEmail !== undefined && value.contactEmail !== null) {
+    if (typeof value.contactEmail !== "string" || value.contactEmail.length > 254) return undefined;
+    const trimmedEmail = value.contactEmail.trim();
+    if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) return undefined;
+    contactEmail = trimmedEmail || null;
+  }
+  return { kind: value.kind, contactEmail, title: value.title.trim(), description: value.description.trim(), diagnostics: diagnosticsJson, screenshot };
 }
 
 async function submit(request: Request, env: Env): Promise<Response> {
@@ -59,8 +67,8 @@ async function submit(request: Request, env: Env): Promise<Response> {
   const key = await hash(`feedback:${ip}`);
   if (!await new AuthStore(env.DB).admitAuthAttempt(key, Date.now(), HOUR, 5)) return json({ error: "too-many-requests" }, 429);
   const id = crypto.randomUUID();
-  await env.DB.prepare(`INSERT INTO feedback_reports (id, kind, title, description, diagnostics_json, screenshot_data_url, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?)`).bind(id, report.kind, report.title, report.description, report.diagnostics,
+  await env.DB.prepare(`INSERT INTO feedback_reports (id, kind, contact_email, title, description, diagnostics_json, screenshot_data_url, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(id, report.kind, report.contactEmail, report.title, report.description, report.diagnostics,
     report.screenshot, Date.now()).run();
   return json({ id }, 201);
 }
@@ -79,7 +87,7 @@ async function admin(request: Request, env: Env, path: string): Promise<Response
   const id = decodeURIComponent(match[1]!);
   if (!UUID.test(id)) return json({ error: "bad-request" }, 400);
   if (request.method === "GET") {
-    const stored = await env.DB.prepare(`SELECT id, kind, title, description, diagnostics_json AS diagnostics,
+    const stored = await env.DB.prepare(`SELECT id, kind, contact_email AS contactEmail, title, description, diagnostics_json AS diagnostics,
       screenshot_data_url AS screenshot, created_at AS createdAt FROM feedback_reports WHERE id = ?`).bind(id).first<
       Omit<FeedbackReport, "diagnostics"> & { diagnostics: string }
     >();
