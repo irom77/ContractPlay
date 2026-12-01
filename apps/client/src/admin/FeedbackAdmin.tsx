@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 
-type FeedbackSummary = { id: string; kind: "bug" | "enhancement"; title: string; createdAt: number };
+type FeedbackKind = "bug" | "enhancement" | "bridge_issue";
+type FeedbackSummary = { id: string; kind: FeedbackKind; title: string; createdAt: number };
 type FeedbackReport = FeedbackSummary & { description: string; screenshot: string | null; diagnostics: unknown };
+
+function kindLabel(kind: FeedbackKind) {
+  return kind === "bridge_issue" ? "Bidding or play issue" : kind === "bug" ? "Bug" : "Enhancement";
+}
+
+function kindClass(kind: FeedbackKind) {
+  return kind === "bridge_issue" ? "feedback-bridge-issue" : `feedback-${kind}`;
+}
 
 export function FeedbackAdmin({ baseUrl, onDenied }: { baseUrl: string; onDenied: (status: 401 | 403) => void }) {
   const [reports, setReports] = useState<FeedbackSummary[]>();
@@ -53,13 +62,13 @@ export function FeedbackAdmin({ baseUrl, onDenied }: { baseUrl: string; onDenied
       <section aria-label="Reports" className="feedback-report-list">
         {!reports ? <p role="status" className="quiet-copy">Loading feedback…</p> : reports.length === 0 ? <p className="quiet-copy">No feedback yet.</p> : reports.map((report) =>
           <button type="button" key={report.id} className="feedback-report-row" aria-pressed={selected?.id === report.id} onClick={() => { void show(report); }}>
-            <span className={`admin-badge ${report.kind === "bug" ? "feedback-bug" : "feedback-enhancement"}`}>{report.kind}</span>
+            <span className={`admin-badge ${kindClass(report.kind)}`}>{kindLabel(report.kind)}</span>
             <strong>{report.title}</strong><time dateTime={new Date(report.createdAt).toISOString()}>{new Date(report.createdAt).toLocaleString()}</time>
           </button>)}
       </section>
       <section aria-label="Report details" className="feedback-report-detail">
         {loadingDetail ? <p role="status" className="quiet-copy">Loading report…</p> : selected ? <>
-          <div className="admin-table-heading"><div><span className={`admin-badge ${selected.kind === "bug" ? "feedback-bug" : "feedback-enhancement"}`}>{selected.kind}</span><h2>{selected.title}</h2><time className="quiet-copy">{new Date(selected.createdAt).toLocaleString()}</time></div>
+          <div className="admin-table-heading"><div><span className={`admin-badge ${kindClass(selected.kind)}`}>{kindLabel(selected.kind)}</span><h2>{selected.title}</h2><time className="quiet-copy">{new Date(selected.createdAt).toLocaleString()}</time></div>
             <button className="admin-remove" type="button" disabled={busy} onClick={() => { void remove(selected); }}>Delete report</button></div>
           <p className="feedback-description">{selected.description}</p>
           {selected.screenshot ? <a href={selected.screenshot} target="_blank" rel="noreferrer"><img className="feedback-admin-screenshot" src={selected.screenshot} alt="Screenshot attached to feedback" /></a> : <p className="quiet-copy">No screenshot attached.</p>}

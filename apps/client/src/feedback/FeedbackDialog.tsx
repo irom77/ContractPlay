@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FeedbackDiagnostics } from "./diagnostics.js";
 
-type FeedbackKind = "bug" | "enhancement";
+type FeedbackKind = "bug" | "enhancement" | "bridge_issue";
 type FeedbackDialogProps = {
   baseUrl: string;
   diagnostics: FeedbackDiagnostics;
@@ -59,6 +59,7 @@ export function FeedbackDialog({ baseUrl, diagnostics, screenshot: initialScreen
           <label className="feedback-field">Feedback type
             <select aria-label="Feedback type" value={kind} onChange={(event) => setKind(event.target.value as FeedbackKind)}>
               <option value="bug">Bug</option><option value="enhancement">Enhancement</option>
+              <option value="bridge_issue">Bidding or play issue</option>
             </select>
           </label>
           <label className="feedback-field">Title

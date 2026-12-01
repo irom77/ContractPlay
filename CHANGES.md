@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Report a bidding or play concern separately from a bug.** The Feedback form and admin inbox now include **Bidding or play issue**, stored as its own report category while preserving existing reports.
 - **Players can report bugs and request enhancements from the table.** The Feedback form attaches a screenshot when available, plus diagnostic game state to help reproduce the report. Players can review or remove the screenshot before sending. Reports are private in the admin Feedback inbox, where admins can inspect details and delete reports; active online diagnostics exclude hidden hands.
 - **Dummy's suit rows overlap evenly.** The gap between suits now matches the overlap between cards, so the dummy hand has one consistent spacing across all four suits.
 - **Beginner bots choose a notrump opening lead by suit length.** Rookie Ray no longer leads a singleton club just because clubs sort first; a sequence lead takes priority, otherwise it leads fourth-highest from its longest suit.

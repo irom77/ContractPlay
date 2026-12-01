@@ -13,6 +13,12 @@ const diagnostics: FeedbackDiagnostics = {
 };
 
 describe("FeedbackDialog", () => {
+  it("offers a category for bidding and play concerns", async () => {
+    render(<FeedbackDialog baseUrl="https://contractplay.example" diagnostics={diagnostics} onClose={() => {}} />);
+    await userEvent.selectOptions(screen.getByLabelText("Feedback type"), "bridge_issue");
+    expect((screen.getByLabelText("Feedback type") as HTMLSelectElement).value).toBe("bridge_issue");
+  });
+
   it("requires a title and description", async () => {
     render(<FeedbackDialog baseUrl="https://contractplay.example" diagnostics={diagnostics} onClose={() => {}} />);
     await userEvent.click(screen.getByRole("button", { name: "Send feedback" }));

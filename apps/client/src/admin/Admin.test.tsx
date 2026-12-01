@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Admin } from "./Admin.js";
+import { FeedbackAdmin } from "./FeedbackAdmin.js";
 import type { AdminAccounts, PlayersAdminApi } from "./PlayersAdmin.js";
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); history.replaceState(null, "", "/admin"); });
@@ -69,6 +70,21 @@ describe("Admin", () => {
     expect(screen.getByText(/table-1/)).toBeTruthy();
     await userEvent.click(screen.getByRole("button", { name: "Delete report" }));
     expect(await screen.findByText("No feedback yet.")).toBeTruthy();
+  });
+
+  it("labels bridge decision reports as bidding or play issues", async () => {
+    const id = "10000000-0000-4000-8000-000000000002";
+    vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) => {
+      const path = input.toString();
+      if (path.endsWith("/api/admin/feedback")) return Response.json({ reports: [{ id, kind: "bridge_issue", title: "Lead choice", createdAt: 1764000000000 }] });
+      if (path.endsWith(`/api/admin/feedback/${id}`)) return Response.json({ id, kind: "bridge_issue", title: "Lead choice", description: "Why the club queen?", screenshot: null, diagnostics: {}, createdAt: 1764000000000 });
+      return Response.json({ imports: [] });
+    }));
+    render(<FeedbackAdmin baseUrl="https://x.test" onDenied={() => {}} />);
+    expect(await screen.findByText("Bidding or play issue")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: /Lead choice/ }));
+    expect(await screen.findByText("Why the club queen?")).toBeTruthy();
+    expect(screen.getAllByText("Bidding or play issue").length).toBe(2);
   });
 
   it("shows the existing admin denial screen when the inbox is forbidden", async () => {

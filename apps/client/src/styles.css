@@ -741,6 +741,7 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
 .feedback-report-row time { grid-column: 2; color: var(--muted); font-size: 12px; }
 .feedback-bug { color: #ffd9d0; background: rgba(130, 36, 30, .55); }
 .feedback-enhancement { color: #c4f1d4; background: rgba(33, 104, 74, .4); }
+.feedback-bridge-issue { color: #e5d7ff; background: rgba(91, 62, 136, .45); }
 .feedback-report-detail { min-width: 0; border-left: 1px solid var(--line); padding-left: 16px; }
 .feedback-report-detail h2 { margin: 6px 0; overflow-wrap: anywhere; }
 .feedback-report-detail h3 { margin-bottom: 6px; }

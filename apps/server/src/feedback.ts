@@ -19,7 +19,7 @@ const headers = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers });
 const missing = () => json({ error: "not-found" }, 404);
 
-type FeedbackKind = "bug" | "enhancement";
+type FeedbackKind = "bug" | "enhancement" | "bridge_issue";
 type FeedbackReport = {
   id: string;
   kind: FeedbackKind;
@@ -31,7 +31,7 @@ type FeedbackReport = {
 };
 
 function parseReport(value: unknown): Omit<FeedbackReport, "id" | "createdAt"> | undefined {
-  if (!isRecord(value) || (value.kind !== "bug" && value.kind !== "enhancement")
+  if (!isRecord(value) || (value.kind !== "bug" && value.kind !== "enhancement" && value.kind !== "bridge_issue")
     || typeof value.title !== "string" || value.title.trim().length < 1 || value.title.trim().length > MAX_TITLE
     || typeof value.description !== "string" || value.description.trim().length < 1 || value.description.length > MAX_DESCRIPTION
     || !isRecord(value.diagnostics)) return undefined;

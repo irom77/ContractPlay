@@ -101,3 +101,12 @@
 - [x] Document the feedback flow and privacy behavior in README; complete the feedback roadmap item in TODO; add shipped behavior to CHANGES.
 - [x] Run workspace checks required by `AGENTS.md`: `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm web:verify`.
 - [x] Commit finished changes to `main` and push after all checks pass, as required by `AGENTS.md`.
+
+### Follow-up: distinguish bridge decisions from app bugs
+
+Spec: [`docs/superpowers/specs/2026-12-01-bridge-feedback-kind-design.md`](../specs/2026-12-01-bridge-feedback-kind-design.md)
+
+- [x] Add `bridge_issue` to feedback validation, storage constraint, player form and admin inbox; migrate existing reports without data loss.
+- [x] Cover acceptance, display, migration preservation and existing kinds with focused tests.
+- [x] Document **Bidding or play issue** and classify the first report after reviewing its deal. Do not change bot play without evidence of an incorrect decision.
+- [x] Run `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm web:verify`; apply the production migration and update the first report category. Commit and push `main` after checks.
