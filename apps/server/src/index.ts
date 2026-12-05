@@ -17,6 +17,7 @@ import { charactersRoute } from "./characters.js";
 import { feedbackRoute } from "./feedback.js";
 import { VERIFIED_ACCOUNT_HEADER } from "./table-object.js";
 import type { VerifiedAccount } from "./table-object.js";
+import { PlayerRatingStore } from "./player-rating-store.js";
 
 // The entry module may only export handlers and Durable Object classes.
 export { BenchmarkObject } from "./benchmark-object.js";
@@ -158,6 +159,20 @@ export default {
     if (path === "/api/account/online-hands" || path.startsWith("/api/account/online-hands/")) return handHistoryRoute(request, env);
     if (path === "/api/account/bot-results" || path.startsWith("/api/account/bot-results/")) return botResultsRoute(request, env);
     if (path === "/api/account/characters" || path.startsWith("/api/account/characters/")) return charactersRoute(request, env);
+    if (path === "/api/players/leaderboard") {
+      const headers = { "Cache-Control": "no-store" };
+      if (request.method !== "GET") return new Response(null, { status: 405, headers: { ...headers, Allow: "GET" } });
+      if (!authRequestAllowed(request, env)) return Response.json({ error: "forbidden" }, { status: 403, headers });
+      const limits = url.searchParams.getAll("limit");
+      if (limits.length > 1 || (limits[0] !== undefined && (!/^\d+$/.test(limits[0]) || Number(limits[0]) < 1 || Number(limits[0]) > 100))) {
+        return Response.json({ error: "bad-request" }, { status: 400, headers });
+      }
+      try {
+        return Response.json({ ratings: await new PlayerRatingStore(env.DB).listLeaderboard(limits[0] === undefined ? 100 : Number(limits[0])) }, { headers });
+      } catch {
+        return Response.json({ error: "unavailable" }, { status: 503, headers });
+      }
+    }
     if (path === "/api/feedback" || path === "/api/admin/feedback" || path.startsWith("/api/admin/feedback/")) return feedbackRoute(request, env);
     if (path.startsWith("/api/deals/")) return dealRoute(request, env);
     if (path.startsWith("/api/auth/")) return authRoute(request, env, ctx);
