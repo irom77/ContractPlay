@@ -343,6 +343,17 @@ export function forcedContinuation(hand: Hand, auction: readonly PublicBid[], se
   if (live.length === 4 && opening.seat === seat && passes(3)) {
     const response = calls[2];
     if (
+      live[1]?.bid === "double" && opening.strain !== "notrump" && response && response.seat === partner && response.level === 1 &&
+      response.strain !== "notrump" && response.strain !== opening.strain &&
+      shape(hand).hcp >= 15
+    ) {
+      const { length, hcp } = shape(hand);
+      if ((opening.strain === "clubs" || opening.strain === "diamonds") && length(opening.strain) >= 5 && hcp >= 15) {
+        return `2${opening.strain}` as Bid;
+      }
+      return openerRebid(hand, opening, response);
+    }
+    if (
       passes(1) && response && response.seat === partner && response.strain !== "notrump" && response.strain !== opening.strain &&
       order(response.level, response.strain) < order(2, opening.strain) && (!auction.slice(0, first).some((call) => call.seat === partner) || shape(hand).hcp >= 16)
     ) return openerRebid(hand, opening, response);

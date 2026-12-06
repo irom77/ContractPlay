@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Continue with a strong opener after a takeout double.** After an opponent doubles a one-level opening and partner responds at the one level, a 15+ HCP opener no longer passes automatically; a five-card minor is rebid naturally. Minimum openers can still pass.
 - **MiniBridge for solo and multiplayer.** Choose MiniBridge when starting a solo hand or creating an online table. HCP and declaring side are calculated automatically; the existing simple contract policy selects level and strain, then card play and scoring proceed. Equal side points go to North-South, with dealer order breaking ties for declarer. MiniBridge single-deal play alternates the dealer between partnerships while the solo player keeps their chosen seat. Duplicate sessions stay in auction mode.
 
 - **Explain human leaderboard ratings.** An info icon beside the Human leaderboard heading opens a short explanation of Glicko-2, session results, and when a rating becomes ranked.

@@ -2349,6 +2349,28 @@ describe("beginner bot", () => {
     expect(await bot.chooseBid(balanced, auction, "south")).toBe("1notrump");
   });
 
+  it("rebids a strong five-card diamond suit after a takeout double and a one-level major response", async () => {
+    const bot = createBot({ skill: "beginner", biddingStyle: "SAYC" });
+    const opener = hand("spades:8", "hearts:A", "hearts:K", "hearts:3", "diamonds:K", "diamonds:Q", "diamonds:9", "diamonds:8", "diamonds:2", "clubs:K", "clubs:T", "clubs:7", "clubs:4");
+    const auction = [
+      { seat: "north", bid: "1diamonds" as const }, { seat: "east", bid: "double" as const },
+      { seat: "south", bid: "1spades" as const }, { seat: "west", bid: "pass" as const }
+    ] as const;
+
+    expect(await bot.chooseBid(opener, auction, "north")).toBe("2diamonds");
+  });
+
+  it("may pass with a minimum opener after a takeout double and a one-level response", async () => {
+    const bot = createBot({ skill: "beginner", biddingStyle: "SAYC" });
+    const opener = hand("spades:8", "hearts:3", "hearts:4", "hearts:5", "diamonds:K", "diamonds:Q", "diamonds:9", "diamonds:8", "diamonds:2", "clubs:2", "clubs:3", "clubs:4", "clubs:5");
+    const auction = [
+      { seat: "north", bid: "1diamonds" as const }, { seat: "east", bid: "double" as const },
+      { seat: "south", bid: "1spades" as const }, { seat: "west", bid: "pass" as const }
+    ] as const;
+
+    expect(await bot.chooseBid(opener, auction, "north")).toBe("pass");
+  });
+
   it("redoubles an opponent's double of partner's one-level opening with 10+ HCP", async () => {
     const bot = createBot({ skill: "beginner", biddingStyle: "SAYC" });
     const strong = hand("spades:A", "spades:K", "spades:2", "hearts:A", "hearts:K", "hearts:2", "diamonds:A", "diamonds:2", "diamonds:3", "clubs:2", "clubs:3", "clubs:4", "clubs:5");
