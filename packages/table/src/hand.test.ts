@@ -3,6 +3,7 @@ import type { GameAction, Seat } from "@contractplay/core";
 import { describe, expect, it } from "vitest";
 import { botToAct, botWake, dealBotSessionHand, dealsNow, isReplayHand, readyNeeded, replayVulnerability } from "./hand.js";
 import { viewFor } from "./view.js";
+import { withoutGame } from "./state.js";
 import { reduce } from "./reduce.js";
 import { afterOnePassedOut, fourHumans, othersReady, newTable, playOut, replayRecord, seededRandom, send, sendOk, tableWithBots } from "./test-helpers.js";
 import type { TableState } from "./state.js";
@@ -421,14 +422,15 @@ describe("rubber scoring", () => {
     expect(first.rubberParticipants).toEqual([
       { player: "p0", side: "NS" }, { player: "p1", side: "EW" }, { player: "p2", side: "NS" }, { player: "p3", side: "EW" }
     ]);
-    const betweenHands = { ...first, game: undefined, seats: { ...first.seats, east: { kind: "human" as const, player: "replacement", name: "R", since: 5 } } };
+    const betweenHandBase = withoutGame(first);
+    const betweenHands: TableState = { ...betweenHandBase, seats: { ...first.seats, east: { kind: "human", player: "replacement", name: "R", since: 5 } } };
     const next = sendOk(betweenHands, "p0", { type: "deal" });
     expect(next.rubberParticipants).toEqual([...first.rubberParticipants!, { player: "replacement", side: "EW" }]);
   });
 
   it("does not start rating participation tracking partway through a legacy rubber", () => {
-    const legacy = { ...fourHumans(), handNumber: 5, game: undefined,
-      rubber: { hands: [], activeHandId: "hand-5" } } as TableState;
+    const legacyBase = withoutGame(fourHumans());
+    const legacy: TableState = { ...legacyBase, handNumber: 5, rubber: { hands: [], activeHandId: "hand-5" } };
     const next = sendOk(legacy, "p0", { type: "deal" });
     expect(next.rubberTracking).toBeUndefined();
     expect(next.rubberParticipants).toBeUndefined();

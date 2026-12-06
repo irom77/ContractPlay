@@ -53,7 +53,7 @@ describe("player session ratings", () => {
 
   it.each([
     [result("", "NS", 1)],
-    [result("a", "NS", 0.25)],
+    [result("a", "NS", 0.25 as unknown as 0 | 0.5 | 1)],
     [result("a", "NS", 1), result("a", "NS", 1)],
     [result("a", "NS", 1), result("b", "EW", 0, "rubber-2")]
   ] as PlayerSessionOutcome[][])("rejects invalid session evidence", (...outcomes) => {

@@ -224,7 +224,7 @@ const expectations: Record<string, () => Promise<void> | void> = {
     const menu = screen.getByRole("group", { name: "Game menu" });
     expect(menu.closest("details")!.open).toBe(true);
     expect(within(menu).getAllByRole("button").map((button) => button.textContent)).toEqual(
-      ["Online tables", "Claim", "Take back", "Auto play this hand", "Settings", "Scores", "Recent hands", "Feedback", "About ContractPlay", "Deal a new hand"]);
+      ["Online tables", "Human leaderboard", "Claim", "Take back", "Auto play this hand", "Settings", "Scores", "Recent hands", "Feedback", "About ContractPlay", "Deal a new hand"]);
     // No Take back or Redo buttons on the table itself.
     expect(document.querySelector(".history-controls")).toBeNull();
   },

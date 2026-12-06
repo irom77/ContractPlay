@@ -95,7 +95,7 @@ export function updatePlayerRatings(
   const ratedAt = new Map<string, number>();
   const sorted = [...sessions.entries()].sort(([aId, a], [bId, b]) => a[0]!.completedAt - b[0]!.completedAt || aId.localeCompare(bId));
 
-  for (const [sessionId, rows] of sorted) {
+  for (const [, rows] of sorted) {
     const ns = [...new Set(rows.filter(row => row.side === "NS").map(row => row.playerId))].sort();
     const ew = [...new Set(rows.filter(row => row.side === "EW").map(row => row.playerId))].sort();
     const conflicted = new Set(ns.filter(id => ew.includes(id)));
