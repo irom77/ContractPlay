@@ -21,6 +21,7 @@ import {
   undoAction,
   type Aggression,
   type Bid,
+  type GameMode,
   type GameState,
   type HandRecord,
   type Rubber,
@@ -34,7 +35,7 @@ import { exportPbn } from "@contractplay/pbn";
 import { newestHands, retainHandHistory } from "./handHistoryRetention.js";
 import sampleBoardSetUrl from "./fixtures/bridge-training-ruffing-short-hand-level-1.pbn?url&no-inline";
 import { deleteSavedHand, isSyncableSoloHand, loadSoloData, parseBoardSetBackup, saveSoloData, serializeBoardSetBackup, upsertBoardSetLibrary, type BoardSet, type BoardSetLibraryEntry, type OwnCharacter, type PbnMetadata, type SavedHand, type SoloData, type StorageLike } from "@contractplay/persistence";
-import { checkClaim, createBot, explainBid, highCardPoints, suggestBid, suggestPlay } from "@contractplay/bots";
+import { checkClaim, chooseMiniBridgeContract, createBot, explainBid, highCardPoints, suggestBid, suggestPlay } from "@contractplay/bots";
 import { boardLabel, boardSetFromLin, boardSetFromPbn, boardSetFromPbnAndUsebio, createBoardSetId, isBoardSetFile } from "./boardSet.js";
 import { createClientPersistenceAdapter } from "./platformPersistence.js";
 import { isNativeClient, openHandFiles, savePbnFile } from "./nativeFiles.js";
@@ -161,13 +162,14 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     : benchmarkPractice ? { ...loadSoloSetup(persistence.storage), opponents: "bots" as const, seat: benchmarkPractice.userSeat,
       botSkill: benchmarkPractice.botSkill, biddingStyle: benchmarkPractice.biddingStyle, botAggression: benchmarkPractice.botAggression,
       cast: benchmarkPractice.cast, scoring: "single" as const }
-    : !soloSetupStored(persistence.storage) && (soloData.currentGame?.phase === "auction" || soloData.currentGame?.phase === "play")
-      ? { ...loadSoloSetup(persistence.storage), opponents: "manual" as const }
+    : !soloSetupStored(persistence.storage) && (soloData.currentGame?.phase === "auction" || soloData.currentGame?.phase === "contract-choice" || soloData.currentGame?.phase === "play")
+      ? { ...loadSoloSetup(persistence.storage), opponents: "manual" as const, gameMode: soloData.currentGame.mode ?? "auction" }
       : loadSoloSetup(persistence.storage));
   const [playAgainstBots, setPlayAgainstBots] = useState(initialSetup.opponents === "bots");
   const [userSeat, setUserSeat] = useState<Seat>(initialSetup.seat);
   const [botSkill, setBotSkill] = useState<SkillLevel>(initialSetup.botSkill);
   const [biddingStyle, setBiddingStyle] = useState<"SAYC" | "2/1">(initialSetup.biddingStyle);
+  const [gameMode] = useState<GameMode>(initialSetup.gameMode);
   const [botAggression, setBotAggression] = useState<Aggression>(initialSetup.botAggression);
   const [cast, setCast] = useState<BotCast>(initialSetup.cast);
   const [partnerResults, setPartnerResults] = useState<readonly PartnerResult[]>(() => loadPartnerResults(persistence.storage));
@@ -199,8 +201,8 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   const [takenBackTo, setTakenBackTo] = useState<GameState>();
   const [scoring, setScoring] = useState<ScoringFormat>(initialSetup.scoring);
   useEffect(() => {
-    if (!frozen) saveSoloSetup(persistence.storage, { opponents: playAgainstBots ? "bots" : "manual", seat: userSeat, botSkill, biddingStyle, botAggression, cast, scoring });
-  }, [frozen, persistence, playAgainstBots, userSeat, botSkill, biddingStyle, botAggression, cast, scoring]);
+    if (!frozen) saveSoloSetup(persistence.storage, { opponents: playAgainstBots ? "bots" : "manual", seat: userSeat, botSkill, biddingStyle, gameMode, botAggression, cast, scoring });
+  }, [frozen, persistence, playAgainstBots, userSeat, botSkill, biddingStyle, gameMode, botAggression, cast, scoring]);
   const [rubber, setRubber] = useState<Rubber>(() => soloData.rubber ?? emptyRubber());
   const [boardSet, setBoardSet] = useState<BoardSet | undefined>(() => soloData.boardSet);
   const [boardSetLibrary, setBoardSetLibrary] = useState<readonly BoardSetLibraryEntry[]>(() => soloData.boardSetLibrary ?? []);
@@ -418,7 +420,10 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       // Each seat's bot is its cast character, or the custom bot (as is the bot playing for the player on auto play).
       const settings = botSettingsAt({ cast, botSkill, botAggression }, actorSeat, userSeat, ownCharacters);
       const bot = createBot({ skill: settings.skill, biddingStyle, aggression: settings.aggression, ...(settings.traits ? { traits: settings.traits } : {}) });
-      const action = turnState.phase === "auction"
+      const dummy = partnerOf(actorSeat);
+      const action = turnState.phase === "contract-choice"
+        ? { type: "chooseContract" as const, seat: actorSeat, ...chooseMiniBridgeContract(turnState.hands[actorSeat], turnState.hands[dummy], turnState.highCardPoints![actorSeat] + turnState.highCardPoints![dummy]) }
+        : turnState.phase === "auction"
         ? { type: "bid" as const, seat: actorSeat, bid: await bot.chooseBid(turnState.hands[actorSeat], turnState.auction, actorSeat) }
         : { type: "play" as const, seat: actorSeat, card: await bot.chooseCard(playContextFor(turnState, actorSeat)) };
       if (cancelled) return;
@@ -441,7 +446,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     !!shownActor && samePartnership(userSeat, shownGame.contract.declarer) &&
     samePartnership(shownActor, shownGame.contract.declarer);
   const canShowHand = !isReviewing && !!game && !!actor &&
-    (game.phase === "auction" || game.phase === "play") &&
+    (game.phase === "auction" || game.phase === "contract-choice" || game.phase === "play") &&
     !botsFinishing && (!playAgainstBots || actor === userSeat || userControlsDeclaringSide);
   // Hints are worked out for the position the user is about to act in, and dropped as soon as the position changes.
   const hintGame = hintsOn && canShowHand ? game : undefined;
@@ -585,7 +590,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   useEffect(() => {
     if (!autoStart || frozen || autoStarted.current) return;
     autoStarted.current = true;
-    if (game?.phase !== "auction" && game?.phase !== "play") void startHand();
+    if (game?.phase !== "auction" && game?.phase !== "contract-choice" && game?.phase !== "play") void startHand();
     // Only on arrival: the hand in progress when solo opened decides.
   }, []);
 
@@ -616,7 +621,8 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     setGame(createGameState({
       deal: replay?.record.deal ?? deal(),
       dealer: replay?.record.dealer ?? next?.dealer ?? dealer,
-      vulnerability: next?.vulnerability ?? replay?.record.vulnerability ?? vulnerability
+      vulnerability: next?.vulnerability ?? replay?.record.vulnerability ?? vulnerability,
+      mode: gameMode
     }));
     setCurrentPbnMetadata(undefined);
     setBoardSet(undefined);
@@ -843,7 +849,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       }))
     };
     setCurrentHandId(createHandId());
-    setGame(createGameState({ deal: hand.game.initialDeal, dealer: hand.game.dealer, vulnerability: hand.game.vulnerability }));
+    setGame(createGameState({ deal: hand.game.initialDeal, dealer: hand.game.dealer, vulnerability: hand.game.vulnerability, mode: hand.game.mode ?? "auction" }));
     setCurrentPbnMetadata(undefined);
     setCurrentRecord(record);
     setBoardSet(undefined);
@@ -1022,7 +1028,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
 
   const phase = shownGame.phase;
   const contract = shownGame.contract;
-  const liveTurn = phase === "auction" || phase === "play";
+  const liveTurn = phase === "auction" || phase === "contract-choice" || phase === "play";
   // The seat drawn at the bottom edge: the user against bots (or, once dummy is down, the bot partner's declaring hand
   // they play), otherwise declarer (so dummy faces them) or South.
   const bottomSeat: Seat = playAgainstBots ? bottomSeatFor(shownGame, userSeat, true) : contract ? contract.declarer : "south";
@@ -1038,8 +1044,8 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       : `${original ? "Original play: action" : "Reviewing action"} ${reviewCursor} of ${handCount}`
     : liveTurn && activeQueued && !canAct ? `Queued: ${cardLabel(activeQueued.card)}`
     // Against bots, your own turns read as they do online.
-    : liveTurn && playAgainstBots && canAct ? (phase === "auction" ? "Your call" : actor === userSeat ? "Your play" : actor === contract?.declarer ? "Play declarer's hand" : "Play from dummy")
-    : liveTurn ? `${botsFinishing || (playAgainstBots && shownActor !== userSeat && !userControlsDeclaringSide) ? `${castCharacterAt(cast, shownActor!, userSeat, ownCharacters)?.name ?? "Bot"} · ` : ""}${seatNames[shownActor!]} to ${phase === "auction" ? "bid" : "play"}` : phaseLabel;
+    : liveTurn && playAgainstBots && canAct ? (phase === "auction" ? "Your call" : phase === "contract-choice" ? "Choose your contract" : actor === userSeat ? "Your play" : actor === contract?.declarer ? "Play declarer's hand" : "Play from dummy")
+    : liveTurn ? `${botsFinishing || (playAgainstBots && shownActor !== userSeat && !userControlsDeclaringSide) ? `${castCharacterAt(cast, shownActor!, userSeat, ownCharacters)?.name ?? "Bot"} · ` : ""}${seatNames[shownActor!]} to ${phase === "auction" ? "bid" : phase === "contract-choice" ? "choose a contract" : "play"}` : phaseLabel;
 
   // The same game menu as at an online table: the hand's actions first, then this device's settings and hands, and
   // dealing again (which abandons a hand in progress) set apart at the end.
@@ -1182,7 +1188,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   return (
     <main className={`app-shell ${fullscreen ? "is-fullscreen" : ""}`}>
       {benchmarkPractice ? <p className="benchmark-practice-banner">Practice board {benchmarkPractice.record.board} as {benchmarkPractice.benchmark.profileId} · benchmark {benchmarkPractice.benchmark.sideScore} {benchmarkPractice.benchmark.side}</p> : null}
-      <div className={`game-layout ${phase === "auction" ? "auction-layout" : phase === "play" ? "play-layout" : ""}`}>
+      <div className={`game-layout ${phase === "auction" || phase === "contract-choice" ? "auction-layout" : phase === "play" ? "play-layout" : ""}`}>
         <TableView
           game={shownGame}
           bottomSeat={bottomSeat}
@@ -1211,6 +1217,8 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
           boardLabel={!isReviewing && boardSet ? boardLabel(boardSet) : undefined}
           ariaLabel={isReviewing ? "Hand review" : "Bridge table"}
           onBid={(bid) => { if (game) submitAction({ type: "bid", seat: game.currentActor, bid }); }}
+          onChooseContract={(contractChoice) => { if (game) submitAction({ type: "chooseContract", seat: game.currentActor, ...contractChoice }); }}
+          showMiniBridgeDummy={(canAct || (isReviewing && !playAgainstBots)) && phase === "contract-choice"}
           onPlay={(seat, card) => submitAction({ type: "play", seat, card })}
           hintedBid={visibleBidHint?.bid}
           hintedCards={visibleHint?.cardIds}

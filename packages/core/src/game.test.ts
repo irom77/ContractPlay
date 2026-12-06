@@ -4,6 +4,17 @@ import { applyAction, claimSeatFor, createGameState, playContextFor, remainingTr
 import { trickWinner } from "./rules.js";
 
 const initial = () => createGameState({ deal: deal(createDeck()), dealer: "north", vulnerability: "None" });
+const eastWestHighPointDeal = () => {
+  const cards = createDeck();
+  const honors = cards.filter((card) => ["A", "K", "Q", "J"].includes(card.rank));
+  const fillers = cards.filter((card) => !["A", "K", "Q", "J"].includes(card.rank));
+  const hands: Record<Seat, Card[]> = { north: [], east: [], south: [], west: [] };
+  honors.forEach((card, index) => hands[index < 8 ? "east" : "west"].push(card));
+  for (const seat of ["north", "east", "south", "west"] as const) {
+    while (hands[seat].length < 13) hands[seat].push(fillers.shift()!);
+  }
+  return hands;
+};
 const bid = (state: ReturnType<typeof initial>, seat: Seat, call: "pass" | "double" | "redouble" | "1hearts" | "1clubs") => {
   const result = applyAction(state, { type: "bid", seat, bid: call });
   if (!result.ok) throw new Error(result.error.message);
@@ -16,6 +27,36 @@ const play = (state: ReturnType<typeof initial>, seat: Seat, card: Card) => {
 };
 
 describe("immutable bridge game transitions", () => {
+  it("starts MiniBridge with automatic HCP totals and resolves partnership and declarer ties", () => {
+    const state = createGameState({ deal: deal(createDeck()), dealer: "east", vulnerability: "None", mode: "minibridge" });
+
+    expect(state.phase).toBe("contract-choice");
+    expect(state.currentActor).toBe("south");
+    expect(state.highCardPoints).toEqual({ north: 10, east: 10, south: 10, west: 10 });
+  });
+
+  it("makes the higher-point partnership declarer", () => {
+    const state = createGameState({ deal: eastWestHighPointDeal(), dealer: "west", vulnerability: "None", mode: "minibridge" });
+    expect(state.highCardPoints).toEqual({ north: 0, east: 20, south: 0, west: 20 });
+    expect(state.currentActor).toBe("west");
+  });
+
+  it("lets only the MiniBridge declarer choose a valid contract and records it for replay", () => {
+    const state = createGameState({ deal: deal(createDeck()), dealer: "north", vulnerability: "None", mode: "minibridge" });
+    const rejected = applyAction(state, { type: "chooseContract", seat: "south", level: 1, strain: "notrump" });
+    expect(rejected).toMatchObject({ ok: false, error: { code: "wrong-actor" } });
+
+    const invalid = applyAction(state, { type: "chooseContract", seat: "north", level: 8 as 1, strain: "notrump" });
+    expect(invalid).toMatchObject({ ok: false, error: { code: "invalid-contract" } });
+    expect(state.phase).toBe("contract-choice");
+
+    const chosen = applyAction(state, { type: "chooseContract", seat: "north", level: 3, strain: "notrump" });
+    expect(chosen).toMatchObject({ ok: true, state: { phase: "play", currentActor: "east", contract: { level: 3, strain: "notrump", declarer: "north", doubled: 0 } } });
+    if (!chosen.ok) throw new Error("Expected a legal MiniBridge contract");
+    expect(rewindTo(chosen.state, 0).phase).toBe("contract-choice");
+    expect(redoAction(rewindTo(chosen.state, 0)).contract).toEqual(chosen.state.contract);
+  });
+
   it("ends a passed-out auction after four passes", () => {
     const start = initial();
     const end = bid(bid(bid(bid(start, "north", "pass"), "east", "pass"), "south", "pass"), "west", "pass");

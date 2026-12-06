@@ -220,6 +220,15 @@ describe("lobby", () => {
     expect((await createTable({ name: "Wild table", style: "SAYC", aggression: "wild", listed: true })).status).toBe(400);
   });
 
+  it("creates a MiniBridge table and lists its mode", async () => {
+    const response = await createTable({ name: "MiniBridge table", style: "SAYC", mode: "minibridge", listed: true });
+    expect(response.status).toBe(201);
+    const { id } = await response.json<{ id: string }>();
+    expect((await listTables()).find((table) => table.id === id)).toMatchObject({ mode: "minibridge" });
+    expect((await storedState(id))?.mode).toBe("minibridge");
+    expect((await createTable({ name: "Unknown mode", style: "SAYC", mode: "variant", listed: true })).status).toBe(400);
+  });
+
   it("creates duplicate session tables with one private shared board set", async () => {
     const response = await SELF.fetch("https://x/api/sessions", {
       method: "POST", headers: { "content-type": "application/json", "CF-Connecting-IP": freshIp() },

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { loadSoloData, type OwnCharacter, type StorageLike } from "@contractplay/persistence";
 import type { Aggression } from "@contractplay/core";
-import { MAX_PLAYER_NAME, MAX_TABLE_NAME, type LobbyTable, type SeatInfo, type TableScoring, type TableStyle } from "@contractplay/protocol";
+import { MAX_PLAYER_NAME, MAX_TABLE_NAME, type LobbyTable, type SeatInfo, type TableMode, type TableScoring, type TableStyle } from "@contractplay/protocol";
 import { aggressionNames, aggressionOptions, botName, seatNames, seats } from "../table/labels.js";
 import { boardSetFromPbn } from "../boardSet.js";
 import { castHasCustom, loadSoloSetup, saveSoloSetup, type SoloSetup } from "../soloSetup.js";
@@ -329,6 +329,7 @@ function LobbyTables({ resultsSynced, expandedPanels, identity, baseUrl, storage
   const [createError, setCreateError] = useState<string | undefined>();
   const [tableName, setTableName] = useState<string | undefined>();
   const [style, setStyle] = useState<TableStyle>("SAYC");
+  const [tableMode, setTableMode] = useState<TableMode>("auction");
   const [scoring, setScoring] = useState<TableScoring>("rubber");
   const [aggression, setAggression] = useState<Aggression>("normal");
   const [listed, setListed] = useState(true);
@@ -346,7 +347,7 @@ function LobbyTables({ resultsSynced, expandedPanels, identity, baseUrl, storage
   const [tablesOpen, setTablesOpen] = useState(expandedPanels);
   const [playOpen, setPlayOpen] = useState(expandedPanels);
   const [sessionOpen, setSessionOpen] = useState(expandedPanels);
-  const [soloResumes] = useState(() => { const phase = loadSoloData(storage).currentGame?.phase; return phase === "auction" || phase === "play"; });
+  const [soloResumes] = useState(() => { const phase = loadSoloData(storage).currentGame?.phase; return phase === "auction" || phase === "contract-choice" || phase === "play"; });
   const [sessionStyle, setSessionStyle] = useState<TableStyle>("SAYC");
   const [sessionTables, setSessionTables] = useState(2);
   const [sessionBoards, setSessionBoards] = useState(8);
@@ -400,7 +401,7 @@ function LobbyTables({ resultsSynced, expandedPanels, identity, baseUrl, storage
     setCreateError(undefined);
     let result: { id: string } | { error: string };
     try {
-      result = await api.createTable(baseUrl, { name, style, scoring, aggression, listed });
+      result = await api.createTable(baseUrl, { name, style, mode: tableMode, scoring, aggression, listed });
     } catch {
       result = { error: "failed" };
     }
@@ -501,7 +502,7 @@ function LobbyTables({ resultsSynced, expandedPanels, identity, baseUrl, storage
                 <div className="lobby-table-head">
                   <strong>{table.name}</strong>
                   {table.benchmark ? <span className="benchmark-badge">Bot benchmark</span> : null}
-                  <span className="quiet-copy">{table.style} · {scoringNames[table.scoring ?? "duplicate"]}{table.aggression && table.aggression !== "normal" ? ` · ${aggressionNames[table.aggression]} bots` : ""}</span>
+                  <span className="quiet-copy">{table.mode === "minibridge" ? "MiniBridge" : table.style} · {scoringNames[table.scoring ?? "duplicate"]}{table.aggression && table.aggression !== "normal" ? ` · ${aggressionNames[table.aggression]} bots` : ""}</span>
                   {table.handInProgress ? <span className="lobby-playing">Playing</span> : null}
                 </div>
                 <ul className="lobby-seats">
@@ -538,6 +539,7 @@ function LobbyTables({ resultsSynced, expandedPanels, identity, baseUrl, storage
           </div>
           {mode === "bots" ? <>
             <label>Your seat<select aria-label="Your seat" value={soloSetup.seat} onChange={(event) => chooseSolo({ seat: event.target.value as SoloSetup["seat"] })}>{seats.map((seat) => <option key={seat} value={seat}>{seatNames[seat]}</option>)}</select></label>
+            <label>Game mode<select aria-label="Game mode" value={soloSetup.gameMode} onChange={(event) => chooseSolo({ gameMode: event.target.value as SoloSetup["gameMode"] })}><option value="auction">Auction</option><option value="minibridge">MiniBridge</option></select></label>
             <BotCastFields cast={soloSetup.cast} onChange={(cast) => chooseSolo({ cast })} records={castRecords} own={ownCharacters} onOwnChange={(next) => {
               const changed = changedCharacters(ownCharacters, next);
               const mine = (list: readonly OwnCharacter[]) => setOwnCharacters(charactersFor(list, account.playerId));
@@ -554,6 +556,7 @@ function LobbyTables({ resultsSynced, expandedPanels, identity, baseUrl, storage
           </> : <>
             <label>Table name<input aria-label="Table name" value={effectiveName} maxLength={40} onChange={(event) => { setCreateError(undefined); setTableName(event.target.value); }} /></label>
             <label>Bidding style<select aria-label="Bidding style" value={style} onChange={(event) => { setCreateError(undefined); setStyle(event.target.value as TableStyle); }}><option value="SAYC">SAYC</option><option value="2/1">2/1</option></select></label>
+            <label>Game mode<select aria-label="Game mode" value={tableMode} onChange={(event) => { setCreateError(undefined); setTableMode(event.target.value as TableMode); }}><option value="auction">Auction</option><option value="minibridge">MiniBridge</option></select></label>
             <label>Bot aggressiveness<select aria-label="Bot aggressiveness" value={aggression} onChange={(event) => { setCreateError(undefined); setAggression(event.target.value as Aggression); }}>{aggressionOptions}</select></label>
             <label>Scoring<select aria-label="Scoring" value={scoring} onChange={(event) => { setCreateError(undefined); setScoring(event.target.value as TableScoring); }}><option value="rubber">{scoringNames.rubber}</option><option value="duplicate">{scoringNames.duplicate}</option></select></label>
             <label className="lobby-check"><input type="checkbox" aria-label="Show in lobby" checked={listed} onChange={(event) => { setCreateError(undefined); setListed(event.target.checked); }} />Show in lobby</label>

@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { MAX_MESSAGE_BYTES, PROTOCOL_VERSION, parseClientMessage } from "@contractplay/protocol";
-import type { ServerMessage, TableScoring, TableStyle, TableSummary } from "@contractplay/protocol";
+import type { ServerMessage, TableMode, TableScoring, TableStyle, TableSummary } from "@contractplay/protocol";
 import { botCharacter, SEATS, summarizeRubber, type Aggression, type Seat } from "@contractplay/core";
 import type { BenchmarkTableAssignment } from "@contractplay/benchmark";
 import { BenchmarkStore } from "./benchmark-store.js";
@@ -93,7 +93,7 @@ export class TableObject extends DurableObject<Env> {
   private state: TableState | null | undefined;
 
   /** Creates the table; undefined when one already exists under this id. */
-  async create(input: { id: string; name: string; style: TableStyle; scoring?: TableScoring; aggression?: Aggression; listed: boolean }): Promise<TableSummary | undefined> {
+  async create(input: { id: string; name: string; style: TableStyle; mode?: TableMode; scoring?: TableScoring; aggression?: Aggression; listed: boolean }): Promise<TableSummary | undefined> {
     if (await this.load()) return undefined;
     const state = createTable({ ...input, at: Date.now() });
     await this.save(state);

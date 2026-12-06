@@ -1,7 +1,7 @@
-import { SEATS, createDeck, deal, validatePlay } from "@contractplay/core";
+import { SEATS, createDeck, createGameState, deal, validatePlay } from "@contractplay/core";
 import type { GameAction, Seat } from "@contractplay/core";
 import { describe, expect, it } from "vitest";
-import { botToAct, botWake, dealBotSessionHand, dealsNow, isReplayHand, readyNeeded, replayVulnerability } from "./hand.js";
+import { botToAct, botWake, chooseBotAction, dealBotSessionHand, dealsNow, isReplayHand, readyNeeded, replayVulnerability } from "./hand.js";
 import { viewFor } from "./view.js";
 import { withoutGame } from "./state.js";
 import { reduce } from "./reduce.js";
@@ -83,6 +83,15 @@ describe("replayed hands", () => {
 });
 
 describe("dealing", () => {
+  it("has a table bot choose the MiniBridge contract from declarer's hand and dummy", async () => {
+    const table = tableWithBots();
+    const game = createGameState({ deal: deal(createDeck()), dealer: "north", vulnerability: "None", mode: "minibridge" });
+    const botsOnly = { ...table, seats: Object.fromEntries(SEATS.map((seat) => [seat, { kind: "bot" as const, skill: "advanced" as const }])) as TableState["seats"], game };
+
+    expect(botToAct(botsOnly)).toBe(game.currentActor);
+    expect(await chooseBotAction(botsOnly)).toMatchObject({ type: "chooseContract", seat: "north", level: 1, strain: "notrump" });
+  });
+
   it("deals the released session board with its recorded dealer and vulnerability", () => {
     const t = fourHumans("duplicate");
     const sharedDeal = deal(createDeck());

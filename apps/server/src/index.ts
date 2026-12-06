@@ -1,6 +1,6 @@
 import { benchmarkOf } from "./benchmark-object.js";
-import { MAX_MESSAGE_BYTES, MAX_TABLE_NAME, PROTOCOL_VERSION, TABLE_SCORINGS, cleanName } from "@contractplay/protocol";
-import type { TableScoring, TableStyle } from "@contractplay/protocol";
+import { MAX_MESSAGE_BYTES, MAX_TABLE_NAME, PROTOCOL_VERSION, TABLE_MODES, TABLE_SCORINGS, cleanName } from "@contractplay/protocol";
+import type { TableMode, TableScoring, TableStyle } from "@contractplay/protocol";
 import { AGGRESSIONS, SEATS } from "@contractplay/core";
 import type { Aggression, Seat, Vulnerability } from "@contractplay/core";
 import type { DuplicateSessionBoard } from "@contractplay/table";
@@ -55,13 +55,13 @@ async function createTable(request: Request, env: Env): Promise<Response> {
   let body: unknown;
   try { body = JSON.parse(text); } catch { return bad(); }
   if (typeof body !== "object" || body === null) return bad();
-  const { name: rawName, style, listed, scoring = "rubber", aggression = "normal" } = body as Record<string, unknown>;
+  const { name: rawName, style, mode = "auction", listed, scoring = "rubber", aggression = "normal" } = body as Record<string, unknown>;
   const name = cleanName(rawName, MAX_TABLE_NAME);
-  if (name === undefined || !STYLES.includes(style) || typeof listed !== "boolean" || !(TABLE_SCORINGS as readonly unknown[]).includes(scoring)
+  if (name === undefined || !STYLES.includes(style) || !(TABLE_MODES as readonly unknown[]).includes(mode) || typeof listed !== "boolean" || !(TABLE_SCORINGS as readonly unknown[]).includes(scoring)
     || !(AGGRESSIONS as readonly unknown[]).includes(aggression)) return bad();
   // the raw address goes over the internal binding only; the lobby keeps just a salted hash of it
   const address = request.headers.get("CF-Connecting-IP") ?? "unknown";
-  const result = await lobbyOf(env).createTable({ name, style: style as TableStyle, scoring: scoring as TableScoring, aggression: aggression as Aggression, listed }, address);
+  const result = await lobbyOf(env).createTable({ name, style: style as TableStyle, mode: mode as TableMode, scoring: scoring as TableScoring, aggression: aggression as Aggression, listed }, address);
   return "error" in result ? Response.json(result, { status: 429 }) : Response.json(result, { status: 201 });
 }
 

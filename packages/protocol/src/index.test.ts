@@ -16,6 +16,7 @@ const valid: ClientMessage[] = [
   { type: "act", handNumber: 1, revision: 4, action: { type: "bid", seat: "south", bid: "1notrump" } },
   { type: "act", handNumber: 1, revision: 5, action: { type: "bid", seat: "south", bid: "pass" } },
   { type: "act", handNumber: 2, revision: 9, action: { type: "play", seat: "west", card: { suit: "hearts", rank: "T" } } },
+  { type: "act", handNumber: 3, revision: 10, action: { type: "chooseContract", seat: "north", level: 4, strain: "spades" } },
   { type: "handToBot", seat: "south" },
   { type: "resume" },
   { type: "autoPlay" },
@@ -93,6 +94,9 @@ describe("parseClientMessage", () => {
     expect(act({ type: "play", seat: "north", card: { suit: "spades", rank: "1" } })).toBeUndefined();
     expect(act({ type: "play", seat: "north", card: { suit: "stars", rank: "A" } })).toBeUndefined();
     expect(act({ type: "play", seat: "up", card: { suit: "spades", rank: "A" } })).toBeUndefined();
+    expect(act({ type: "chooseContract", seat: "north", level: 0, strain: "spades" })).toBeUndefined();
+    expect(act({ type: "chooseContract", seat: "north", level: 8, strain: "spades" })).toBeUndefined();
+    expect(act({ type: "chooseContract", seat: "north", level: 4, strain: "stars" })).toBeUndefined();
     expect(act({ type: "other", seat: "north" })).toBeUndefined();
     expect(parse({ type: "hello", version: 1, secret: "a".repeat(10), name: "Ann" })).toBeUndefined();
     expect(parse({ type: "hello", version: 1, secret: "a".repeat(129), name: "Ann" })).toBeUndefined();

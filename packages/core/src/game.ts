@@ -12,18 +12,22 @@ export type Contract = Readonly<{
   doubled: 0 | 1 | 2;
 }>;
 
+export type GameMode = "auction" | "minibridge";
+
 export type RuleError = Readonly<{
-  code: "wrong-phase" | "wrong-actor" | "invalid-bid" | "illegal-double" | "illegal-redouble" | "card-not-held" | "must-follow-suit" | "invalid-claim";
+  code: "wrong-phase" | "wrong-actor" | "invalid-bid" | "invalid-contract" | "illegal-double" | "illegal-redouble" | "card-not-held" | "must-follow-suit" | "invalid-claim";
   message: string;
 }>;
 
 export type GameState = Readonly<{
-  phase: "auction" | "play" | "passed-out" | "complete";
+  phase: "auction" | "contract-choice" | "play" | "passed-out" | "complete";
+  mode?: GameMode;
   dealer: Seat;
   vulnerability: Vulnerability;
   initialDeal: Deal;
   currentActor: Seat;
   auction: readonly Readonly<{ seat: Seat; bid: Bid }>[];
+  highCardPoints?: Readonly<Record<Seat, number>>;
   contract?: Contract;
   hands: Deal;
   currentTrick: readonly TrickCard[];
@@ -64,23 +68,54 @@ export function createGameState(input: {
   deal: Deal;
   dealer: Seat;
   vulnerability: Vulnerability;
+  mode?: GameMode;
 }): GameState {
   if (!isValidDeal(input.deal)) throw new Error("Cannot start a bridge game with an invalid deal");
   const hands = Object.fromEntries(SEATS.map((seat) => [seat, [...input.deal[seat]]])) as Record<Seat, Card[]>;
   const initialDeal = Object.fromEntries(SEATS.map((seat) => [seat, [...hands[seat]]])) as Record<Seat, Card[]>;
+  const mode = input.mode ?? "auction";
+  const highCardPoints = Object.fromEntries(SEATS.map((seat) => [seat, hcp(hands[seat])])) as Record<Seat, number>;
+  const phase = mode === "minibridge" ? "contract-choice" : "auction";
+  const currentActor = mode === "minibridge" ? minibridgeDeclarer(input.dealer, highCardPoints) : input.dealer;
   return {
-    phase: "auction",
+    phase,
+    mode,
     dealer: input.dealer,
     vulnerability: input.vulnerability,
     initialDeal,
-    currentActor: input.dealer,
+    currentActor,
     auction: [],
+    ...(mode === "minibridge" ? { highCardPoints } : {}),
     hands,
     currentTrick: [],
     completedTricks: [],
     trickLeader: input.dealer,
     history: emptyHistory()
   };
+}
+
+const HONOR_POINTS: Readonly<Record<string, number>> = { A: 4, K: 3, Q: 2, J: 1 };
+const hcp = (hand: readonly Card[]): number => hand.reduce((points, card) => points + (HONOR_POINTS[card.rank] ?? 0), 0);
+
+function minibridgeDeclarer(dealer: Seat, points: Readonly<Record<Seat, number>>): Seat {
+  const ns = points.north + points.south;
+  const ew = points.east + points.west;
+  const declaringSide: readonly Seat[] = ns >= ew ? ["north", "south"] : ["east", "west"];
+  return [...SEATS.slice(SEATS.indexOf(dealer)), ...SEATS.slice(0, SEATS.indexOf(dealer))]
+    .find((seat) => declaringSide.includes(seat) && points[seat] === Math.max(...declaringSide.map((member) => points[member])))!;
+}
+
+function chooseContract(state: GameState, action: Extract<GameAction, { type: "chooseContract" }>): ApplyActionResult {
+  if (state.phase !== "contract-choice" || (state.mode ?? "auction") !== "minibridge") {
+    return error("wrong-phase", "A contract can only be chosen during MiniBridge contract choice");
+  }
+  if (action.seat !== state.currentActor) return error("wrong-actor", "Only declarer can choose the MiniBridge contract");
+  if (!Number.isInteger(action.level) || action.level < 1 || action.level > 7 || !(strains as readonly string[]).includes(action.strain)) {
+    return error("invalid-contract", "The MiniBridge contract must have a level from 1 to 7 and a valid strain");
+  }
+  const contract: Contract = { level: action.level as Contract["level"], strain: action.strain, declarer: action.seat, doubled: 0 };
+  const leader = nextSeat(action.seat);
+  return { ok: true, state: { ...state, phase: "play", contract, currentActor: leader, trickLeader: leader, history: recordAction(state.history, action) } };
 }
 
 function finishAuction(state: GameState, auction: GameState["auction"]): GameState {
@@ -245,12 +280,13 @@ function applyClaim(state: GameState, action: Extract<GameAction, { type: "claim
 }
 
 export function applyAction(state: GameState, action: GameAction): ApplyActionResult {
+  if (action.type === "chooseContract") return chooseContract(state, action);
   if (action.type === "bid") return applyBid(state, action);
   return action.type === "play" ? applyPlay(state, action) : applyClaim(state, action);
 }
 
 function rebuild(state: GameState, count: number): GameState {
-  let rebuilt = createGameState({ deal: state.initialDeal, dealer: state.dealer, vulnerability: state.vulnerability });
+  let rebuilt = createGameState({ deal: state.initialDeal, dealer: state.dealer, vulnerability: state.vulnerability, mode: state.mode ?? "auction" });
   for (const action of state.history.actions.slice(0, count)) {
     const result = applyAction(rebuilt, action);
     if (!result.ok) throw new Error(`Cannot reconstruct game history: ${result.error.message}`);

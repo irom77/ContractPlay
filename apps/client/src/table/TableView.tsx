@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { cardId, SUITS, trickWinner, tricksWonBySide, type Bid, type Card, type Seat, type TrickCard } from "@contractplay/core";
+import { cardId, SUITS, trickWinner, tricksWonBySide, type Bid, type Card, type Seat, type Suit, type TrickCard } from "@contractplay/core";
 import type { PublicGame } from "@contractplay/protocol";
 import { highCardPoints } from "@contractplay/bots";
 import {
@@ -26,7 +26,7 @@ import { defaultHandLayout, fanCardStyle, type HandLayout } from "./handLayout.j
 import { type BiddingHistoryOrder } from "./biddingHistoryOrder.js";
 
 const tablePositions = ["bottom", "left", "top", "right"] as const;
-const liveTurnPhase = (phase: PublicGame["phase"]) => phase === "auction" || phase === "play";
+const liveTurnPhase = (phase: PublicGame["phase"]) => phase === "auction" || phase === "contract-choice" || phase === "play";
 // The bidding box reads from the highest strain down in each row (NT, ♠, ♥, ♦, ♣), as on Trickster Cards.
 const bidBoxStrains = [...biddingStrains].reverse();
 
@@ -56,6 +56,9 @@ export type TableViewProps = {
   cardsDisabled?: boolean;
   /** Keep every call in the bid picker disabled, for example while a sent call awaits the service. */
   bidsDisabled?: boolean;
+  onChooseContract?(contract: { level: number; strain: Suit | "notrump" }): void;
+  /** In MiniBridge contract choice, only declarer may see dummy. */
+  showMiniBridgeDummy?: boolean;
   statusText: string; ariaLabel: string;
   /** Where an imported board set stands, such as "Board 7 · 1 of 3", shown under the status in the top-right card. */
   boardLabel?: string | undefined;
@@ -97,7 +100,7 @@ const MIN_PANEL_WIDTH = 320;
 /** The bridge table: status, seats with their calls and dummy, the trick, the bid picker, and the hand zone. */
 export function TableView({
   game, bottomSeat, actingSeat, displayedTrick, showCalls, onToggleCalls, lastTrickOpen, onToggleLastTrick, showBottomHand, fixedSeatHands = false, showBacksAtBottom = false, exposedSeat,
-  queueSeats, queuedCard, onQueue, cardsDisabled = false, bidsDisabled = false, statusText, ariaLabel, boardLabel, botSeats, seatLabel, onBid, onPlay, hintedBid, hintedCards, explainCall, confirmCalls, matchScore, revealedHands, dealing = false, tools, toolsNote, overlay, handLayout = defaultHandLayout, biddingHistoryOrder = "newest"
+  queueSeats, queuedCard, onQueue, cardsDisabled = false, bidsDisabled = false, onChooseContract, showMiniBridgeDummy = false, statusText, ariaLabel, boardLabel, botSeats, seatLabel, onBid, onPlay, hintedBid, hintedCards, explainCall, confirmCalls, matchScore, revealedHands, dealing = false, tools, toolsNote, overlay, handLayout = defaultHandLayout, biddingHistoryOrder = "newest"
 }: TableViewProps): React.JSX.Element {
   const auctionListRef = useRef<HTMLOListElement>(null);
   const bidPickerRef = useRef<HTMLDivElement>(null);
@@ -108,6 +111,8 @@ export function TableView({
   const auctionKey = game.auction.map(({ bid }) => bid).join(" ");
   const [picked, setPicked] = useState<{ bid: Bid; auction: string } | undefined>(() => confirmCalls?.initial ? { bid: confirmCalls.initial, auction: auctionKey } : undefined);
   const pickedNow = picked && picked.auction === auctionKey ? picked.bid : undefined;
+  const [contractLevel, setContractLevel] = useState("1");
+  const [contractStrain, setContractStrain] = useState<Suit | "notrump">("notrump");
   useEffect(() => { if (picked && picked.auction !== auctionKey) setPicked(undefined); }, [picked, auctionKey]);
 
   useEffect(() => {
@@ -127,11 +132,11 @@ export function TableView({
 
   const contract = game.contract;
   const trump = contract && contract.strain !== "notrump" ? contract.strain : undefined;
-  const liveTurn = phase === "auction" || phase === "play";
+  const liveTurn = phase === "auction" || phase === "contract-choice" || phase === "play";
   const shownActor = game.currentActor;
-  const dummySeat = contract ? partnerOf(contract.declarer) : undefined;
+  const dummySeat = contract ? partnerOf(contract.declarer) : phase === "contract-choice" ? partnerOf(game.currentActor) : undefined;
   const dummyPosition = dummySeat ? tablePositions[(seats.indexOf(dummySeat) - seats.indexOf(bottomSeat) + 4) % 4]! : undefined;
-  const dummyVisible = !!contract && (game.currentTrick.length > 0 || game.completedTricks.length > 0 || phase === "complete");
+  const dummyVisible = phase === "contract-choice" ? showMiniBridgeDummy : !!contract && (game.currentTrick.length > 0 || game.completedTricks.length > 0 || phase === "complete");
   const revealed = revealedHands && (phase === "complete" || phase === "passed-out") ? revealedHands : undefined;
   const surfaceRef = useRef<HTMLDivElement>(null);
   // With every hand face-up, the result panel must stay clear of all four seats: their names, tags, high-card points
@@ -240,7 +245,7 @@ export function TableView({
           // Dummy is told by its seat badge alone: a square with a gold ring instead of a circle, and no text tag.
           const isDummy = dummyVisible && seat === dummySeat;
           const isBot = botSeats?.includes(seat) ?? false;
-          const points = revealed ? highCardPoints([...revealed[seat]]) : undefined;
+          const points = revealed ? highCardPoints([...revealed[seat]]) : game.mode === "minibridge" ? game.highCardPoints?.[seat] : undefined;
           // Calls can read newest first or chronological, with the chosen end nearest the player's name.
           const orderedSeatCalls = biddingHistoryOrder === "newest" ? [...seatCalls].reverse() : seatCalls;
           const callChips = seatCalls.length ? <span className="seat-auction-calls" role="group" aria-label={`${seatNames[seat]} calls`}>{orderedSeatCalls.map(({ bid, index }) => explainCall
@@ -287,8 +292,16 @@ export function TableView({
           {lastTrick.filter(({ seat }) => seat === lastTrickWinner).map(({ seat, card }) => <span className={`last-trick-chip ${isRedSuit(card.suit) ? "red-card" : ""}`} key={seat} aria-hidden="true">{card.rank === "T" ? "10" : card.rank}{suitSymbols[card.suit]}</span>)}
         </button></div> : null}
 
-        <section className={phase === "auction" ? "auction-panel centered-auction" : "sr-only"} aria-label="Auction">
+        <section className={phase === "auction" || phase === "contract-choice" ? "auction-panel centered-auction" : "sr-only"} aria-label={phase === "contract-choice" ? "Choose contract" : "Auction"}>
           {auctionList}
+          {phase === "contract-choice" && canAct && onChooseContract ? <div className="contract-choice-picker" aria-label="MiniBridge contract">
+            <p>Choose the contract for your partnership.</p>
+            <label>Level<select aria-label="Contract level" value={contractLevel} disabled={bidsDisabled} onChange={(event) => setContractLevel(event.target.value)}>{[1, 2, 3, 4, 5, 6, 7].map((level) => <option key={level} value={level}>{level}</option>)}</select></label>
+            <label>Strain<select aria-label="Contract strain" value={contractStrain} disabled={bidsDisabled} onChange={(event) => setContractStrain(event.target.value as Suit | "notrump")}>
+              <option value="notrump">No trump</option><option value="spades">Spades</option><option value="hearts">Hearts</option><option value="diamonds">Diamonds</option><option value="clubs">Clubs</option>
+            </select></label>
+            <button className="primary-button" type="button" disabled={bidsDisabled} onClick={() => onChooseContract({ level: Number(contractLevel), strain: contractStrain })}>Choose contract</button>
+          </div> : null}
           {canAct && onBid && phase === "auction" ? <div ref={bidPickerRef} className="bid-picker" aria-label="Choose a bid">
             <div className="bid-grid" role="group" aria-label="Contract bids by level and strain">
               {[1, 2, 3, 4, 5, 6, 7].map((level) => bidBoxStrains.map((strain) => {

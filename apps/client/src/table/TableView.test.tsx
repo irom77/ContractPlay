@@ -13,7 +13,7 @@ afterEach(cleanup);
 function publicGame(game: GameState, visible: readonly Seat[]): PublicGame {
   const hands = { north: [], east: [], south: [], west: [], ...Object.fromEntries(visible.map((seat) => [seat, game.hands[seat]])) };
   return {
-    phase: game.phase, dealer: game.dealer, vulnerability: game.vulnerability, currentActor: game.currentActor, auction: game.auction,
+    phase: game.phase, ...(game.mode ? { mode: game.mode } : {}), ...(game.highCardPoints ? { highCardPoints: game.highCardPoints } : {}), dealer: game.dealer, vulnerability: game.vulnerability, currentActor: game.currentActor, auction: game.auction,
     ...(game.contract ? { contract: game.contract } : {}), hands, currentTrick: game.currentTrick, completedTricks: game.completedTricks,
     ...(game.score ? { score: game.score } : {}), trickLeader: game.trickLeader
   };
@@ -42,6 +42,19 @@ function renderTable(game: PublicGame, overrides: Partial<TableViewProps> = {}) 
 const backsAt = (container: HTMLElement, seat: Seat) => container.querySelectorAll(`.seat-${seat} .hidden-hand .card-back`).length;
 
 describe("card backs at hidden seats", () => {
+  it("shows the MiniBridge HCP totals and lets declarer choose a contract with dummy visible", async () => {
+    const game = createGameState({ deal: deal(createDeck()), dealer: "north", vulnerability: "None", mode: "minibridge" });
+    const choose = vi.fn();
+    renderTable(publicGame(game, ["north", "south"]), { actingSeat: "north", showMiniBridgeDummy: true, onChooseContract: choose });
+
+    expect(screen.getAllByText("10 HCP")).toHaveLength(4);
+    expect(screen.getByRole("region", { name: "South's dummy hand" })).toBeTruthy();
+    await userEvent.setup().selectOptions(screen.getByLabelText("Contract level"), "4");
+    await userEvent.setup().selectOptions(screen.getByLabelText("Contract strain"), "spades");
+    await userEvent.setup().click(screen.getByRole("button", { name: "Choose contract" }));
+    expect(choose).toHaveBeenCalledWith({ level: 4, strain: "spades" });
+  });
+
   it("shows no backs during the auction", () => {
     const { container } = renderTable(publicGame(newGame(), ["north"]), { showBottomHand: true });
     expect(container.querySelectorAll(".hidden-hand")).toHaveLength(0);

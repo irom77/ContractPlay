@@ -84,7 +84,7 @@ function sessionLabel(session: NonNullable<TableViewData["session"]>): string {
   return `${progress} · Place ${session.rank} of ${session.tableCount} · ${metric}`;
 }
 
-const isLive = (game: PublicGame | undefined): boolean => game?.phase === "auction" || game?.phase === "play";
+const isLive = (game: PublicGame | undefined): boolean => game?.phase === "auction" || game?.phase === "contract-choice" || game?.phase === "play";
 
 /** Calls and cards so far in the hand; it goes down only when someone takes an action back. */
 const actionCount = (game: PublicGame | undefined): number =>
@@ -422,7 +422,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
       suggestBid(game.hands[seat], game.auction, seat, view.style).then((suggestion) => {
         if (!cancelled && isCallAvailable(game, suggestion.bid)) setBidHint({ view, ...suggestion });
       }).catch(failed);
-    } else {
+    } else if (game.phase === "play") {
       suggestPlay(publicPlayContext(game)).then(({ card, reason }) => {
         if (!cancelled) setPlayHint({ view, cardIds: new Set([cardId(card)]), reason });
       }).catch(failed);
@@ -661,13 +661,13 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
         ? hold.cards
         : game.currentTrick;
     const statusText = !live ? (game.phase === "complete" ? "Hand complete" : "Passed out")
-      : actingSeat ? (game.phase === "auction" ? "Your call" : actingSeat === yourSeat ? "Your play" : game.currentActor === game.contract?.declarer ? "Play declarer's hand" : "Play from dummy")
+      : actingSeat ? (game.phase === "auction" ? "Your call" : game.phase === "contract-choice" ? "Choose your contract" : actingSeat === yourSeat ? "Your play" : game.currentActor === game.contract?.declarer ? "Play declarer's hand" : "Play from dummy")
         : activeQueued ? `Queued: ${cardLabel(activeQueued.card)}`
-        : `${seatNames[game.currentActor]} to ${game.phase === "auction" ? "bid" : "play"}`;
+        : `${seatNames[game.currentActor]} to ${game.phase === "auction" ? "bid" : game.phase === "contract-choice" ? "choose a contract" : "play"}`;
 
     return (
       <main className="app-shell">
-        <div className={`game-layout online-table ${game.phase === "auction" ? "auction-layout" : "play-layout"}`}>
+        <div className={`game-layout online-table ${game.phase === "auction" || game.phase === "contract-choice" ? "auction-layout" : "play-layout"}`}>
           <TableView
             game={game}
             handLayout={handLayout}
@@ -694,6 +694,8 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
             seatLabel={(seat) => <SeatTag info={view.seats[seat]} isHost={view.host === seat}
               onHandToBot={canHandToBot(seat) ? () => send({ type: "handToBot", seat }) : undefined} seat={seat} />}
             onBid={(bid) => act({ type: "bid", seat: game.currentActor, bid })}
+            onChooseContract={(choice) => act({ type: "chooseContract", seat: game.currentActor, ...choice })}
+            showMiniBridgeDummy={game.phase === "contract-choice" && game.hands[partnerOf(game.currentActor)].length > 0}
             confirmCalls={confirmCallsOn ? {
               meaning: (bid: Bid) => explainBid([...game.auction, { seat: game.currentActor, bid }], game.auction.length, view.style, "expert"),
               initial: initialSelectedCall

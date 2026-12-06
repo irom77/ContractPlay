@@ -54,7 +54,7 @@ describe("Lobby", () => {
     setup();
     expect(await screen.findByRole("region", { name: "Human leaderboard" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Human leaderboard" })).toBeNull();
-    const fullLeaderboard = screen.getByRole("button", { name: "Full leaderboard" });
+    const fullLeaderboard = within(screen.getByRole("region", { name: "Human leaderboard" })).getByRole("button", { name: "Full leaderboard" });
     await userEvent.setup().click(fullLeaderboard);
     expect(window.location.hash).toBe("#/players");
   });
@@ -268,11 +268,21 @@ describe("Lobby", () => {
     await user.clear(name);
     await user.type(name, "Evening");
     await user.selectOptions(screen.getByLabelText("Bidding style"), "2/1");
+    await user.selectOptions(screen.getByLabelText("Game mode"), "minibridge");
     await user.click(screen.getByLabelText("Show in lobby"));
     await user.click(screen.getByRole("button", { name: "Play" }));
-    expect(createTable).toHaveBeenCalledWith("https://x.test", { name: "Evening", style: "2/1", scoring: "rubber", aggression: "normal", listed: false });
+    expect(createTable).toHaveBeenCalledWith("https://x.test", { name: "Evening", style: "2/1", mode: "minibridge", scoring: "rubber", aggression: "normal", listed: false });
     await waitFor(() => expect(onOpenTable).toHaveBeenCalledWith("NEW123"));
     expect(onPlaySolo).not.toHaveBeenCalled();
+  });
+
+  it("saves MiniBridge as the selected solo game mode", async () => {
+    const user = userEvent.setup();
+    const { storage, onPlaySolo } = setup({ list: () => Promise.resolve([]) });
+    await user.selectOptions(await screen.findByLabelText("Game mode"), "minibridge");
+    await user.click(screen.getByRole("button", { name: "Play" }));
+    expect(loadSoloSetup(storage).gameMode).toBe("minibridge");
+    expect(onPlaySolo).toHaveBeenCalled();
   });
 
   it("creates a multi-table duplicate session and opens its first table", async () => {
@@ -311,7 +321,7 @@ describe("Lobby", () => {
     expect(((await screen.findByLabelText("Scoring")) as HTMLSelectElement).value).toBe("rubber");
     await user.selectOptions(screen.getByLabelText("Scoring"), "duplicate");
     await user.click(screen.getByRole("button", { name: "Play" }));
-    expect(createTable).toHaveBeenCalledWith("https://x.test", { name: "Bob's table", style: "SAYC", scoring: "duplicate", aggression: "normal", listed: true });
+    expect(createTable).toHaveBeenCalledWith("https://x.test", { name: "Bob's table", style: "SAYC", mode: "auction", scoring: "duplicate", aggression: "normal", listed: true });
   });
 
   it("creates a table with the chosen bot aggressiveness and lists it beside the style", async () => {
@@ -322,7 +332,7 @@ describe("Lobby", () => {
     expect(((await screen.findByLabelText("Bot aggressiveness")) as HTMLSelectElement).value).toBe("normal");
     await user.selectOptions(screen.getByLabelText("Bot aggressiveness"), "conservative");
     await user.click(screen.getByRole("button", { name: "Play" }));
-    expect(createTable).toHaveBeenCalledWith("https://x.test", { name: "Bob's table", style: "SAYC", scoring: "rubber", aggression: "conservative", listed: true });
+    expect(createTable).toHaveBeenCalledWith("https://x.test", { name: "Bob's table", style: "SAYC", mode: "auction", scoring: "rubber", aggression: "conservative", listed: true });
   });
 
   it("shows each table's scoring in the list", async () => {
@@ -446,7 +456,7 @@ describe("Lobby", () => {
     await user.click(screen.getByRole("button", { name: "Play" }));
     expect(onPlaySolo).toHaveBeenCalledTimes(1);
     expect(createTable).not.toHaveBeenCalled();
-    expect(loadSoloSetup(storage)).toEqual({ opponents: "bots", seat: "west", botSkill: "expert", biddingStyle: "2/1", botAggression: "aggressive", cast: { partner: "custom", left: "custom", right: "custom" }, scoring: "single" });
+    expect(loadSoloSetup(storage)).toEqual({ opponents: "bots", seat: "west", botSkill: "expert", biddingStyle: "2/1", gameMode: "auction", botAggression: "aggressive", cast: { partner: "custom", left: "custom", right: "custom" }, scoring: "single" });
   });
 
   it("seats named bots and hides the custom bot settings once no seat is custom", async () => {

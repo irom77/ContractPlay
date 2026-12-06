@@ -1,4 +1,4 @@
-import { AGGRESSIONS, type Aggression, type BotTraits, type Seat, type SkillLevel } from "@contractplay/core";
+import { AGGRESSIONS, type Aggression, type BotTraits, type GameMode, type Seat, type SkillLevel } from "@contractplay/core";
 import { BOT_CHARACTERS, type BotCharacter } from "@contractplay/bots";
 import { isOwnCharacterId, type OwnCharacter } from "@contractplay/persistence";
 import { rosterCharacter } from "./ownCharacters.js";
@@ -12,10 +12,10 @@ export type BotCast = Readonly<{ partner: CastChoice; left: CastChoice; right: C
 export const CAST_ROLES = ["partner", "left", "right"] as const;
 export type CastRole = typeof CAST_ROLES[number];
 /** How the next solo hand is set up; the lobby's Play panel writes it and solo reads it. */
-export type SoloSetup = Readonly<{ opponents: SoloOpponents; seat: Seat; botSkill: SkillLevel; biddingStyle: "SAYC" | "2/1"; botAggression: Aggression; cast: BotCast; scoring: SoloScoring }>;
+export type SoloSetup = Readonly<{ opponents: SoloOpponents; seat: Seat; botSkill: SkillLevel; biddingStyle: "SAYC" | "2/1"; gameMode: GameMode; botAggression: Aggression; cast: BotCast; scoring: SoloScoring }>;
 
 export const customCast: BotCast = { partner: "custom", left: "custom", right: "custom" };
-export const defaultSoloSetup: SoloSetup = { opponents: "bots", seat: "north", botSkill: "beginner", biddingStyle: "SAYC", botAggression: "normal", cast: customCast, scoring: "rubber" };
+export const defaultSoloSetup: SoloSetup = { opponents: "bots", seat: "north", botSkill: "beginner", biddingStyle: "SAYC", gameMode: "auction", botAggression: "normal", cast: customCast, scoring: "rubber" };
 
 const setupKey = "contractplay.soloSetup";
 /** Scoring keeps the key it had before the rest of the setup was remembered. */
@@ -76,6 +76,7 @@ export function loadSoloSetup(storage: Pick<Storage, "getItem">): SoloSetup {
     seat: pick(stored.seat, seats, defaultSoloSetup.seat),
     botSkill: pick(stored.botSkill, skills, defaultSoloSetup.botSkill),
     biddingStyle: pick<"SAYC" | "2/1">(stored.biddingStyle, ["SAYC", "2/1"], defaultSoloSetup.biddingStyle),
+    gameMode: pick<GameMode>(stored.gameMode, ["auction", "minibridge"], defaultSoloSetup.gameMode),
     botAggression: pick(stored.botAggression, AGGRESSIONS, defaultSoloSetup.botAggression),
     cast: readCast(stored.cast),
     scoring: read(storage, scoringKey) === "single" ? "single" : "rubber"

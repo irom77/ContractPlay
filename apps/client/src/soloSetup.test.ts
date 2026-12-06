@@ -10,17 +10,23 @@ const memory = (entries: Record<string, string> = {}) => {
 const broken = { getItem: (): string | null => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } };
 
 describe("solo setup storage", () => {
-  it("defaults to bots, North, Beginner, SAYC, Normal, rubber", () => {
-    expect(loadSoloSetup(memory())).toEqual({ opponents: "bots", seat: "north", botSkill: "beginner", biddingStyle: "SAYC", botAggression: "normal", cast: customCast, scoring: "rubber" });
+  it("defaults to bots, North, Beginner, SAYC, auction, Normal, rubber", () => {
+    expect(loadSoloSetup(memory())).toEqual({ opponents: "bots", seat: "north", botSkill: "beginner", biddingStyle: "SAYC", gameMode: "auction", botAggression: "normal", cast: customCast, scoring: "rubber" });
     expect(defaultSoloSetup).toEqual(loadSoloSetup(memory()));
   });
 
   it("round-trips every field", () => {
     const storage = memory();
-    const setup = { opponents: "manual", seat: "west", botSkill: "expert", biddingStyle: "2/1", botAggression: "aggressive", cast: { partner: "bea", left: "custom", right: "tess" }, scoring: "single" } as const;
+    const setup = { opponents: "manual", seat: "west", botSkill: "expert", biddingStyle: "2/1", gameMode: "minibridge", botAggression: "aggressive", cast: { partner: "bea", left: "custom", right: "tess" }, scoring: "single" } as const;
     saveSoloSetup(storage, setup);
     expect(loadSoloSetup(storage)).toEqual(setup);
     expect(storage.getItem("contractplay.scoring")).toBe("single");
+  });
+
+  it("stores MiniBridge as the next solo game mode", () => {
+    const storage = memory();
+    saveSoloSetup(storage, { ...defaultSoloSetup, gameMode: "minibridge" });
+    expect(loadSoloSetup(storage).gameMode).toBe("minibridge");
   });
 
   it("keeps a scoring choice stored before this change", () => {

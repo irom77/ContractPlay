@@ -1,6 +1,6 @@
 import { applyAction, botCharacter, createDeck, createGameState, deal as dealCards, emptyRubber, nextRubberDeal, playContextFor, recordRubberHand, rewindTo, SEATS, shuffle, summarizeRubber } from "@contractplay/core";
 import type { BotConfig, GameAction, GameState, Seat, SkillLevel, Vulnerability } from "@contractplay/core";
-import { createBot } from "@contractplay/bots";
+import { chooseMiniBridgeContract, createBot } from "@contractplay/bots";
 import { REPLAY_FREQUENCY } from "@contractplay/protocol";
 import {
   BOT_PAUSE_MS, TRICK_PAUSE_MS, accept, betweenHands, refuse, scoringOf, seatOf, withoutAutoPlay, withoutClaim, withoutGame, withoutKeys,
@@ -89,7 +89,7 @@ function startHand(state: TableState, at: number, random?: () => number): Outcom
     // Rubber deals rotate the dealer from North and take vulnerability from games won; a won rubber starts a new one.
     // A replay keeps its own dealer but the rubber's vulnerability, and the rotation carries on as if it had not.
     const next = nextRubberDeal(state.rubber ?? emptyRubber(), "north");
-    const game = createGameState({ deal, dealer: replayBoard?.record.dealer ?? next.dealer, vulnerability: next.vulnerability });
+    const game = createGameState({ deal, dealer: replayBoard?.record.dealer ?? next.dealer, vulnerability: next.vulnerability, mode: state.mode ?? "auction" });
     const rubber = { ...next.rubber, activeHandId: rubberHandId(handNumber) };
     const newRubber = state.handNumber === 0 || summarizeRubber(state.rubber ?? emptyRubber()).winner !== undefined;
     const tracking = newRubber || state.rubberTracking === true;
@@ -107,7 +107,8 @@ function startHand(state: TableState, at: number, random?: () => number): Outcom
   const game = createGameState({
     deal,
     dealer: sessionBoard?.dealer ?? replayBoard?.record.dealer ?? SEATS[(handNumber - 1) % 4]!,
-    vulnerability: sessionBoard?.vulnerability ?? replayBoard?.record.vulnerability ?? VULNERABILITY[(handNumber - 1) % 16]!
+    vulnerability: sessionBoard?.vulnerability ?? replayBoard?.record.vulnerability ?? VULNERABILITY[(handNumber - 1) % 16]!,
+    mode: state.sessionId ? "auction" : state.mode ?? "auction"
   });
   return accept(base, { handNumber, game, handParticipants, ...replay, turnSince: at, lastHumanAt: at, trickJustCompleted: false });
 }
@@ -227,7 +228,7 @@ function botConfig(state: TableState, seat: Seat): Pick<BotConfig, "aggression" 
 
 export function botToAct(state: TableState): Seat | undefined {
   const game = state.game;
-  if (!game || (game.phase !== "auction" && game.phase !== "play") || state.pendingClaim) return undefined;
+  if (!game || (game.phase !== "auction" && game.phase !== "contract-choice" && game.phase !== "play") || state.pendingClaim) return undefined;
   return botSkill(state, game.currentActor) === undefined ? undefined : game.currentActor;
 }
 
@@ -235,6 +236,11 @@ export async function chooseBotAction(state: TableState): Promise<GameAction | u
   const seat = botToAct(state);
   const game = state.game;
   if (seat === undefined || !game) return undefined;
+  if (game.phase === "contract-choice") {
+    const dummy = SEATS[(SEATS.indexOf(seat) + 2) % 4]!;
+    const partnershipHcp = game.highCardPoints![seat] + game.highCardPoints![dummy];
+    return { type: "chooseContract", seat, ...chooseMiniBridgeContract(game.hands[seat], game.hands[dummy], partnershipHcp) };
+  }
   const skill = botSkill(state, seat)!;
   const bot = createBot({ skill, biddingStyle: state.style, ...botConfig(state, seat) });
   if (game.phase === "auction") return { type: "bid", seat, bid: await bot.chooseBid(game.hands[seat], game.auction, seat) };

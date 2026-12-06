@@ -1,5 +1,5 @@
 import { PROTOCOL_VERSION } from "@contractplay/protocol";
-import type { ClientMessage, RefusalReason, ServerMessage, TableScoring, TableStyle, TableView, LobbyTable } from "@contractplay/protocol";
+import type { ClientMessage, RefusalReason, ServerMessage, TableMode, TableScoring, TableStyle, TableView, LobbyTable } from "@contractplay/protocol";
 import type { Aggression, Deal, Seat, Vulnerability } from "@contractplay/core";
 import { isNativeClient } from "../nativeFiles.js";
 import type { Identity } from "./identity.js";
@@ -173,7 +173,7 @@ export async function listPlayerLeaderboard(baseUrl: string): Promise<PlayerLead
   return ((await response.json()) as { ratings: PlayerLeaderboardRating[] }).ratings;
 }
 
-export async function createTable(baseUrl: string, input: { name: string; style: TableStyle; scoring: TableScoring; aggression?: Aggression; listed: boolean }): Promise<{ id: string } | { error: string }> {
+export async function createTable(baseUrl: string, input: { name: string; style: TableStyle; mode?: TableMode; scoring: TableScoring; aggression?: Aggression; listed: boolean }): Promise<{ id: string } | { error: string }> {
   try {
     const response = await fetch(`${baseUrl}/api/tables`, {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(input)

@@ -1,8 +1,9 @@
-import type { Card, Seat } from "./cards.js";
+import type { Card, Seat, Suit } from "./cards.js";
 
 export type Bid = "pass" | "double" | "redouble" | `${1 | 2 | 3 | 4 | 5 | 6 | 7}${"clubs" | "diamonds" | "hearts" | "spades" | "notrump"}`;
 export type GameAction =
   | Readonly<{ type: "bid"; seat: Seat; bid: Bid }>
+  | Readonly<{ type: "chooseContract"; seat: Seat; level: number; strain: Suit | "notrump" }>
   | Readonly<{ type: "play"; seat: Seat; card: Card }>
   | Readonly<{ type: "claim"; seat: Seat; tricks: number }>;
 export type GameHistory = Readonly<{ actions: readonly GameAction[]; cursor: number }>;

@@ -1,12 +1,14 @@
 import { botCharacter, cleanName, isBotTraits, isOwnCharacterId, MAX_CHARACTER_NAME, RANKS, SEATS, SUITS } from "@contractplay/core";
 export { cleanName } from "@contractplay/core";
-import type { Aggression, BotTraits, Card, Deal, GameAction, GameState, HandRecord, Rubber, Seat, SkillLevel, TravellerRow } from "@contractplay/core";
+import type { Aggression, BotTraits, Card, Deal, GameAction, GameState, HandRecord, Rubber, Seat, SkillLevel, Suit, TravellerRow } from "@contractplay/core";
 
 export const PROTOCOL_VERSION = 11;
 export const MAX_MESSAGE_BYTES = 4096;
 export const MAX_PLAYER_NAME = 20;
 export const MAX_TABLE_NAME = 40;
 export type TableStyle = "SAYC" | "2/1";
+export type TableMode = "auction" | "minibridge";
+export const TABLE_MODES: readonly TableMode[] = ["auction", "minibridge"];
 /** How a table scores: rubber bridge (the default for new tables), or running duplicate-style totals (tables made before rubbers). */
 export type TableScoring = "rubber" | "duplicate";
 export const TABLE_SCORINGS: readonly TableScoring[] = ["rubber", "duplicate"];
@@ -22,13 +24,13 @@ export type SeatInfo =
     autoPlay?: true };
 
 /** `aggression`: how every bot and stand-in at the table bids and plays; missing from servers that predate it, and then Normal. */
-export type TableSummary = { id: string; benchmark?: true; name: string; style: TableStyle; scoring: TableScoring; aggression?: Aggression; seats: Record<Seat, SeatInfo>; handInProgress: boolean };
+export type TableSummary = { id: string; benchmark?: true; name: string; style: TableStyle; mode?: TableMode; scoring: TableScoring; aggression?: Aggression; seats: Record<Seat, SeatInfo>; handInProgress: boolean };
 
 /** A lobby entry; `youHost` is set only on the tables the signed-in caller hosts, so they can rename them from the lobby. */
 export type LobbyTable = TableSummary & { youHost?: true };
 
 /** GameState without history or the original deal; hands the viewer may not see are empty arrays. */
-export type PublicGame = Pick<GameState, "phase" | "dealer" | "vulnerability" | "currentActor" | "auction" | "contract" | "hands" | "currentTrick" | "completedTricks" | "score" | "trickLeader" | "claim">;
+export type PublicGame = Pick<GameState, "phase" | "mode" | "highCardPoints" | "dealer" | "vulnerability" | "currentActor" | "auction" | "contract" | "hands" | "currentTrick" | "completedTricks" | "score" | "trickLeader" | "claim">;
 
 export type TableView = TableSummary & {
   /** The connection has a server-enforced read-only role and cannot take a seat or act. */
@@ -120,6 +122,10 @@ function parseAction(v: unknown): GameAction | undefined {
   if (v.type === "play") {
     const card = parseCard(v.card);
     return card ? { type: "play", seat, card } : undefined;
+  }
+  if (v.type === "chooseContract" && Number.isSafeInteger(v.level) && (v.level as number) >= 1 && (v.level as number) <= 7
+    && ([...SUITS, "notrump"] as readonly unknown[]).includes(v.strain)) {
+    return { type: "chooseContract", seat, level: v.level as number, strain: v.strain as Suit | "notrump" };
   }
   return undefined;
 }

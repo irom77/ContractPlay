@@ -13,7 +13,7 @@ import App from "./App.js";
 import { loadPartnerResults } from "./partnerResults.js";
 import { suitSymbols } from "./table/labels.js";
 import { replayNotice } from "./replays.js";
-import { defaultSoloSetup, saveSoloSetup } from "./soloSetup.js";
+import { defaultSoloSetup, loadSoloSetup, saveSoloSetup } from "./soloSetup.js";
 
 vi.mock("./feedback/screenshot.js", () => ({ captureTableScreenshot: async () => undefined }));
 
@@ -122,6 +122,15 @@ describe("bridge table", () => {
   beforeEach(() => { window.localStorage.clear(); seedManualTable(); });
   // No deal archive here: replay requests fails at once and a fresh hand is dealt.
   beforeEach(() => vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("offline"))));
+
+  it("starts the next solo deal in the selected MiniBridge mode", async () => {
+    saveSoloSetup(window.localStorage, { ...defaultSoloSetup, opponents: "manual", gameMode: "minibridge" });
+    expect(loadSoloSetup(window.localStorage).gameMode).toBe("minibridge");
+    render(<App />);
+    await userEvent.click(screen.getByRole("button", { name: "Start a new hand" }));
+    expect(await screen.findByRole("region", { name: "Choose contract" })).toBeTruthy();
+    expect(document.querySelectorAll(".hcp-badge")).toHaveLength(4);
+  });
 
   it("opens a feedback form from the solo table menu with current game context", async () => {
     storeCurrentGame(completedGame());

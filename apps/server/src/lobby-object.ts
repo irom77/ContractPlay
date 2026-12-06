@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { createDeck, deal, shuffle } from "@contractplay/core";
 import type { Aggression, Vulnerability } from "@contractplay/core";
 import { MAX_TABLE_NAME } from "@contractplay/protocol";
-import type { LobbyTable, TableScoring, TableStyle, TableSummary } from "@contractplay/protocol";
+import type { LobbyTable, TableMode, TableScoring, TableStyle, TableSummary } from "@contractplay/protocol";
 import type { BenchmarkTableAssignment } from "@contractplay/benchmark";
 import type { DuplicateSessionBoard } from "@contractplay/table";
 
@@ -42,7 +42,7 @@ export function generatedSessionBoards(boardCount: number): DuplicateSessionBoar
 type Entry = { listed: boolean; summary?: TableSummary; host?: string };
 
 /** `scoring` is missing only from callers that predate rubber tables; the table then scores rubbers. A missing `aggression` is Normal. */
-export type NewTable = { name: string; style: TableStyle; scoring?: TableScoring; aggression?: Aggression; listed: boolean };
+export type NewTable = { name: string; style: TableStyle; mode?: TableMode; scoring?: TableScoring; aggression?: Aggression; listed: boolean };
 
 /** `length` characters from a 32-letter alphabet; 256 is a multiple of 32, so `byte % 32` is uniform. */
 function randomTableId(length: number): string {

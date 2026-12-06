@@ -1,4 +1,4 @@
-import { SEATS, TRAIT_PRESETS, cardId, createDeck, deal } from "@contractplay/core";
+import { SEATS, TRAIT_PRESETS, cardId, createDeck, createGameState, deal } from "@contractplay/core";
 import type { Card, Seat } from "@contractplay/core";
 import { describe, expect, it } from "vitest";
 import type { TableState } from "./state.js";
@@ -17,6 +17,20 @@ function cardsIn(value: unknown, found: Set<string> = new Set()): Set<string> {
 }
 
 describe("viewFor", () => {
+  it("publishes MiniBridge HCP totals and dummy to declarer while keeping defenders' cards hidden", () => {
+    const state = { ...fourHumans(), mode: "minibridge" as const,
+      game: createGameState({ deal: deal(createDeck()), dealer: "north", vulnerability: "None", mode: "minibridge" }) };
+    const declarerView = viewFor(state, "p0").game!;
+    const defenderView = viewFor(state, "p1").game!;
+
+    expect(declarerView.highCardPoints).toEqual({ north: 10, east: 10, south: 10, west: 10 });
+    expect(declarerView.hands.south).toHaveLength(13);
+    expect(declarerView.hands.east).toEqual([]);
+    expect(defenderView.highCardPoints).toEqual({ north: 10, east: 10, south: 10, west: 10 });
+    expect(defenderView.hands.east).toHaveLength(13);
+    expect(defenderView.hands.south).toEqual([]);
+  });
+
   it("shows everyone your character but only you its id", () => {
     const custom = { id: "own-abc123", name: "Gentle Gina", skill: "advanced" as const, traits: TRAIT_PRESETS.conservative };
     const t = sendOk(tableWithBots(), "alice", { type: "setBot", seat: "east", skill: "beginner", custom });
