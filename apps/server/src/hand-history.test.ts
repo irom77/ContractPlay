@@ -85,10 +85,10 @@ describe("account online hand history", () => {
     expect((await list()).hands).toHaveLength(1);
     expect((await list()).hands[0]?.name).toBe("My hand");
   });
-  it("prunes to the 25 newest completion dates with stable id ordering", async () => {
+  it("keeps every saved hand ordered by completion date and stable id", async () => {
     for (let i = 0; i < 27; i++) await call(`/online-ABC234-${i}`, "PUT", { hand: hand(`online-ABC234-${i}`, i) });
     const hands = (await list()).hands;
-    expect(hands).toHaveLength(25); expect(hands[0]?.id).toBe("online-ABC234-26"); expect(hands.at(-1)?.id).toBe("online-ABC234-2");
+    expect(hands).toHaveLength(27); expect(hands[0]?.id).toBe("online-ABC234-26"); expect(hands.at(-1)?.id).toBe("online-ABC234-0");
   });
   it("archives a dealt solo hand without online provenance", async () => {
     expect((await call("/mf3k2x-ab12cd", "PUT", { hand: soloHand() })).status).toBe(200);
@@ -108,16 +108,16 @@ describe("account online hand history", () => {
     expect((await call("/mf3k2x-ab12cd", "PUT", { hand: soloHand("mf3k2x-zzzzzz") })).status).toBe(400);
     expect((await list()).hands).toHaveLength(1);
   });
-  it("keeps separate 25-hand caps for solo and online hands", async () => {
+  it("keeps all solo and online hands", async () => {
     for (let i = 0; i < 27; i++) await call(`/online-ABC234-${i}`, "PUT", { hand: hand(`online-ABC234-${i}`, i) });
     for (let i = 0; i < 27; i++) await call(`/t${i}-abc`, "PUT", { hand: soloHand(`t${i}-abc`, 100 + i) });
     let hands = (await list()).hands;
-    expect(hands).toHaveLength(50);
-    expect(hands.filter(h => h.id.startsWith("online-")).map(h => h.id)).toEqual(Array.from({ length: 25 }, (_, i) => `online-ABC234-${26 - i}`));
-    expect(hands.filter(h => !h.id.startsWith("online-")).map(h => h.id)).toEqual(Array.from({ length: 25 }, (_, i) => `t${26 - i}-abc`));
+    expect(hands).toHaveLength(54);
+    expect(hands.filter(h => h.id.startsWith("online-")).map(h => h.id)).toEqual(Array.from({ length: 27 }, (_, i) => `online-ABC234-${26 - i}`));
+    expect(hands.filter(h => !h.id.startsWith("online-")).map(h => h.id)).toEqual(Array.from({ length: 27 }, (_, i) => `t${26 - i}-abc`));
     await call("/online-ABC234-99", "PUT", { hand: hand("online-ABC234-99", 200) });
     hands = (await list()).hands;
-    expect(hands.filter(h => !h.id.startsWith("online-"))).toHaveLength(25);
+    expect(hands.filter(h => !h.id.startsWith("online-"))).toHaveLength(27);
     expect(hands[0]?.id).toBe("online-ABC234-99");
   });
 });

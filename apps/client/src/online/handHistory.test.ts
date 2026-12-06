@@ -116,21 +116,24 @@ it("merges the canonical response after a completed hand upload", async () => {
   await uploadOnlineHand(storage, account, hand("online-ABC234-1"));
   expect(loadSoloData(storage).completedHands[0]?.name).toBe("Saved remotely");
 });
-it("imports at most the newest 25 online hands while preserving solo data", async () => {
+it("imports every online hand in bounded batches while preserving solo data", async () => {
   const storage = storageWith([hand("legacy hand"), ...Array.from({ length: 27 }, (_, i) => hand(`online-ABC234-${i}`, i))]);
+  const batches: unknown[][] = [];
   let remote: unknown[] = [];
   vi.stubGlobal("fetch", vi.fn(async (_url: string, init?: RequestInit) => {
     if (init?.method === "POST") {
-      remote = JSON.parse(init.body as string).hands;
-      expect(remote).toHaveLength(25);
-      expect((remote[0] as { id: string }).id).toBe("online-ABC234-26");
-      expect((remote[24] as { id: string }).id).toBe("online-ABC234-2");
+      const batch = JSON.parse(init.body as string).hands as unknown[];
+      batches.push(batch);
+      remote = [...remote, ...batch];
     }
     return Response.json({ hands: remote });
   }));
   await syncOnlineHands(storage, account);
-  expect(loadSoloData(storage).completedHands).toHaveLength(26);
-  expect(loadSoloData(storage).completedHands.at(-1)?.id).toBe("legacy hand");
+  expect(batches.map(batch => batch.length)).toEqual([25, 2]);
+  expect((remote[0] as { id: string }).id).toBe("online-ABC234-26");
+  expect((remote[26] as { id: string }).id).toBe("online-ABC234-0");
+  expect(loadSoloData(storage).completedHands).toHaveLength(28);
+  expect(loadSoloData(storage).completedHands.map(hand => hand.id)).toContain("legacy hand");
 });
 
 it("preserves a failed upload when syncing another account without importing it", async () => {
@@ -153,13 +156,13 @@ it("keeps account caches distinct even when both contain the same table hand", a
   await syncOnlineHands(storage, { playerId: "other-account", displayName: "Other" });
   expect(loadSoloData(storage).completedHands.map(h => h.onlineHistory?.ownerPlayerId).sort()).toEqual([account.playerId, "other-account"].sort());
 });
-it("keeps device-only solo hands when 25 newer account solo hands arrive", async () => {
+it("keeps device-only solo hands when more than 25 account solo hands arrive", async () => {
   const imported = Array.from({ length: 10 }, (_, i) => ({ ...hand(`mf3k2x-pbn${String(i).padStart(3, "0")}`, i), pbnMetadata: { tags: [] } }));
   const storage = storageWith(imported);
-  const remote = Array.from({ length: 25 }, (_, i) => hand(`t${i}-remote`, 100 + i));
+  const remote = Array.from({ length: 30 }, (_, i) => hand(`t${i}-remote`, 100 + i));
   vi.stubGlobal("fetch", vi.fn(async () => Response.json({ hands: remote })));
   await syncOnlineHands(storage, account);
   const ids = loadSoloData(storage).completedHands.map(h => h.id);
-  expect(ids).toHaveLength(35);
+  expect(ids).toHaveLength(40);
   for (const hand of imported) expect(ids).toContain(hand.id);
 });

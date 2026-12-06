@@ -152,7 +152,7 @@ describe("bridge table", () => {
     expect(await screen.findByRole("dialog", { name: "Send feedback" })).toBeTruthy();
   });
 
-  it("keeps online archives separate from the solo completion limit", () => {
+  it("keeps every online and solo hand", () => {
     const game = completedGame();
     const saved = (id: string): SavedHand => ({ id, game, savedAt: "2026-10-01T00:00:00.000Z" });
     storeCurrentGame(game, [...Array.from({ length: 25 }, (_, i) => saved(`online-ABC234-${i}`)), saved("solo-older-1"), saved("solo-older-2")]);

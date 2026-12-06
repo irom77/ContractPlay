@@ -910,24 +910,27 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   }
 
   async function downloadAllHands() {
-    const contents = recentHands.map((hand) => exportPbn({
-      dealer: hand.game.dealer,
-      vulnerability: hand.game.vulnerability,
-      actions: hand.game.history.actions,
-      deal: hand.game.initialDeal,
-      ...hand.pbnMetadata,
-      tags: [
-        ...(hand.pbnMetadata?.tags ?? []),
-        { name: "ContractPlayHandId", value: hand.id },
-        { name: "ContractPlayHandName", value: savedHandName(hand) },
-        { name: "ContractPlaySavedAt", value: hand.savedAt },
-        ...(hand.record?.event ? [{ name: "Event", value: hand.record.event }] : []),
-        ...(hand.record?.board ? [{ name: "Board", value: hand.record.board }] : []),
-        ...(hand.record?.scoring ? [{ name: "Scoring", value: hand.record.scoring }] : [])
-      ],
-      ...((hand.pbnMetadata?.invalidated ?? hand.record?.invalidated) ? { invalidated: true } : {}),
-      ...((hand.pbnMetadata?.flags ?? hand.record?.flags) ? { flags: hand.pbnMetadata?.flags ?? hand.record?.flags } : {})
-    })).filter(Boolean).join("\n\n");
+    const contents = recentHands.map((hand) => {
+      const flags = hand.pbnMetadata?.flags ?? hand.record?.flags;
+      return exportPbn({
+        dealer: hand.game.dealer,
+        vulnerability: hand.game.vulnerability,
+        actions: hand.game.history.actions,
+        deal: hand.game.initialDeal,
+        ...hand.pbnMetadata,
+        tags: [
+          ...(hand.pbnMetadata?.tags ?? []),
+          { name: "ContractPlayHandId", value: hand.id },
+          { name: "ContractPlayHandName", value: savedHandName(hand) },
+          { name: "ContractPlaySavedAt", value: hand.savedAt },
+          ...(hand.record?.event ? [{ name: "Event", value: hand.record.event }] : []),
+          ...(hand.record?.board ? [{ name: "Board", value: hand.record.board }] : []),
+          ...(hand.record?.scoring ? [{ name: "Scoring", value: hand.record.scoring }] : [])
+        ],
+        ...((hand.pbnMetadata?.invalidated ?? hand.record?.invalidated) ? { invalidated: true } : {}),
+        ...(flags ? { flags } : {})
+      });
+    }).filter(Boolean).join("\n\n");
     if (!contents) return;
     if (isNativeClient()) {
       try { await savePbnFile("contractplay-all-hands.pbn", contents); }

@@ -94,15 +94,15 @@ describe("AuthStore", () => {
     expect(await store.playerIdsForAccount(owner.id)).toEqual(["guest"]);
   });
 
-  it("upserts hands idempotently, bounds retention to 25, and isolates accounts", async () => {
+  it("upserts all hands idempotently and isolates accounts", async () => {
     const a = await store.getOrCreateAccount("a@example.com", "A", now);
     const b = await store.getOrCreateAccount("b@example.com", "B", now);
     for (let i = 0; i < 27; i++) await store.upsertHands(a.id, [{ id: `hand-${i}`, completedAt: i, data: { title: `Hand ${i}` } }]);
     await store.upsertHands(a.id, [{ id: "hand-26", completedAt: 26, data: { title: "Updated" } }]);
     const hands = await store.listHands(a.id);
-    expect(hands).toHaveLength(25);
+    expect(hands).toHaveLength(27);
     expect(hands[0]).toEqual({ id: "hand-26", completedAt: 26, data: { title: "Updated" } });
-    expect(hands.at(-1)?.id).toBe("hand-2");
+    expect(hands.at(-1)?.id).toBe("hand-0");
     expect(await store.listHands(b.id)).toEqual([]);
   });
 });

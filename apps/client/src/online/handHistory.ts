@@ -18,8 +18,6 @@ async function request(account: AccountSession, suffix = "", method = "GET", bod
   if (!result || typeof result !== "object" || !("hands" in result) || !Array.isArray(result.hands)
     || !result.hands.every(hand => isSavedHand(hand) && isAccountHand(hand) && Number.isFinite(Date.parse(hand.savedAt)))) throw new Error("Invalid online hand history");
   const hands = result.hands as SavedHand[];
-  // The account keeps at most 25 of each kind.
-  if (hands.filter(isOnline).length > 25 || hands.filter(hand => !isOnline(hand)).length > 25) throw new Error("Invalid online hand history");
   return hands;
 }
 
@@ -51,10 +49,12 @@ export function syncOnlineHands(storage: StorageLike, account: AccountSession): 
     if (owners.get(storage) !== account.playerId) return;
     const ids = new Set(remote.map(hand => hand.id));
     const local = loadSoloData(storage).completedHands.filter(hand => belongsTo(hand, account) && !ids.has(hand.id));
-    // Each kind goes in its own import, as the account keeps 25 of each.
+    // Keep imports small enough for the account API while syncing every saved hand.
     for (const kind of [isOnline, isSyncableSoloHand]) {
-      const missing = newest(local.filter(kind)).slice(0, 25);
-      if (missing.length) remote = await request(account, "/import", "POST", { hands: missing });
+      const missing = newest(local.filter(kind));
+      for (let start = 0; start < missing.length; start += 25) {
+        remote = await request(account, "/import", "POST", { hands: missing.slice(start, start + 25) });
+      }
     }
     merge(storage, account, remote);
   });
