@@ -186,7 +186,7 @@ git commit -m "feat: record human rubber results"
 **Interfaces:**
 - Add route `{ screen: "player-leaderboard" }` at `#/players`; retain `#/leaderboard` for bot benchmarks.
 - Page fetches `GET /api/players/leaderboard` and renders ranked and provisional groups with rank, public display name, rating/deviation, total sessions, and rubber/duplicate counts.
-- Navigation uses the existing `GameMenu` in solo and online games plus a **Human leaderboard** link in the lobby; links appear only where the online service is available.
+- Navigation uses the existing `GameMenu` in solo and online games plus a **Human leaderboard** link in the lobby; links appear only where the online service is available. The lobby also shows a compact top-five Human leaderboard panel above Bot leaderboard, both using the existing collapsible-panel style.
 
 - [x] **Step 1: Add failing route, page, lobby, and menu tests**
 
@@ -199,7 +199,7 @@ Expected: FAIL because the route, component, and navigation entries are missing.
 
 - [x] **Step 3: Implement route, page, and navigation**
 
-Keep the bot leaderboard link and page intact. Add the human link to solo and online game menus and a lobby entry near the bot leaderboard. Use the existing lobby panel and benchmark table styles where they fit; provide the public-history start-date explanation in the empty state.
+  Keep the bot leaderboard link and page intact. Add the human link to solo and online game menus, a lobby entry, and the compact human ratings panel above Bot leaderboard. Use the existing lobby panel and benchmark table styles where they fit; provide the public-history start-date explanation in the empty state.
 
 - [x] **Step 4: Run focused client tests to verify they pass**
 

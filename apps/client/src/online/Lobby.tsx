@@ -9,8 +9,8 @@ import { BotCastFields } from "../table/BotCastFields.js";
 import { loadPartnerResults, opponentStats, partnerStats } from "../partnerResults.js";
 import { benchmarkAdminApi, type BenchmarkAdminApi } from "./benchmarkStop.js";
 import { StopRunButton } from "./StopRunButton.js";
-import { createSession as defaultCreateSession, createTable as defaultCreateTable, listLeaderboard as defaultListLeaderboard, listTables as defaultListTables, renameTable as defaultRenameTable } from "./connection.js";
-import type { LeaderboardRating, SessionBoardInput } from "./connection.js";
+import { createSession as defaultCreateSession, createTable as defaultCreateTable, listLeaderboard as defaultListLeaderboard, listPlayerLeaderboard as defaultListPlayerLeaderboard, listTables as defaultListTables, renameTable as defaultRenameTable } from "./connection.js";
+import type { LeaderboardRating, PlayerLeaderboardRating, SessionBoardInput } from "./connection.js";
 import { botCharacter } from "@contractplay/bots";
 import { loadIdentity, saveIdentity, type Identity } from "./identity.js";
 import { SignInTour } from "./SignInTour.js";
@@ -44,6 +44,8 @@ export type LobbyApi = {
   createSession: typeof defaultCreateSession;
   /** The bot leaderboard panel's ratings; without it the panel shows that no bots are rated yet. */
   listLeaderboard?(baseUrl: string): Promise<LeaderboardRating[]>;
+  /** Human ratings shown above the bot leaderboard in the lobby. */
+  listPlayerLeaderboard?(baseUrl: string): Promise<PlayerLeaderboardRating[]>;
   /** Lets a benchmark admin stop a bot benchmark run from its table's row; without it no Stop is offered. */
   benchmarkAdmin?: BenchmarkAdminApi;
 };
@@ -62,7 +64,7 @@ export type LobbyProps = {
   expandedPanels?: boolean;
 };
 
-const defaultApi: LobbyApi = { listTables: defaultListTables, createTable: defaultCreateTable, createSession: defaultCreateSession, listLeaderboard: defaultListLeaderboard, renameTable: defaultRenameTable, benchmarkAdmin: benchmarkAdminApi };
+const defaultApi: LobbyApi = { listTables: defaultListTables, createTable: defaultCreateTable, createSession: defaultCreateSession, listLeaderboard: defaultListLeaderboard, listPlayerLeaderboard: defaultListPlayerLeaderboard, renameTable: defaultRenameTable, benchmarkAdmin: benchmarkAdminApi };
 
 function createErrorText(error: string): string {
   if (error === "too-many-tables") return "There are too many open tables right now. Try again later.";
@@ -165,6 +167,37 @@ function PanelToggle({ title, open, controls, badge, onToggle }: { title: string
 }
 
 const LEADERBOARD_ROWS = 5;
+
+/** The top individual human ratings, shown before the bot leaderboard in the lobby. */
+function HumanLeaderboardPanel({ baseUrl, api }: { baseUrl: string; api: LobbyApi }) {
+  const [open, setOpen] = useState(true);
+  const [ratings, setRatings] = useState<PlayerLeaderboardRating[]>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    if (!api.listPlayerLeaderboard) { setRatings([]); return; }
+    api.listPlayerLeaderboard(baseUrl).then((list) => { if (active) setRatings(list); }, () => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [api, baseUrl]);
+  const ranked = [...(ratings ?? [])].sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.rating - a.rating).slice(0, LEADERBOARD_ROWS);
+  return <section className={`lobby-panel collapsible-panel${open ? " open" : ""}`} aria-label="Human leaderboard">
+    <div className="section-heading">
+      <PanelToggle title="Human leaderboard" open={open} controls="lobby-player-leaderboard" onToggle={() => setOpen((value) => !value)} />
+    </div>
+    {open ? <div id="lobby-player-leaderboard" className="collapsible-body">
+      {failed ? <p className="quiet-copy">Couldn't load the human leaderboard right now.</p>
+        : ratings === undefined ? <p className="quiet-copy">Loading ratings…</p>
+          : ranked.length === 0 ? <p className="quiet-copy">No players are rated yet. Ratings start with completed online sessions.</p>
+            : <ol className="lobby-leaderboard">{ranked.map((rating, index) => <li key={`${rating.displayName}:${index}`}>
+              <span className="lobby-leaderboard-rank" aria-hidden="true">{index + 1}</span>
+              <span className="lobby-leaderboard-name" title={rating.displayName}>{rating.displayName}</span>
+              <span className="lobby-leaderboard-rating">{Math.round(rating.rating)}</span>
+              <span className="quiet-copy lobby-leaderboard-stats">{rating.sessionsPlayed} sessions{rating.eligible ? "" : " · provisional"}</span>
+            </li>)}</ol>}
+      <button className="secondary-button" type="button" onClick={() => { window.location.hash = "#/players"; }}>Full leaderboard</button>
+    </div> : null}
+  </section>;
+}
 
 /** The top of the bot benchmark leaderboard: open from the start, ranked bots first, with a link to the full page. */
 function BotLeaderboardPanel({ baseUrl, api }: { baseUrl: string; api: LobbyApi }) {
@@ -541,6 +574,7 @@ function LobbyTables({ resultsSynced, expandedPanels, identity, baseUrl, storage
           <button className="primary-button" type="submit" disabled={creating}>Create session</button>
           </div> : null}
         </form>
+        <HumanLeaderboardPanel baseUrl={baseUrl} api={api} />
         <BotLeaderboardPanel baseUrl={baseUrl} api={api} />
         {alert ? <p className="error-message" role="alert">{alert}</p> : null}
       </section>

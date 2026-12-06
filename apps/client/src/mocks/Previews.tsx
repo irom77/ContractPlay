@@ -72,6 +72,7 @@ function OnlineScreen({ data }: { data: Exclude<PreviewData, { kind: "solo" } | 
         return Promise.resolve({ name });
       },
       ...(data.leaderboard ? { listLeaderboard: () => Promise.resolve(data.leaderboard!) } : {}),
+      listPlayerLeaderboard: () => Promise.resolve(data.humanLeaderboard ?? []),
       benchmarkAdmin: previewBenchmarkAdmin };
   }, [data]);
   if (data.kind === "lobby") return <Lobby baseUrl="preview" storage={storage} api={lobbyApi!} auth={data.asAdmin ? previewAdminAuth : previewAuth} onOpenTable={() => {}} onPlaySolo={() => {}} onRecentHands={() => {}} />;

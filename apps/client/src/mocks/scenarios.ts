@@ -4,7 +4,7 @@ import type { SoloPreview } from "../App.js";
 import type { PartnerResult } from "../partnerResults.js";
 import type { LobbyTable, TableView } from "@contractplay/protocol";
 import type { QueuedCard } from "../table/queuedCard.js";
-import type { LeaderboardRating } from "../online/connection.js";
+import type { LeaderboardRating, PlayerLeaderboardRating } from "../online/connection.js";
 import { handName } from "../handNames.js";
 import { botToAct, createTable, observerViewFor, reduce, rubberHandId, summaryOf, viewFor, type TableEvent, type TableState } from "@contractplay/table";
 
@@ -132,7 +132,7 @@ const moment = (seats: readonly Seat[], tricks: number) => (game: GameState) =>
   game.completedTricks.length >= tricks && game.currentTrick.length > 0 && seats.includes(game.currentActor);
 
 export type PreviewData =
-  | { kind: "lobby"; viewerName: string; tables: LobbyTable[]; leaderboard?: LeaderboardRating[]; asAdmin?: true }
+  | { kind: "lobby"; viewerName: string; tables: LobbyTable[]; leaderboard?: LeaderboardRating[]; humanLeaderboard?: PlayerLeaderboardRating[]; asAdmin?: true }
   | { kind: "table"; viewerName: string; view: TableView; hints?: boolean; menuOpen?: boolean; rubberOpen?: boolean; initialQueued?: QueuedCard; selectedCall?: Bid; ownCharacters?: readonly OwnCharacter[]; observer?: true }
   | { kind: "auth"; sent: boolean }
   | { kind: "solo"; data: SoloData; scoring: "rubber" | "single"; table: Omit<SoloPreview, "storage">; partnerResults?: readonly PartnerResult[]; ownCharacters?: readonly OwnCharacter[] };
@@ -143,15 +143,20 @@ const view = (state: TableState, seat: Seat, people: People, hints?: boolean): P
   ({ kind: "table", viewerName: people[seat]!, view: viewFor(state, player(seat)), ...(hints ? { hints } : {}) });
 
 const you: People = { south: "Alex" };
+const previewHumanRatings: PlayerLeaderboardRating[] = [
+  { displayName: "Alex", rating: 1618, deviation: 74, eligible: true, sessionsPlayed: 23, rubberSessions: 23, duplicateSessions: 0 },
+  { displayName: "Maria", rating: 1542, deviation: 89, eligible: true, sessionsPlayed: 21, rubberSessions: 21, duplicateSessions: 0 },
+  { displayName: "Priya", rating: 1580, deviation: 142, eligible: false, sessionsPlayed: 7, rubberSessions: 7, duplicateSessions: 0 }
+];
 const others = (seat: Seat) => SEATS.filter((s) => s !== seat);
 
 const onlineScreens: readonly PreviewScreen[] = [
   {
-    id: "lobby", title: "Lobby", detail: "Signed in as Alex with Change name; Open tables (one mid-hand, and Beginners welcome, which you host from West, with open seats, conservative bots, and Careful Cora named at East, so it offers Rename beside Join) above the Play panel (Me and bots, or With other people, each with bot skill, bidding style and bot aggressiveness) and the duplicate session form (marked Experimental), all collapsed to their headers until clicked; below them the Bot leaderboard panel starts open and says no bots are rated yet. Renaming yourself or the table here changes only the preview.",
+    id: "lobby", title: "Lobby", detail: "Signed in as Alex with Change name; Open tables (one mid-hand, and Beginners welcome, which you host from West, with open seats, conservative bots, and Careful Cora named at East, so it offers Rename beside Join) above the Play panel (Me and bots, or With other people, each with bot skill, bidding style and bot aggressiveness) and the duplicate session form (marked Experimental), all collapsed to their headers until clicked; below them the Human leaderboard panel lists individual ratings above the Bot leaderboard, and both are open. Renaming yourself or the table here changes only the preview.",
     build: () => {
       const playing = dealt(table("Friday club", { north: "Maria", east: "Sam", south: "Jo", west: "Priya" }));
       const open = { ...table("Beginners welcome", { west: "Alex" }, [], { east: "cora" }), aggression: "conservative" as const };
-      return { kind: "lobby", viewerName: "Alex", tables: [summaryOf(playing), { ...summaryOf(open), youHost: true }] };
+      return { kind: "lobby", viewerName: "Alex", tables: [summaryOf(playing), { ...summaryOf(open), youHost: true }], humanLeaderboard: previewHumanRatings };
     }
   },
   {
@@ -481,12 +486,12 @@ const laterScreens: readonly PreviewScreen[] = [
     build: () => newDealWithGina({ editingCharacter: GINA.id })
   },
   {
-    id: "benchmark-lobby", title: "Open tables: a bot benchmark to watch", detail: "Open tables with a server-run bot benchmark table, marked Bot benchmark, next to a human table. All four seats are benchmark bots, so it offers Watch instead of seats, and Stop beside it, as an admin sees it; the top row also has the Admin link to /admin. Below New duplicate session, the Bot leaderboard panel lists the top-rated bots with their bidding style (Steady Sam is a 2/1 profile, the rest SAYC) and boards (deals) and hands played, provisional ratings marked, and links to the full leaderboard.",
+    id: "benchmark-lobby", title: "Open tables: a bot benchmark to watch", detail: "Open tables with a server-run bot benchmark table, marked Bot benchmark, next to a human table. All four seats are benchmark bots, so it offers Watch instead of seats, and Stop beside it, as an admin sees it; the top row also has the Admin link to /admin. Below New duplicate session, the Human leaderboard ranks individual players above the Bot leaderboard, which lists bots with their bidding style, boards (deals) and hands played, provisional ratings marked, and a link to the full leaderboard.",
     build: () => {
       const playing = dealt(table("Friday club", { north: "Maria", east: "Sam", south: "Jo", west: "Priya" }));
       const rated = (id: string, rating: number, sampleBoards: number, eligible: boolean, biddingStyle: "SAYC" | "2/1" = "SAYC"): LeaderboardRating =>
         ({ competitorId: JSON.stringify([id, biddingStyle === "2/1" ? "v1-2over1" : "v1"]), rating, deviation: eligible ? 80 : 160, sampleBoards, handsPlayed: 2 * sampleBoards, eligible, biddingStyle });
-      return { kind: "lobby", viewerName: "Alex", asAdmin: true, tables: [summaryOf(bid(dealt(benchmarkTable()), 3)), summaryOf(playing)],
+      return { kind: "lobby", viewerName: "Alex", asAdmin: true, tables: [summaryOf(bid(dealt(benchmarkTable()), 3)), summaryOf(playing)], humanLeaderboard: previewHumanRatings,
         leaderboard: [rated("will", 1462, 32, true), rated("kim", 1581, 32, true), rated("bea", 1530, 32, true), rated("sam", 1497, 16, false, "2/1")] };
     }
   },

@@ -150,10 +150,27 @@ export async function renameTable(baseUrl: string, id: string, name: string): Pr
  */
 export type LeaderboardRating = { competitorId: string; rating: number; deviation: number; sampleBoards: number; handsPlayed: number; eligible: boolean; biddingStyle?: TableStyle };
 
+/** One human account's current cross-session rating, as shown on the public leaderboard. */
+export type PlayerLeaderboardRating = Readonly<{
+  displayName: string;
+  rating: number;
+  deviation: number;
+  eligible: boolean;
+  sessionsPlayed: number;
+  rubberSessions: number;
+  duplicateSessions: number;
+}>;
+
 export async function listLeaderboard(baseUrl: string): Promise<LeaderboardRating[]> {
   const response = await fetch(`${baseUrl}/api/benchmarks/leaderboard`);
   if (!response.ok) throw new Error(`Listing the leaderboard failed (${response.status})`);
   return ((await response.json()) as { ratings: LeaderboardRating[] }).ratings;
+}
+
+export async function listPlayerLeaderboard(baseUrl: string): Promise<PlayerLeaderboardRating[]> {
+  const response = await fetch(`${baseUrl}/api/players/leaderboard`);
+  if (!response.ok) throw new Error(`Listing the human leaderboard failed (${response.status})`);
+  return ((await response.json()) as { ratings: PlayerLeaderboardRating[] }).ratings;
 }
 
 export async function createTable(baseUrl: string, input: { name: string; style: TableStyle; scoring: TableScoring; aggression?: Aggression; listed: boolean }): Promise<{ id: string } | { error: string }> {
