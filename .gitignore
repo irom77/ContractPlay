@@ -23,6 +23,7 @@ Thumbs.db
 
 # Brainstorming mockups
 .superpowers/
+.worktrees/
 
 # Wrangler local state
 .wrangler/
