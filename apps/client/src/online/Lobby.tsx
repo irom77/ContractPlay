@@ -16,7 +16,7 @@ import { loadIdentity, saveIdentity, type Identity } from "./identity.js";
 import { SignInTour } from "./SignInTour.js";
 import { currentAccount, requestMagicLink, signOut, updateDisplayName, type AccountSession } from "./auth.js";
 import { ReloadButton } from "../table/ReloadButton.js";
-import { LeaderboardRatingInfo } from "./LeaderboardRatingInfo.js";
+import { LeaderboardRatingInfo, LobbyInfo } from "./LeaderboardRatingInfo.js";
 
 import { syncOnlineHands } from "./handHistory.js";
 import { syncBotResults } from "./botResultsSync.js";
@@ -220,6 +220,7 @@ function BotLeaderboardPanel({ baseUrl, api }: { baseUrl: string; api: LobbyApi 
   return <section className={`lobby-panel collapsible-panel${open ? " open" : ""}`} aria-label="Bot leaderboard">
     <div className="section-heading">
       <PanelToggle title="Bot leaderboard" open={open} controls="lobby-leaderboard" onToggle={() => setOpen((value) => !value)} />
+      <LobbyInfo label="bot leaderboard">Bot ratings come from duplicate benchmark rounds run on the server. Each bidding style is rated in its own group, and ratings appear after a round is complete.</LobbyInfo>
     </div>
     {open ? <div id="lobby-leaderboard" className="collapsible-body">
       {failed ? <p className="quiet-copy">Couldn't load the bot leaderboard right now.</p>
@@ -489,6 +490,7 @@ function LobbyTables({ resultsSynced, expandedPanels, identity, baseUrl, storage
           <div className="section-heading">
             <PanelToggle title="Open tables" open={tablesOpen} controls="lobby-open-tables" onToggle={() => setTablesOpen((open) => !open)}
               badge={tables ? <span className="panel-count" aria-label={`${tables.length} open`}>{tables.length}</span> : null} />
+            <LobbyInfo label="open tables">Browse tables other players have made visible in the lobby. Check the seats and game status, then join an available table. Bot benchmark tables can be watched.</LobbyInfo>
             {tablesOpen ? <button className="secondary-button" type="button" onClick={() => { void refresh(); }}>Refresh</button> : null}
           </div>
           {tablesOpen ? <div id="lobby-open-tables" className="collapsible-body">
@@ -527,6 +529,7 @@ function LobbyTables({ resultsSynced, expandedPanels, identity, baseUrl, storage
           <div className="section-heading">
             <PanelToggle title="Play" open={playOpen} controls="lobby-play" onToggle={() => setPlayOpen((open) => !open)}
               badge={<span className="panel-hint">{mode === "bots" ? "Me and bots" : "With other people"}</span>} />
+            <LobbyInfo label="play">Choose Me and bots to play a solo hand on this device, or With other people to create an online table that other players can join.</LobbyInfo>
           </div>
           {playOpen ? <div id="lobby-play" className="collapsible-body">
           <div className="lobby-choice" role="radiogroup" aria-label="Who's playing">
@@ -565,6 +568,7 @@ function LobbyTables({ resultsSynced, expandedPanels, identity, baseUrl, storage
               badge={<span className="experimental-badge" role="img" aria-label="Experimental" title="Experimental: duplicate sessions haven't been tried in a real game yet">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6.5L4.6 18.4A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.4-2.6L14 9.5V3" /><path d="M7.2 15h9.6" /></svg>
               </span>} />
+            <LobbyInfo label="new duplicate session">Create a multi-table event where tables play the same boards. Results are compared by matchpoints or cross-IMPs. This feature is experimental.</LobbyInfo>
           </div>
           {sessionOpen ? <div id="lobby-session" className="collapsible-body">
           <label>Tables<select aria-label="Session tables" value={sessionTables} onChange={(event) => setSessionTables(Number(event.target.value))}>{[2, 3, 4, 6, 8].map((count) => <option key={count} value={count}>{count}</option>)}</select></label>
