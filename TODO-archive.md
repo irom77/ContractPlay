@@ -2,6 +2,10 @@
 
 Completed checklist entries moved from [TODO.md](TODO.md), first on 2026-10-28 and as items are completed since. Open work remains in TODO.md; completed subtasks are listed here under their roadmap section.
 
+## Deprecated roadmap items
+
+- [~] Move the public online address to `bridge.romaniuk.us`. Deprecated; `https://contractplay.niuk.workers.dev` remains the public address. The DNS setup notes are retained for reference only (`docs/bridge-custom-domain-setup.md`).
+
 ## Foundation
 
 - [x] Establish the pnpm workspace, root scripts, and CI (workspace dependencies installed; lockfile generated; local checks pass).
@@ -219,6 +223,7 @@ Completed checklist entries moved from [TODO.md](TODO.md), first on 2026-10-28 a
 
 ## Bots
 
+- [x] Named bots: players' own saved characters that play differently. Completed the six trait dials with the old aggressiveness presets preserved; own characters in solo with an editor, results and account sync (migration 0005); and own characters at online tables, with owner-only result attribution. Plan: `docs/superpowers/specs/2026-11-25-bot-traits-design.md` (2026-11-25).
 - [x] Allow players to configure bot aggressiveness levels (Conservative, Normal, Aggressive), alongside skill and bidding style, in solo settings and when creating an online table. Plan: `docs/superpowers/plans/2026-11-25-bot-aggressiveness.md`.
 - [x] A cast of twelve named solo bots (one per skill level and temperament) to pick as partner and each opponent, named at their seats. Plan: `docs/superpowers/plans/2026-11-25-named-bots.md`.
 - [x] Results with each named partner: hands played, average score a hand, and contracts made when declaring, beside the partner pick and under Your partners in Recent hands. Plan: `docs/superpowers/plans/2026-11-25-partner-results.md`.
@@ -229,6 +234,9 @@ Completed checklist entries moved from [TODO.md](TODO.md), first on 2026-10-28 a
 
 ## Online multiplayer
 
+- [x] Public human player leaderboard at `#/players`, linked from the lobby and online/solo game menus; the lobby shows its top human ratings above Bot leaderboard. It uses one running Glicko-2 rating across authenticated rubber sessions, includes account display names automatically, and starts recording at rollout; duplicate session results can be added later. Plan: [`docs/superpowers/plans/2026-12-05-human-player-leaderboard.md`](docs/superpowers/plans/2026-12-05-human-player-leaderboard.md) (2026-12-05).
+- [x] Add a private player feedback inbox for bugs, bidding or play concerns, and enhancement requests, with screenshots, game diagnostics, and an optional contact email for follow-up. Star ratings remain planned. Plan: [`docs/superpowers/plans/2026-11-30-player-feedback.md`](docs/superpowers/plans/2026-11-30-player-feedback.md) (2026-11-30).
+- [x] Admin roles, sign-up approval and a block list. All of `/admin` and `/api/admin/*`, including the online-table removal panel, requires a signed-in admin; new addresses wait for approval; admins reach `/admin` from the lobby. Plan: [`docs/superpowers/plans/2026-11-27-admin-accounts.md`](docs/superpowers/plans/2026-11-27-admin-accounts.md) (2026-11-27).
 - [x] Wait for every present human to confirm before dealing the next online hand, and open each new hand (solo and online) with a shuffle-and-deal animation.
 - [x] Add sign-in (authentication) so a seat and hand history follow a person across devices. Email magic links, linked seat recovery, and account-owned online archives pass the workspace release checks; deployment setup and live verification remain below.
 - [x] Provision the sign-in D1 database and apply production migrations.
