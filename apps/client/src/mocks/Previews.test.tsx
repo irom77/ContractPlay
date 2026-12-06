@@ -401,6 +401,14 @@ const expectations: Record<string, () => Promise<void> | void> = {
     expect(document.querySelector(".call-preview [role=status]")?.textContent).toMatch(/^2♠ \S/);
     expect(screen.getByRole("button", { name: "Confirm 2♠" }).textContent).toBe("Bid 2♠");
     expect(screen.getByText("Your call")).toBeTruthy();
+  },
+  "solo-minibridge": () => {
+    expect(screen.queryByRole("region", { name: "Choose contract" })).toBeNull();
+    expect(screen.getAllByText("17 HCP")).toHaveLength(1);
+    expect(screen.getAllByText("9 HCP")).toHaveLength(2);
+    expect(screen.getAllByText(/ HCP$/)).toHaveLength(4);
+    expect(screen.getByRole("region", { name: "South's dummy hand" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Contract .* by North/ })).toBeTruthy();
   }
 };
 

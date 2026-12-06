@@ -84,3 +84,10 @@
 - [ ] Run `pnpm test`, `pnpm typecheck`, `pnpm lint`, and `pnpm web:verify` before claiming completion or pushing to `main`.
 - [ ] Refresh README screenshots only if the existing bidding, play, or hints screens visibly change.
 - [ ] Review `git diff`, commit finished work to `main`, and push as required by `AGENTS.md` after checks pass.
+
+### Feedback follow-up: remove contract prompts and alternate MiniBridge dealers
+
+- Automatically apply the existing deterministic MiniBridge contract policy on solo and online deals so no player is asked to choose a contract; keep the validated core action and history entry.
+- Alternate the solo MiniBridge single-deal dealer between N-S and E-W each hand, starting from the configured dealer. Keep the human's selected seat fixed, and let the human play the declaring partnership's cards when that side is theirs. A dealer setting explicitly changed during a hand applies to the next deal.
+- Keep imported/replayed dealer values and rubber dealer rotation intact.
+- Regression coverage: solo MiniBridge starts in play, online MiniBridge starts with a contract, and solo MiniBridge single-deal play alternates North to East to North.

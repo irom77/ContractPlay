@@ -83,6 +83,13 @@ describe("replayed hands", () => {
 });
 
 describe("dealing", () => {
+  it("automatically chooses a MiniBridge contract before showing the hand to players", () => {
+    const started = sendOk({ ...fourHumans("rubber"), mode: "minibridge" }, "p0", { type: "deal" }, 1, seededRandom(4));
+    expect(started.game?.phase).toBe("play");
+    expect(started.game?.contract).toBeDefined();
+    expect(started.game?.history.actions[0]?.type).toBe("chooseContract");
+  });
+
   it("has a table bot choose the MiniBridge contract from declarer's hand and dummy", async () => {
     const table = tableWithBots();
     const game = createGameState({ deal: deal(createDeck()), dealer: "north", vulnerability: "None", mode: "minibridge" });

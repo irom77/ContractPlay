@@ -6,6 +6,7 @@ import type { LobbyTable, TableView } from "@contractplay/protocol";
 import type { QueuedCard } from "../table/queuedCard.js";
 import type { LeaderboardRating, PlayerLeaderboardRating } from "../online/connection.js";
 import { handName } from "../handNames.js";
+import { chooseMiniBridgeContract } from "@contractplay/bots";
 import { botToAct, createTable, observerViewFor, reduce, rubberHandId, summaryOf, viewFor, type TableEvent, type TableState } from "@contractplay/table";
 
 /*
@@ -289,6 +290,20 @@ function soloGame(calls: number, stop: (game: GameState) => boolean = () => true
   return game;
 }
 
+/** MiniBridge play with automatic HCP and contract selection, after East's opening lead. */
+function soloMiniBridgeGame(): GameState {
+  const choiceState = createGameState({ deal: DEAL, dealer: "north", vulnerability: "None", mode: "minibridge" });
+  const declarer = choiceState.currentActor;
+  const dummy = SEATS[(SEATS.indexOf(declarer) + 2) % 4]!;
+  const choice = chooseMiniBridgeContract(choiceState.hands[declarer], choiceState.hands[dummy], choiceState.highCardPoints![declarer] + choiceState.highCardPoints![dummy]);
+  const selected = applyAction(choiceState, { type: "chooseContract", seat: declarer, ...choice });
+  if (!selected.ok) throw new Error(selected.error.message);
+  const lead = selected.state.currentActor;
+  const opened = applyAction(selected.state, { type: "play", seat: lead, card: selected.state.hands[lead][0]! });
+  if (!opened.ok) throw new Error(opened.error.message);
+  return opened.state;
+}
+
 /** A rubber whose first hand East–West made 2♥, with this deal (North dealing) played for it. */
 const rubberUnderway = (): Rubber => ({
   hands: [scoreRubberHand("preview-earlier", { level: 2, strain: "hearts", declarer: "east", doubled: 0 }, 8, "None", DEAL)],
@@ -502,6 +517,10 @@ const laterScreens: readonly PreviewScreen[] = [
   {
     id: "auction-confirm", title: "Auction: checking a call before making it", detail: "Partner opened 1♠ and East passed; you tapped 2♠ once: it is ringed, what it tells partner shows under the bidding box, and Bid 2♠ (or a second tap) makes it. Bid with one tap in the game menu turns this off.",
     build: () => ({ ...view(bid(dealt(table("Friday club", you, others("south"))), 2), "south", you), selectedCall: "2spades" })
+  },
+  {
+    id: "solo-minibridge", title: "Solo: MiniBridge play", detail: "MiniBridge against bots: high-card points and declaring side are calculated automatically, and the contract is selected by the existing policy. North–South declare; after East leads, South's dummy is visible.",
+    build: () => solo(soloMiniBridgeGame(), { userSeat: "north" })
   }
 ];
 
@@ -522,7 +541,7 @@ export const previewScreens: readonly PreviewScreen[] = [...onlineScreens, ...so
  */
 export const previewCategories: readonly { name: string; ids: readonly string[] }[] = [
   { name: "Lobby, seating & sign-in", ids: ["lobby", "seating", "solo-setup", "solo-characters", "email-sign-in", "email-link-sent", "benchmark-lobby"] },
-  { name: "Bidding", ids: ["auction", "auction-hints", "solo-auction", "auction-confirm"] },
+  { name: "Bidding", ids: ["auction", "auction-hints", "solo-auction", "auction-confirm", "solo-minibridge"] },
   { name: "Card play", ids: ["declaring", "bot-declares", "defending-left", "defending-right", "queued", "solo-declaring", "solo-bot-declares", "solo-replayed-deal", "benchmark-watch"] },
   { name: "Menus, claims & auto play", ids: ["game-menu", "auto-play", "claim-answer", "solo-auto-play", "solo-claim", "solo-menu", "solo-settings", "solo-hands"] },
   { name: "Results & scoring", ids: ["result", "rubber-score", "rubber-won", "duplicate-session", "solo-result", "solo-rubber-won", "solo-field-result", "solo-replay-result", "online-replay-result", "result-waiting"] },

@@ -128,7 +128,8 @@ describe("bridge table", () => {
     expect(loadSoloSetup(window.localStorage).gameMode).toBe("minibridge");
     render(<App />);
     await userEvent.click(screen.getByRole("button", { name: "Start a new hand" }));
-    expect(await screen.findByRole("region", { name: "Choose contract" })).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Choose contract" })).toBeNull();
+    expect(await screen.findByRole("button", { name: /Contract .* by / })).toBeTruthy();
     expect(document.querySelectorAll(".hcp-badge")).toHaveLength(4);
   });
 
@@ -978,6 +979,22 @@ describe("bridge table", () => {
     await user.click(screen.getByRole("button", { name: "Deal a new hand" }));
     expect(container.querySelector(".seat-west.dealer-seat")).toBeTruthy();
     expect([...container.querySelectorAll(".vulnerable-seat")].map((seat) => seat.classList.contains("seat-north") || seat.classList.contains("seat-south"))).toEqual([true, true]);
+  });
+
+  it("alternates MiniBridge single-deal dealers between partnerships", async () => {
+    const user = userEvent.setup();
+    saveSoloSetup(window.localStorage, { ...defaultSoloSetup, gameMode: "minibridge", opponents: "manual" });
+    const { container } = render(<App />);
+    setSetting("Scoring", "single");
+    setSetting("Dealer", "north");
+    await user.click(screen.getByRole("button", { name: "Start a new hand" }));
+    expect(container.querySelector(".seat-north.dealer-seat")).toBeTruthy();
+    await user.click(menuToggle());
+    await user.click(screen.getByRole("button", { name: "Deal a new hand" }));
+    await waitFor(() => expect(container.querySelector(".seat-east.dealer-seat")).toBeTruthy());
+    await user.click(menuToggle());
+    await user.click(screen.getByRole("button", { name: "Deal a new hand" }));
+    await waitFor(() => expect(container.querySelector(".seat-north.dealer-seat")).toBeTruthy());
   });
 
   it("runs the three non-user seats through the auction using the selected style", async () => {

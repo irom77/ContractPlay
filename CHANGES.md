@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **MiniBridge for solo and multiplayer.** Choose MiniBridge when starting a solo hand or creating an online table. HCP are calculated and displayed automatically; the higher-HCP partnership declares, its higher-HCP player chooses level and strain after seeing dummy, and existing card play and scoring finish the hand. Equal side points go to North-South, with dealer order breaking ties for declarer. Duplicate sessions stay in auction mode.
+- **MiniBridge for solo and multiplayer.** Choose MiniBridge when starting a solo hand or creating an online table. HCP and declaring side are calculated automatically; the existing simple contract policy selects level and strain, then card play and scoring proceed. Equal side points go to North-South, with dealer order breaking ties for declarer. MiniBridge single-deal play alternates the dealer between partnerships while the solo player keeps their chosen seat. Duplicate sessions stay in auction mode.
 
 - **Explain human leaderboard ratings.** An info icon beside the Human leaderboard heading opens a short explanation of Glicko-2, session results, and when a rating becomes ranked.
 - **Keep lobby actions and ratings in separate columns.** Open tables, Play, and New duplicate session are grouped in the first column; Human leaderboard appears above Bot leaderboard in the second. The columns stack on narrow screens.

@@ -156,7 +156,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   const [dealer, setDealer] = useState<Seat>(() => soloData.currentGame?.dealer ?? "north");
   const [vulnerability, setVulnerability] = useState<Vulnerability>(() => soloData.currentGame?.vulnerability ?? "None");
   // Previews fix their own table; otherwise solo opens with the setup the player (or the lobby's Play panel) last chose.
-  const [initialSetup] = useState(() => preview ? { ...loadSoloSetup(persistence.storage),
+  const [initialSetup] = useState(() => preview ? { ...loadSoloSetup(persistence.storage), gameMode: soloData.currentGame?.mode ?? loadSoloSetup(persistence.storage).gameMode,
     opponents: preview.userSeat !== undefined ? "bots" as const : "manual" as const, seat: preview.userSeat ?? "north", ...(preview.cast ? { cast: preview.cast } : {}) }
     // A hand left unfinished before setups were remembered was at a manual table, solo's old default: keep it there.
     : benchmarkPractice ? { ...loadSoloSetup(persistence.storage), opponents: "bots" as const, seat: benchmarkPractice.userSeat,
@@ -410,7 +410,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       samePartnership(userSeat, game.contract.declarer) &&
       samePartnership(game.currentActor, game.contract.declarer);
     if (frozen || !game || temporaryTrick || game.phase === "complete" || game.phase === "passed-out") return;
-    if (!botsFinishing && (!playAgainstBots || game.currentActor === userSeat || declaringSideIsHumanControlled)) return;
+    if (game.phase !== "contract-choice" && !botsFinishing && (!playAgainstBots || game.currentActor === userSeat || declaringSideIsHumanControlled)) return;
     let cancelled = false;
     const turnState = game;
     const decide = async () => {
@@ -614,16 +614,30 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       if (rubberDeal()?.vulnerability !== requested) replay = undefined;
     }
     const next = rubberDeal();
+    const nextSingleDealer = count === 1 || dealer !== game?.dealer
+      ? dealer
+      : gameMode === "minibridge"
+        ? SEATS[SEATS.indexOf(dealer) % 2 === 0 ? SEATS.indexOf(dealer) + 1 : SEATS.indexOf(dealer) - 1]!
+        : SEATS[(SEATS.indexOf(dealer) + 1) % SEATS.length]!;
     const id = createHandId();
     if (next) setRubber({ ...next.rubber, activeHandId: id });
     setHandsStarted(count);
     setCurrentHandId(id);
-    setGame(createGameState({
+    let nextGame = createGameState({
       deal: replay?.record.deal ?? deal(),
-      dealer: replay?.record.dealer ?? next?.dealer ?? dealer,
+      dealer: replay?.record.dealer ?? next?.dealer ?? (scoring === "single" ? nextSingleDealer : dealer),
       vulnerability: next?.vulnerability ?? replay?.record.vulnerability ?? vulnerability,
       mode: gameMode
-    }));
+    });
+    if (nextGame.phase === "contract-choice") {
+      const declarer = nextGame.currentActor;
+      const dummy = partnerOf(declarer);
+      const choice = chooseMiniBridgeContract(nextGame.hands[declarer], nextGame.hands[dummy], nextGame.highCardPoints![declarer] + nextGame.highCardPoints![dummy]);
+      const selected = applyAction(nextGame, { type: "chooseContract", seat: declarer, ...choice });
+      if (selected.ok) nextGame = selected.state;
+    }
+    if (scoring === "single") setDealer(nextGame.dealer);
+    setGame(nextGame);
     setCurrentPbnMetadata(undefined);
     setBoardSet(undefined);
     setCurrentRecord(replay?.record);

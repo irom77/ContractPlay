@@ -26,12 +26,13 @@
 > |  |  | 38 | Open tables: a bot benchmark to watch |
 > |  |  | 39 | Watching a bot benchmark table |
 > |  |  | 40 | Auction: checking a call before making it |
+> | 41 | Solo: MiniBridge play |  |  |
 >
 > - **Step through:** the ‹ and › buttons in the bar at the bottom, the ← and → keys, or Space (Shift+Space goes back).
 > - **Jump to a screen:** the picker in the bar groups the screens by what they show: lobby, seating and sign-in; bidding; card play; menus, claims and auto play; results and scoring; and reviewing hands. The address changes to `#/mocks/N`, so any screen can be bookmarked or linked directly, for example [`#/mocks/7`](https://contractplay.niuk.workers.dev/#/mocks/7).
-> - **Inspect without the bar:** × hides it; the small `N/40` button brings it back. **Exit** returns to the app.
+> - **Inspect without the bar:** × hides it; the small `N/41` button brings it back. **Exit** returns to the app.
 > - **Nothing is played or saved:** table and lobby clicks do not contact the server, and preview names, hints, and hand history stay out of browser storage. The email form advances only to its mock confirmation; it never sends a message.
-> - **Always current:** each online table and lobby screen is built from a real table state and drawn by the real `Lobby` and `OnlineTable` components; screens 34–35 use the real email sign-in form with a mock request, and the solo screens (17–32) open the real solo app on a fixed hand with bots, forced cards, and queued cards held still; screen 33 is the online table after a replayed hand, screen 36 an online result waiting for everyone to be ready, screen 37 the solo app's editor for your own characters, and screens 38–39 a bot benchmark table in Open tables and as a read-only observer sees it (both as an admin sees them, with **Stop** to end the run, and screen 38 with the **Admin** link in the top row). Layout and component changes appear in the previews automatically. `apps/client/src/mocks/Previews.test.tsx` checks that every screen still reaches its state (for example, that dummy is on your left in screen 7), so a change that breaks one fails `pnpm test`.
+> - **Always current:** each online table and lobby screen is built from a real table state and drawn by the real `Lobby` and `OnlineTable` components; screens 34–35 use the real email sign-in form with a mock request, and the solo screens (17–32 and 41) open the real solo app on a fixed hand with bots, forced cards, and queued cards held still; screen 33 is the online table after a replayed hand, screen 36 an online result waiting for everyone to be ready, screen 37 the solo app's editor for your own characters, and screens 38–39 a bot benchmark table in Open tables and as a read-only observer sees it (both as an admin sees them, with **Stop** to end the run, and screen 38 with the **Admin** link in the top row). Layout and component changes appear in the previews automatically. `apps/client/src/mocks/Previews.test.tsx` checks that every screen still reaches its state (for example, that dummy is on your left in screen 7), so a change that breaks one fails `pnpm test`.
 > - **Adding a screen:** add an entry to `previewScreens` in [`apps/client/src/mocks/scenarios.ts`](apps/client/src/mocks/scenarios.ts) and its expectation in `Previews.test.tsx`.
 
 <p align="center">
@@ -54,7 +55,7 @@
 
 ## Status
 
-MiniBridge is available in solo play and multiplayer tables. HCP are calculated and shown automatically; the higher-scoring partnership declares, its higher-HCP player chooses a level and strain with dummy visible, then card play and scoring follow the usual bridge rules. Duplicate sessions continue to use auctions.
+MiniBridge is available in solo play and multiplayer tables. HCP and the declaring side are calculated automatically; a simple contract policy selects level and strain, then card play and scoring follow the usual bridge rules. Solo single-deal play alternates the dealer between N-S and E-W while keeping the player's chosen seat fixed. Duplicate sessions continue to use auctions.
 
 Recent hands can start another attempt on the same random deal; the new result compares against earlier attempts.
 

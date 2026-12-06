@@ -89,7 +89,8 @@ function startHand(state: TableState, at: number, random?: () => number): Outcom
     // Rubber deals rotate the dealer from North and take vulnerability from games won; a won rubber starts a new one.
     // A replay keeps its own dealer but the rubber's vulnerability, and the rotation carries on as if it had not.
     const next = nextRubberDeal(state.rubber ?? emptyRubber(), "north");
-    const game = createGameState({ deal, dealer: replayBoard?.record.dealer ?? next.dealer, vulnerability: next.vulnerability, mode: state.mode ?? "auction" });
+    let game = createGameState({ deal, dealer: replayBoard?.record.dealer ?? next.dealer, vulnerability: next.vulnerability, mode: state.mode ?? "auction" });
+    game = autoSelectMiniBridgeContract(game);
     const rubber = { ...next.rubber, activeHandId: rubberHandId(handNumber) };
     const newRubber = state.handNumber === 0 || summarizeRubber(state.rubber ?? emptyRubber()).winner !== undefined;
     const tracking = newRubber || state.rubberTracking === true;
@@ -104,13 +105,23 @@ function startHand(state: TableState, at: number, random?: () => number): Outcom
       ...(tracking ? { rubberTracking: true as const, rubberParticipants: previous, rubberHandParticipants } : { rubberTracking: undefined, rubberParticipants: undefined, rubberHandParticipants: undefined }),
       ...replay, turnSince: at, lastHumanAt: at, trickJustCompleted: false });
   }
-  const game = createGameState({
+  let game = createGameState({
     deal,
     dealer: sessionBoard?.dealer ?? replayBoard?.record.dealer ?? SEATS[(handNumber - 1) % 4]!,
     vulnerability: sessionBoard?.vulnerability ?? replayBoard?.record.vulnerability ?? VULNERABILITY[(handNumber - 1) % 16]!,
     mode: state.sessionId ? "auction" : state.mode ?? "auction"
   });
+  game = autoSelectMiniBridgeContract(game);
   return accept(base, { handNumber, game, handParticipants, ...replay, turnSince: at, lastHumanAt: at, trickJustCompleted: false });
+}
+
+function autoSelectMiniBridgeContract(game: GameState): GameState {
+  if (game.phase !== "contract-choice") return game;
+  const declarer = game.currentActor;
+  const dummy = SEATS[(SEATS.indexOf(declarer) + 2) % 4]!;
+  const choice = chooseMiniBridgeContract(game.hands[declarer], game.hands[dummy], game.highCardPoints![declarer] + game.highCardPoints![dummy]);
+  const selected = applyAction(game, { type: "chooseContract", seat: declarer, ...choice });
+  return selected.ok ? selected.state : game;
 }
 
 /** The seat whose holder decides for `seat`, including a human dummy taking over for a bot declarer. */

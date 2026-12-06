@@ -89,7 +89,10 @@ function isPbnMetadata(value: unknown): value is PbnMetadata {
 }
 
 function isAction(action: unknown): action is GameAction {
-  return isRecord(action) && isSeat(action.seat) && (action.type === "bid" ? isBid(action.bid) : action.type === "play" ? isCard(action.card) : action.type === "claim" && Number.isInteger(action.tricks) && Number(action.tricks) >= 0 && Number(action.tricks) <= 13);
+  return isRecord(action) && isSeat(action.seat) && (action.type === "bid" ? isBid(action.bid)
+    : action.type === "play" ? isCard(action.card)
+      : action.type === "chooseContract" ? Number.isInteger(action.level) && Number(action.level) >= 1 && Number(action.level) <= 7 && (SUITS.includes(action.strain as Suit) || action.strain === "notrump")
+        : action.type === "claim" && Number.isInteger(action.tricks) && Number(action.tricks) >= 0 && Number(action.tricks) <= 13);
 }
 
 function isTravellerRow(value: unknown): value is TravellerRow {
@@ -165,7 +168,7 @@ export function upsertBoardSetLibrary(
 }
 
 function isGame(value: unknown): value is GameState {
-  if (!isRecord(value) || !["auction", "play", "passed-out", "complete"].includes(String(value.phase))) return false;
+  if (!isRecord(value) || !["auction", "contract-choice", "play", "passed-out", "complete"].includes(String(value.phase))) return false;
   if (!isSeat(value.dealer) || !isSeat(value.currentActor) || !isSeat(value.trickLeader)) return false;
   if (!["None", "NS", "EW", "Both"].includes(String(value.vulnerability))) return false;
   const hands = value.hands;

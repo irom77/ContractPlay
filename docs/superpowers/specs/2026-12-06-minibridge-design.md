@@ -8,7 +8,7 @@ Add MiniBridge as a selectable game mode for solo and online tables so new playe
 
 - Keep the existing auction mode and saved games working unchanged.
 - In MiniBridge, calculate and display all four HCP totals automatically; the higher-point partnership declares, and its higher-point player declares (dealer-order tie break).
-- Once declarer is known, show dummy and let declarer choose a legal strain and level. Reuse the existing contract play, scoring, claims, and review flows.
+- Once declarer is known, select a contract automatically from declarer's hand, dummy, and their combined HCP. Reuse the existing contract play, scoring, claims, and review flows without prompting players for a contract.
 - Validate every MiniBridge action in the platform-neutral core; bots use the same actions in solo and on server-managed tables.
 - Let the lobby choose MiniBridge for solo and multiplayer tables; persist the choice with setup/table state and expose it to online clients.
 
@@ -21,10 +21,10 @@ Add MiniBridge as a selectable game mode for solo and online tables so new playe
 ## Rules and behavior
 
 - `GameState` records the selected mode. Auction mode remains the default for old records and callers.
-- MiniBridge phases are contract choice, play, and completion. HCP values are calculated and shown as soon as the deal starts; they do not require player actions.
+- MiniBridge's validated contract-choice transition is applied automatically at deal time; play and completion then use the existing bridge phases. HCP values are calculated and shown as soon as the deal starts.
 - The partnership with more HCP declares. Its member with more HCP is declarer; an equal individual count is resolved by dealer order. An equal partnership total is assigned to North-South.
-- Declarer sees dummy before choosing a contract. The choice is any level 1–7 and any strain. The opening leader is declarer's left-hand opponent.
-- Solo and table bots choose a legal contract deterministically from declarer's hand and dummy: prefer an eight-card major fit, then an eight-card minor fit, otherwise no-trump; choose game (4 of a major, 5 of a minor, or 3NT) with 25+ partnership HCP and a one-level part-score otherwise. Defenders do not see hidden hands.
+- The deterministic contract policy prefers an eight-card major fit, then an eight-card minor fit, otherwise no-trump; it selects game at 25+ partnership HCP (4M/5m/3NT), otherwise a one-level part-score. The opening leader is declarer's left-hand opponent.
+- Solo and online tables apply the same policy at deal time. Defenders do not see hidden hands.
 - Existing hand history stores the typed MiniBridge contract-choice action, so undo, replay, PBN export, and saved records can reconstruct the phase transitions. PBN continues to represent the resulting contract and play; calculated HCP is not encoded in PBN.
 
 ## Approaches

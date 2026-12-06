@@ -81,6 +81,20 @@ describe("local solo store", () => {
     expect(loadSoloData(storage)).toEqual(data);
   });
 
+  it("round-trips a MiniBridge game after automatic contract selection", () => {
+    const storage = new MemoryStorage();
+    const start = createGameState({ deal: deal(), dealer: "north", vulnerability: "None", mode: "minibridge" });
+    const selected = applyAction(start, { type: "chooseContract", seat: start.currentActor, level: 1, strain: "notrump" });
+    if (!selected.ok) throw new Error(selected.error.message);
+    const lead = selected.state.currentActor;
+    const openingLead = applyAction(selected.state, { type: "play", seat: lead, card: selected.state.hands[lead][0]! });
+    if (!openingLead.ok) throw new Error(openingLead.error.message);
+    const minibridge = openingLead.state;
+    const data: SoloData = { version: 1, currentHandId: "hand-1", currentGame: minibridge, completedHands: [] };
+    saveSoloData(storage, data);
+    expect(loadSoloData(storage)).toEqual(data);
+  });
+
   it("rejects malformed saved status metadata", () => {
     const storage = new MemoryStorage();
     storage.setItem("contractplay.solo", JSON.stringify({ ...emptyData, completedHands: [{ ...record, pbnMetadata: { invalidated: "yes" } }] }));
