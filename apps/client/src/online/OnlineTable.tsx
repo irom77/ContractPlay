@@ -634,6 +634,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
       : null;
     const menuItems: GameMenuItem[] = [
       { id: "lobby", label: "Back to lobby", onSelect: onLeave, title: "Keep your seat and return to the lobby" },
+      { id: "player-leaderboard", label: "Human leaderboard", onSelect: () => { location.hash = "#/players"; } },
       ...(canClaim && !pickingClaim ? [{ id: "claim", label: "Claim", disabled: inputDisabled,
         title: "Claim some or all of the remaining tricks", onSelect: () => setClaimPickedAt(view.revision) }] : []),
       ...rubberItem,
@@ -743,6 +744,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
     </>;
     const resultMenu: GameMenuItem[] = [
       { id: "lobby", label: "Back to lobby", onSelect: onLeave, title: yourSeat ? "Keep your seat and return to the lobby" : "Return to the lobby" },
+      { id: "player-leaderboard", label: "Human leaderboard", onSelect: () => { location.hash = "#/players"; } },
       seatingItem,
       ...rubberItem,
       { id: "feedback", label: "Feedback", title: "Report a bug or request an enhancement", onSelect: openFeedback },

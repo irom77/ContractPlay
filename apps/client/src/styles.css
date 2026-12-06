@@ -714,6 +714,9 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
 .benchmark-rankings td:first-child { white-space: normal; }
 .benchmark-rankings small { display: block; color: var(--muted); }
 .benchmark-rankings .text-button { border: 0; padding: 0; background: transparent; color: var(--gold); font: inherit; text-align: left; cursor: pointer; }
+.player-leaderboard-panel { width: min(980px, 100%); }
+.player-rankings { margin-bottom: calc(1.5 * var(--u)); }
+.player-rankings td:last-child { white-space: normal; min-width: 220px; }
 .replay-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; padding: 12px; }
 .replay-controls label { display: flex; align-items: center; gap: 8px; }
 .replay-controls input { width: min(360px, 45vw); }

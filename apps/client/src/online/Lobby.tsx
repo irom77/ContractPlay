@@ -444,6 +444,7 @@ function LobbyTables({ resultsSynced, expandedPanels, identity, baseUrl, storage
           <span className="table-tools-row">
             <AccountName name={account.displayName} onRename={onRename} /><button className="secondary-button" type="button" onClick={onSignOut}>Sign out</button>
             <button className="secondary-button" type="button" onClick={onRecentHands}>Recent hands</button>
+            <a className="secondary-button" href="#/players">Human leaderboard</a>
             {account.admin ? <a className="secondary-button admin-link" href="/admin">Admin</a> : null}
             <ReloadButton />
           </span>

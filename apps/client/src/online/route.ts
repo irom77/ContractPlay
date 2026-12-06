@@ -1,5 +1,5 @@
 /** `mocks` is the UI preview mode; `index` counts from 0 while its hash counts screens from 1. */
-export type Route = { screen: "solo" } | { screen: "lobby" } | { screen: "table"; id: string; observer?: true } | { screen: "leaderboard" } | { screen: "benchmark-replay"; jobId: string; tableIndex: number; boardIndex: number } | { screen: "benchmark-practice"; jobId: string; tableIndex: number; boardIndex: number; profileId: string; version: string } | { screen: "mocks"; index: number };
+export type Route = { screen: "solo" } | { screen: "lobby" } | { screen: "table"; id: string; observer?: true } | { screen: "leaderboard" } | { screen: "player-leaderboard" } | { screen: "benchmark-replay"; jobId: string; tableIndex: number; boardIndex: number } | { screen: "benchmark-practice"; jobId: string; tableIndex: number; boardIndex: number; profileId: string; version: string } | { screen: "mocks"; index: number };
 
 export function parseRoute(hash: string): Route {
   // On the online deployment, the bare site address opens the account-gated lobby.
@@ -7,6 +7,7 @@ export function parseRoute(hash: string): Route {
   if (hash === "#/online") return { screen: "lobby" };
   if (hash === "#/solo") return { screen: "solo" };
   if (hash === "#/leaderboard") return { screen: "leaderboard" };
+  if (hash === "#/players") return { screen: "player-leaderboard" };
   const replay = /^#\/benchmark\/replay\/([A-Za-z0-9_.-]{1,64})\/(\d+)\/(\d+)$/.exec(hash);
   if (replay?.[1] && replay[2] && replay[3]) return { screen: "benchmark-replay", jobId: replay[1], tableIndex: Number(replay[2]), boardIndex: Number(replay[3]) };
   const practice = /^#\/benchmark\/practice\/([A-Za-z0-9_.-]{1,64})\/(\d+)\/(\d+)\/([A-Za-z0-9_.-]{1,64})\/([A-Za-z0-9_.-]{1,64})$/.exec(hash);
@@ -28,6 +29,7 @@ export function routeHash(route: Route): string {
     case "lobby": return "#/online";
     case "table": return route.observer ? `#/observe/${route.id}` : `#/table/${route.id}`;
     case "leaderboard": return "#/leaderboard";
+    case "player-leaderboard": return "#/players";
     case "benchmark-replay": return `#/benchmark/replay/${route.jobId}/${route.tableIndex}/${route.boardIndex}`;
     case "benchmark-practice": return `#/benchmark/practice/${route.jobId}/${route.tableIndex}/${route.boardIndex}/${route.profileId}/${route.version}`;
     case "mocks": return `#/mocks/${route.index + 1}`;

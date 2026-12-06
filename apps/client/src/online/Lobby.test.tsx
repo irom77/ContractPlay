@@ -50,6 +50,12 @@ function setup(options: { benchmarkAdmin?: LobbyApi["benchmarkAdmin"]; list?: ()
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("Lobby", () => {
+  it("links to the human leaderboard from the lobby", async () => {
+    setup();
+    const link = await screen.findByRole("link", { name: "Human leaderboard" });
+    expect(link.getAttribute("href")).toBe("#/players");
+  });
+
   it("links admins to /admin from the top row, and no one else", async () => {
     setup({ auth: { ...signedIn, currentAccount: async () => ({ playerId: "account-1", displayName: "Bob", admin: true }) } });
     expect((await screen.findByRole("link", { name: "Admin" })).getAttribute("href")).toBe("/admin");

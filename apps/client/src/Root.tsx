@@ -7,6 +7,7 @@ import { parseRoute, routeHash, type Route } from "./online/route.js";
 import { Admin } from "./admin/Admin.js";
 import { BenchmarkLeaderboard, BenchmarkReplay } from "./online/BenchmarkPages.js";
 import { BenchmarkPracticePage } from "./online/BenchmarkPracticePage.js";
+import { PlayerLeaderboard } from "./online/PlayerLeaderboard.js";
 
 // The UI preview mode is loaded only when someone opens #/mocks.
 const Previews = lazy(() => import("./mocks/Previews.js").then((module) => ({ default: module.Previews })));
@@ -43,6 +44,7 @@ export default function Root() {
     return <main className="app-shell"><section className="empty-table lobby admin-page"><div className="lobby-panel">Online table administration is unavailable in this build.</div></section></main>;
   }
   if (baseUrl !== undefined && route.screen === "leaderboard") return <BenchmarkLeaderboard baseUrl={baseUrl} />;
+  if (baseUrl !== undefined && route.screen === "player-leaderboard") return <PlayerLeaderboard baseUrl={baseUrl} />;
   if (baseUrl !== undefined && route.screen === "benchmark-replay") return <BenchmarkReplay key={`${route.jobId}:${route.tableIndex}:${route.boardIndex}`} baseUrl={baseUrl} jobId={route.jobId} tableIndex={route.tableIndex} boardIndex={route.boardIndex} />;
   if (baseUrl !== undefined && route.screen === "benchmark-practice") return <BenchmarkPracticePage key={`${route.jobId}:${route.tableIndex}:${route.boardIndex}:${route.profileId}:${route.version}`} baseUrl={baseUrl} jobId={route.jobId} tableIndex={route.tableIndex} boardIndex={route.boardIndex} profileId={route.profileId} version={route.version}
     onExit={() => navigate({ screen: "benchmark-replay", jobId: route.jobId, tableIndex: route.tableIndex, boardIndex: route.boardIndex })} />;

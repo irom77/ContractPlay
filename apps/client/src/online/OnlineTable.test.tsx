@@ -1176,9 +1176,20 @@ describe("OnlineTable connection", () => {
       expect(details.open).toBe(false);
       await user.click(screen.getByLabelText("Game menu", { selector: "summary" }));
       expect(details.open).toBe(true);
+      expect(item("Human leaderboard")).toBeTruthy();
       await user.click(item("Back to lobby"));
       expect(service.onLeave).toHaveBeenCalled();
       expect(details.open).toBe(false);
+    });
+
+    it("navigates to the human leaderboard from the online table menu", async () => {
+      const user = userEvent.setup();
+      const service = setup();
+      service.push(live(newGame()));
+      await user.click(screen.getByLabelText("Game menu", { selector: "summary" }));
+      await user.click(item("Human leaderboard"));
+      expect(location.hash).toBe("#/players");
+      location.hash = "";
     });
 
     it("switches the cards between a fan and a line, and remembers it", async () => {

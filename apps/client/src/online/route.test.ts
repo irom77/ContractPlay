@@ -20,6 +20,12 @@ describe("online routes", () => {
     expect(routeHash({ screen: "benchmark-practice", jobId: "job_1", tableIndex: 2, boardIndex: 7, profileId: "tess", version: "v1" })).toBe("#/benchmark/practice/job_1/2/7/tess/v1");
   });
 
+  it("keeps a separate route for the human leaderboard", () => {
+    expect(parseRoute("#/players")).toEqual({ screen: "player-leaderboard" });
+    expect(routeHash({ screen: "player-leaderboard" })).toBe("#/players");
+    expect(parseRoute("#/leaderboard")).toEqual({ screen: "leaderboard" });
+  });
+
   it("upper-cases table ids and accepts both id lengths", () => {
     expect(parseRoute("#/table/abc234")).toEqual({ screen: "table", id: "ABC234" });
     expect(parseRoute("#/observe/bot123")).toEqual({ screen: "table", id: "BOT123", observer: true });
