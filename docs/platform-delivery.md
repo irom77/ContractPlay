@@ -92,6 +92,10 @@ The production D1 database is provisioned and its migrations are applied. Resend
 
    **Players' own characters need migration `0005_bot_characters.sql`** (table `bot_characters`). Apply it with the same `--remote` command. Until it is applied, `/api/account/characters` answers 503: characters stay in players' browsers and go to their accounts at the next sync after it is applied. Each account holds at most 24 live characters (the editor allows 12) and its newest 76 deletions, which are kept so a deletion reaches the player's other devices. They are checked for shape only and never shown to other players.
 
+### Human player leaderboard
+
+Apply migration `0012_human_player_ratings.sql` before the Worker serves the human leaderboard. The deploy workflow applies pending remote migrations before publishing; for a manual deploy, use the remote migration command above. The public page is `#/players` and reads `/api/players/leaderboard`. Ratings begin with complete authenticated rubber sessions recorded after rollout; existing sessions are not backfilled, and partial rubbers already in progress at rollout are excluded. Players are included automatically under their account display name, which is public in this version. The endpoint exposes only names and rating aggregates, not account IDs, player IDs, emails, session IDs, or hand data. Duplicate human session outcomes are not recorded yet.
+
 3. **Set the app origin.** `vars.AUTH_PUBLIC_ORIGIN` is currently `https://contractplay.niuk.workers.dev`. It must match the browser app's exact HTTPS origin, with no path, query, or fragment. Change it when enabling a custom domain; old-host sessions do not transfer across origins. Keep `AUTH_ALLOW_INSECURE_LOCALHOST` unset in production.
 
 4. **Choose one mail provider and an approved sender.** Set `vars.AUTH_EMAIL_FROM` to a sender your provider permits. No sender is supplied by the repository, and a `workers.dev` app hostname is not a sending domain.

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Human player leaderboard.** The lobby and solo/online game menus link to `#/players`, which shows ranked and provisional individuals using one running Glicko-2 rating across completed authenticated rubbers. Players are included automatically under their account display names; recording begins at rollout, with no historical backfill. Duplicate human sessions can be added as rating inputs later. Requires D1 migration `0012_human_player_ratings.sql`.
 - **Leave an email for feedback follow-up.** Players can optionally include an email with a feedback report; admins see a reply link in that report's private detail view.
 - **Report a bidding or play concern separately from a bug.** The Feedback form and admin inbox now include **Bidding or play issue**, stored as its own report category while preserving existing reports.
 - **Players can report bugs and request enhancements from the table.** The Feedback form attaches a screenshot when available, plus diagnostic game state to help reproduce the report. Players can review or remove the screenshot before sending. Reports are private in the admin Feedback inbox, where admins can inspect details and delete reports; active online diagnostics exclude hidden hands.
