@@ -1,7 +1,9 @@
 import { updatePlayerRatings } from "./player-ratings.js";
 import type { PlayerRating, PlayerRatingSnapshot, PlayerSessionOutcome } from "./player-ratings.js";
+import { INITIAL_RATING } from "@contractplay/benchmark";
 
 export type PublicPlayerRating = Readonly<{
+  publicId: string;
   displayName: string;
   rating: number;
   deviation: number;
@@ -10,6 +12,19 @@ export type PublicPlayerRating = Readonly<{
   rubberSessions: number;
   duplicateSessions: number;
 }>;
+
+export type PublicPlayerRatingHistoryEntry = Readonly<{
+  format: "rubber" | "duplicate";
+  completedAt: number;
+  outcome: "win" | "draw" | "loss";
+  opponents: readonly string[];
+  beforeRating: number;
+  beforeDeviation: number;
+  afterRating: number;
+  afterDeviation: number;
+}>;
+
+export type PublicPlayerRatingHistory = Readonly<{ displayName: string; entries: readonly PublicPlayerRatingHistoryEntry[] }>;
 
 export type RecordPlayerResult = "recorded" | "existing" | "conflict" | "unlinked" | "busy";
 
@@ -103,11 +118,65 @@ export class PlayerRatingStore {
           s.rubber_sessions AS rubberSessions, s.duplicate_sessions AS duplicateSessions,
           ROW_NUMBER() OVER (PARTITION BY s.account_id ORDER BY r.completed_at DESC, r.session_id DESC) AS position
         FROM player_rating_snapshots s JOIN player_rating_results r ON r.session_id = s.result_id
-      ) SELECT a.display_name AS displayName, l.rating, l.deviation, l.eligible, l.sessionsPlayed, l.rubberSessions, l.duplicateSessions
-        FROM latest l JOIN accounts a ON a.id = l.accountId WHERE l.position = 1
+      ) SELECT public_ids.public_id AS publicId, a.display_name AS displayName, l.rating, l.deviation, l.eligible,
+          l.sessionsPlayed, l.rubberSessions, l.duplicateSessions
+        FROM latest l JOIN accounts a ON a.id = l.accountId
+        JOIN account_public_player_ids public_ids ON public_ids.account_id = a.id WHERE l.position = 1
         ORDER BY l.eligible DESC, l.rating DESC, l.sessionsPlayed DESC, a.display_name COLLATE NOCASE ASC LIMIT ?`)
       .bind(boundedLimit).all<PublicPlayerRating>();
     return Object.freeze(rows.results.map(row => Object.freeze({ ...row, eligible: Boolean(row.eligible) })));
+  }
+
+  async getPlayerHistory(publicId: string, limit = 100): Promise<PublicPlayerRatingHistory | undefined> {
+    if (!/^[a-f0-9]{32}$/.test(publicId) || !Number.isSafeInteger(limit) || limit < 1) return undefined;
+    const boundedLimit = Math.min(limit, 100);
+    const player = await this.db.prepare(`SELECT p.account_id AS accountId, a.display_name AS displayName
+      FROM account_public_player_ids p JOIN accounts a ON a.id = p.account_id WHERE p.public_id = ?`)
+      .bind(publicId).first<{ accountId: string; displayName: string }>();
+    if (!player) return undefined;
+    const rows = await this.db.prepare(`SELECT result.session_id AS sessionId, result.format, result.completed_at AS completedAt,
+        result.evidence_json AS evidence, snapshot.rating AS afterRating, snapshot.deviation AS afterDeviation,
+        previous.rating AS beforeRating, previous.deviation AS beforeDeviation
+      FROM player_rating_snapshots snapshot
+      JOIN player_rating_results result ON result.session_id = snapshot.result_id
+      LEFT JOIN player_rating_snapshots previous ON previous.result_id = (
+        SELECT prior.result_id FROM player_rating_snapshots prior
+        JOIN player_rating_results prior_result ON prior_result.session_id = prior.result_id
+        WHERE prior.account_id = snapshot.account_id
+          AND (prior_result.completed_at < result.completed_at OR (prior_result.completed_at = result.completed_at AND prior.result_id < result.session_id))
+        ORDER BY prior_result.completed_at DESC, prior.result_id DESC LIMIT 1
+      ) AND previous.account_id = snapshot.account_id
+      WHERE snapshot.account_id = ?
+      ORDER BY result.completed_at DESC, result.session_id DESC LIMIT ?`)
+      .bind(player.accountId, boundedLimit).all<{ sessionId: string; format: "rubber" | "duplicate"; completedAt: number;
+        evidence: string; afterRating: number; afterDeviation: number; beforeRating: number | null; beforeDeviation: number | null }>();
+    if (!rows.results.length) return undefined;
+    const chronological = [...rows.results].reverse();
+    const outcomesBySession = chronological.map(row => ({ row, outcomes: JSON.parse(row.evidence) as PlayerSessionOutcome[] }));
+    const opponentIds = new Set<string>();
+    for (const { outcomes } of outcomesBySession) {
+      const own = outcomes.find(outcome => outcome.playerId === player.accountId);
+      if (!own) continue;
+      const sameSide = new Set(outcomes.filter(outcome => outcome.side === own.side).map(outcome => outcome.playerId));
+      for (const outcome of outcomes) if (outcome.side !== own.side && !sameSide.has(outcome.playerId)) opponentIds.add(outcome.playerId);
+    }
+    const names = opponentIds.size ? await this.db.prepare(`SELECT id, display_name AS displayName FROM accounts
+      WHERE id IN (SELECT value FROM json_each(?))`)
+      .bind(JSON.stringify([...opponentIds])).all<{ id: string; displayName: string }>() : { results: [] };
+    const nameById = new Map(names.results.map(account => [account.id, account.displayName]));
+    const entries: PublicPlayerRatingHistoryEntry[] = [];
+    for (const { row, outcomes } of outcomesBySession) {
+      const own = outcomes.find(outcome => outcome.playerId === player.accountId);
+      if (!own) continue;
+      const sameSide = new Set(outcomes.filter(outcome => outcome.side === own.side).map(outcome => outcome.playerId));
+      const opponents = outcomes.filter(outcome => outcome.side !== own.side && !sameSide.has(outcome.playerId));
+      entries.push(Object.freeze({ format: row.format, completedAt: row.completedAt,
+        outcome: own.outcome === 1 ? "win" : own.outcome === 0.5 ? "draw" : "loss",
+        opponents: Object.freeze(opponents.map(opponent => nameById.get(opponent.playerId) ?? "Unknown player").sort((a, b) => a.localeCompare(b))),
+        beforeRating: row.beforeRating ?? INITIAL_RATING.rating, beforeDeviation: row.beforeDeviation ?? INITIAL_RATING.deviation,
+        afterRating: row.afterRating, afterDeviation: row.afterDeviation }));
+    }
+    return Object.freeze({ displayName: player.displayName, entries: Object.freeze(entries) });
   }
 }
 

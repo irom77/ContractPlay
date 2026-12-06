@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import authMigration from "../migrations/0001_auth.sql?raw";
 import migration from "../migrations/0012_human_player_ratings.sql?raw";
+import publicIdsMigration from "../migrations/0013_public_player_rating_ids.sql?raw";
 import { AuthStore } from "./auth-store.js";
 import worker from "./index.js";
 
@@ -13,9 +14,10 @@ const call = (path: string, init: RequestInit = {}) => worker.fetch(new Request(
 beforeAll(async () => {
   await env.DB.exec(authMigration.replace(/--[^\n]*/g, "").replace(/\n/g, " "));
   await env.DB.exec(migration.replace(/--[^\n]*/g, "").replace(/\n/g, " "));
+  await env.DB.exec(publicIdsMigration.replace(/--[^\n]*/g, "").replace(/\n/g, " "));
 });
 beforeEach(async () => {
-  await env.DB.batch(["player_rating_snapshots", "player_rating_results", "player_rating_write_lock", "account_player_identities", "sessions", "accounts"]
+  await env.DB.batch(["player_rating_snapshots", "player_rating_results", "player_rating_write_lock", "account_player_identities", "sessions", "account_public_player_ids", "accounts"]
     .map(table => env.DB.prepare(`DELETE FROM ${table}`)));
 });
 
@@ -48,6 +50,31 @@ describe("human leaderboard route", () => {
     const body = await response.json<{ ratings: Record<string, unknown>[] }>();
     expect(body.ratings).toHaveLength(2);
     expect(JSON.stringify(body)).not.toMatch(/accountId|playerId|sessionId|email/i);
-    expect(Object.keys(body.ratings[0]!).sort()).toEqual(["displayName", "duplicateSessions", "eligible", "rating", "rubberSessions", "sessionsPlayed", "deviation"].sort());
+    expect(Object.keys(body.ratings[0]!).sort()).toEqual(["publicId", "displayName", "duplicateSessions", "eligible", "rating", "rubberSessions", "sessionsPlayed", "deviation"].sort());
+  });
+
+  it("returns rating history by opaque public key without private identifiers", async () => {
+    const auth = new AuthStore(env.DB);
+    const alice = await auth.getOrCreateAccount("alice-history@example.test", "Alice", 1);
+    const bob = await auth.getOrCreateAccount("bob-history@example.test", "Bob", 1);
+    const { PlayerRatingStore } = await import("./player-rating-store.js");
+    const store = new PlayerRatingStore(env.DB);
+    await store.recordResult([
+      { playerId: alice.primaryPlayerId, sessionId: "history-session", format: "rubber", side: "NS", outcome: 1, completedAt: 10 },
+      { playerId: bob.primaryPlayerId, sessionId: "history-session", format: "rubber", side: "EW", outcome: 0, completedAt: 10 }
+    ]);
+    const publicId = (await store.listLeaderboard()).find(row => row.displayName === "Alice")!.publicId;
+    const response = await call(`/api/players/${publicId}/history`);
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body).toMatchObject({ history: { displayName: "Alice", entries: [{ outcome: "win", opponents: ["Bob"] }] } });
+    expect(JSON.stringify(body)).not.toMatch(/accountId|playerId|sessionId|email/i);
+    expect((await call("/api/players/unknown/history")).status).toBe(404);
+    const unrated = await auth.getOrCreateAccount("unrated-history@example.test", "Unrated", 1);
+    const unratedPublicId = await env.DB.prepare("SELECT public_id AS publicId FROM account_public_player_ids WHERE account_id = ?")
+      .bind(unrated.id).first<{ publicId: string }>();
+    expect((await call(`/api/players/${unratedPublicId!.publicId}/history`)).status).toBe(404);
+    expect((await call(`/api/players/${publicId}/history`, { method: "POST" })).status).toBe(405);
+    expect((await call(`/api/players/${publicId}/history`, { headers: { Origin: "https://elsewhere.example" } })).status).toBe(403);
   });
 });

@@ -9,6 +9,7 @@ import replayRotationMigration from "../migrations/0008_replay_rotation.sql?raw"
 import worker from "./index.js";
 import { AuthStore } from "./auth-store.js";
 import playerRatingMigration from "../migrations/0012_human_player_ratings.sql?raw";
+import publicPlayerIdsMigration from "../migrations/0013_public_player_rating_ids.sql?raw";
 import { PlayerRatingStore } from "./player-rating-store.js";
 import { DealArchive } from "./deal-archive.js";
 import { createDeck, deal } from "@contractplay/core";
@@ -28,6 +29,7 @@ beforeAll(async () => {
   await env.DB.exec(sql(archiveMigration));
   await env.DB.exec(sql(replayRotationMigration));
   await env.DB.exec(sql(playerRatingMigration));
+  await env.DB.exec(sql(publicPlayerIdsMigration));
 });
 beforeEach(async () => {
   await env.DB.batch(["player_rating_snapshots", "player_rating_results", "deal_results", "archived_deals", "sessions", "account_player_identities", "accounts"].map((name) => env.DB.prepare(`DELETE FROM ${name}`)));

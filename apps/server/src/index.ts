@@ -173,6 +173,18 @@ export default {
         return Response.json({ error: "unavailable" }, { status: 503, headers });
       }
     }
+    const playerRatingHistory = /^\/api\/players\/([a-f0-9]{32})\/history$/.exec(path);
+    if (playerRatingHistory) {
+      const headers = { "Cache-Control": "no-store" };
+      if (request.method !== "GET") return new Response(null, { status: 405, headers: { ...headers, Allow: "GET" } });
+      if (!authRequestAllowed(request, env)) return Response.json({ error: "forbidden" }, { status: 403, headers });
+      try {
+        const history = await new PlayerRatingStore(env.DB).getPlayerHistory(playerRatingHistory[1]!);
+        return history ? Response.json({ history }, { headers }) : Response.json({ error: "not-found" }, { status: 404, headers });
+      } catch {
+        return Response.json({ error: "unavailable" }, { status: 503, headers });
+      }
+    }
     if (path === "/api/feedback" || path === "/api/admin/feedback" || path.startsWith("/api/admin/feedback/")) return feedbackRoute(request, env);
     if (path.startsWith("/api/deals/")) return dealRoute(request, env);
     if (path.startsWith("/api/auth/")) return authRoute(request, env, ctx);

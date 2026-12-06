@@ -145,9 +145,9 @@ const view = (state: TableState, seat: Seat, people: People, hints?: boolean): P
 
 const you: People = { south: "Alex" };
 const previewHumanRatings: PlayerLeaderboardRating[] = [
-  { displayName: "Alex", rating: 1618, deviation: 74, eligible: true, sessionsPlayed: 23, rubberSessions: 23, duplicateSessions: 0 },
-  { displayName: "Maria", rating: 1542, deviation: 89, eligible: true, sessionsPlayed: 21, rubberSessions: 21, duplicateSessions: 0 },
-  { displayName: "Priya", rating: 1580, deviation: 142, eligible: false, sessionsPlayed: 7, rubberSessions: 7, duplicateSessions: 0 }
+  { publicId: "a".repeat(32), displayName: "Alex", rating: 1618, deviation: 74, eligible: true, sessionsPlayed: 23, rubberSessions: 23, duplicateSessions: 0 },
+  { publicId: "b".repeat(32), displayName: "Maria", rating: 1542, deviation: 89, eligible: true, sessionsPlayed: 21, rubberSessions: 21, duplicateSessions: 0 },
+  { publicId: "c".repeat(32), displayName: "Priya", rating: 1580, deviation: 142, eligible: false, sessionsPlayed: 7, rubberSessions: 7, duplicateSessions: 0 }
 ];
 const others = (seat: Seat) => SEATS.filter((s) => s !== seat);
 

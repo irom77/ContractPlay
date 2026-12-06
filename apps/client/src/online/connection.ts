@@ -152,6 +152,7 @@ export type LeaderboardRating = { competitorId: string; rating: number; deviatio
 
 /** One human account's current cross-session rating, as shown on the public leaderboard. */
 export type PlayerLeaderboardRating = Readonly<{
+  publicId: string;
   displayName: string;
   rating: number;
   deviation: number;
@@ -160,6 +161,19 @@ export type PlayerLeaderboardRating = Readonly<{
   rubberSessions: number;
   duplicateSessions: number;
 }>;
+
+export type PlayerRatingHistoryEntry = Readonly<{
+  format: "rubber" | "duplicate";
+  completedAt: number;
+  outcome: "win" | "draw" | "loss";
+  opponents: readonly string[];
+  beforeRating: number;
+  beforeDeviation: number;
+  afterRating: number;
+  afterDeviation: number;
+}>;
+
+export type PlayerRatingHistory = Readonly<{ displayName: string; entries: readonly PlayerRatingHistoryEntry[] }>;
 
 export async function listLeaderboard(baseUrl: string): Promise<LeaderboardRating[]> {
   const response = await fetch(`${baseUrl}/api/benchmarks/leaderboard`);
@@ -171,6 +185,12 @@ export async function listPlayerLeaderboard(baseUrl: string): Promise<PlayerLead
   const response = await fetch(`${baseUrl}/api/players/leaderboard`);
   if (!response.ok) throw new Error(`Listing the human leaderboard failed (${response.status})`);
   return ((await response.json()) as { ratings: PlayerLeaderboardRating[] }).ratings;
+}
+
+export async function getPlayerRatingHistory(baseUrl: string, publicId: string): Promise<PlayerRatingHistory> {
+  const response = await fetch(`${baseUrl.replace(/\/+$/, "")}/api/players/${encodeURIComponent(publicId)}/history`);
+  if (!response.ok) throw new Error(`Loading player rating history failed (${response.status})`);
+  return ((await response.json()) as { history: PlayerRatingHistory }).history;
 }
 
 export async function createTable(baseUrl: string, input: { name: string; style: TableStyle; mode?: TableMode; scoring: TableScoring; aggression?: Aggression; listed: boolean }): Promise<{ id: string } | { error: string }> {
