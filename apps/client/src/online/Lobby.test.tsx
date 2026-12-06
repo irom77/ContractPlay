@@ -50,10 +50,13 @@ function setup(options: { benchmarkAdmin?: LobbyApi["benchmarkAdmin"]; list?: ()
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
 describe("Lobby", () => {
-  it("links to the human leaderboard from the lobby", async () => {
+  it("keeps the human leaderboard in its panel without a duplicate header button", async () => {
     setup();
-    const link = await screen.findByRole("link", { name: "Human leaderboard" });
-    expect(link.getAttribute("href")).toBe("#/players");
+    expect(await screen.findByRole("region", { name: "Human leaderboard" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Human leaderboard" })).toBeNull();
+    const fullLeaderboard = screen.getByRole("button", { name: "Full leaderboard" });
+    await userEvent.setup().click(fullLeaderboard);
+    expect(window.location.hash).toBe("#/players");
   });
 
   it("links admins to /admin from the top row, and no one else", async () => {
