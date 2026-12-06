@@ -16,6 +16,7 @@ import { loadIdentity, saveIdentity, type Identity } from "./identity.js";
 import { SignInTour } from "./SignInTour.js";
 import { currentAccount, requestMagicLink, signOut, updateDisplayName, type AccountSession } from "./auth.js";
 import { ReloadButton } from "../table/ReloadButton.js";
+import { LeaderboardRatingInfo } from "./LeaderboardRatingInfo.js";
 
 import { syncOnlineHands } from "./handHistory.js";
 import { syncBotResults } from "./botResultsSync.js";
@@ -183,6 +184,7 @@ function HumanLeaderboardPanel({ baseUrl, api }: { baseUrl: string; api: LobbyAp
   return <section className={`lobby-panel collapsible-panel${open ? " open" : ""}`} aria-label="Human leaderboard">
     <div className="section-heading">
       <PanelToggle title="Human leaderboard" open={open} controls="lobby-player-leaderboard" onToggle={() => setOpen((value) => !value)} />
+      <LeaderboardRatingInfo />
     </div>
     {open ? <div id="lobby-player-leaderboard" className="collapsible-body">
       {failed ? <p className="quiet-copy">Couldn't load the human leaderboard right now.</p>

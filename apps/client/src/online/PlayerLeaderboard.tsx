@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ReloadButton } from "../table/ReloadButton.js";
+import { LeaderboardRatingInfo } from "./LeaderboardRatingInfo.js";
 
 type PlayerRating = Readonly<{
   displayName: string;
@@ -43,7 +44,7 @@ export function PlayerLeaderboard({ baseUrl }: { baseUrl: string }) {
   return <main className="app-shell"><section className="empty-table lobby" aria-label="Human player leaderboard">
     <div className="start-bar"><span className="brand"><span className="brand-mark">C</span>ContractPlay</span>
       <span className="table-tools-row"><a className="secondary-button" href="/#/online">Back to lobby</a><ReloadButton /></span></div>
-    <section className="lobby-panel player-leaderboard-panel"><h1>Human leaderboard</h1>
+    <section className="lobby-panel player-leaderboard-panel"><div className="section-heading"><h1>Human leaderboard</h1><LeaderboardRatingInfo /></div>
       <p className="quiet-copy">One rating across completed authenticated sessions. Each rubber contributes one result; only server-recorded play counts.</p>
       {error ? <p role="alert">The human leaderboard is unavailable right now. Try again later.</p>
         : ratings === undefined ? <p role="status">Loading human ratings…</p>

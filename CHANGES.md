@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Explain human leaderboard ratings.** An info icon beside the Human leaderboard heading opens a short explanation of Glicko-2, session results, and when a rating becomes ranked.
 - **Keep lobby actions and ratings in separate columns.** Open tables, Play, and New duplicate session are grouped in the first column; Human leaderboard appears above Bot leaderboard in the second. The columns stack on narrow screens.
 - **Human player leaderboard.** The lobby and solo/online game menus link to `#/players`; the lobby also shows its top human ratings in a panel above Bot leaderboard. The full page shows ranked and provisional individuals using one running Glicko-2 rating across completed authenticated rubbers. Players are included automatically under their account display names; recording begins at rollout, with no historical backfill. Duplicate human sessions can be added as rating inputs later. Requires D1 migration `0012_human_player_ratings.sql`.
 - **Leave an email for feedback follow-up.** Players can optionally include an email with a feedback report; admins see a reply link in that report's private detail view.
