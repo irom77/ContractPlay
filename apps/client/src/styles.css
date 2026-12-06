@@ -623,6 +623,9 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
 
 /* ---------- Online lobby ---------- */
 .lobby { justify-content: flex-start; }
+.lobby-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 16px; width: min(1160px, 100%); margin: 0 auto; }
+.lobby-activity-column, .lobby-leaderboard-column { display: grid; align-content: start; gap: 12px; min-width: 0; }
+.lobby-columns .lobby-panel { width: 100%; }
 .lobby-panel { display: grid; gap: 12px; width: min(560px, 100%); border-radius: 10px; padding: 14px 16px; background: rgba(8, 28, 24, .62); text-align: left; }
 .mission-panel { gap: 10px; padding: 16px 18px; }
 .mission-panel h2 { margin: 0; color: var(--gold); font-family: inherit; font-size: 18px; font-weight: 800; line-height: 1.25; }
@@ -682,6 +685,7 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
   .lobby { padding-top: 14px; }
   .lobby > .start-bar { position: static; flex-wrap: wrap; gap: 10px; width: 100%; }
   .lobby .start-bar .table-tools-row { justify-content: flex-start; }
+  .lobby-columns { grid-template-columns: minmax(0, 1fr); }
 }
 .online-seating .section-heading { flex-wrap: wrap; gap: var(--u); }
 .table-rename { flex-wrap: wrap; min-width: 0; }

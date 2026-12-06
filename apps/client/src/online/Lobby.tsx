@@ -481,6 +481,8 @@ function LobbyTables({ resultsSynced, expandedPanels, identity, baseUrl, storage
             <ReloadButton />
           </span>
         </div>
+        <div className="lobby-columns">
+        <div className="lobby-activity-column" aria-label="Play and open tables">
         <section className={`lobby-panel collapsible-panel${tablesOpen ? " open" : ""}`} aria-label="Open tables">
           <div className="section-heading">
             <PanelToggle title="Open tables" open={tablesOpen} controls="lobby-open-tables" onToggle={() => setTablesOpen((open) => !open)}
@@ -573,8 +575,12 @@ function LobbyTables({ resultsSynced, expandedPanels, identity, baseUrl, storage
           <button className="primary-button" type="submit" disabled={creating}>Create session</button>
           </div> : null}
         </form>
+        </div>
+        <div className="lobby-leaderboard-column" aria-label="Leaderboards">
         <HumanLeaderboardPanel baseUrl={baseUrl} api={api} />
         <BotLeaderboardPanel baseUrl={baseUrl} api={api} />
+        </div>
+        </div>
         {alert ? <p className="error-message" role="alert">{alert}</p> : null}
       </section>
     </main>
