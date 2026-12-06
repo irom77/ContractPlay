@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { MAX_MESSAGE_BYTES, PROTOCOL_VERSION, parseClientMessage } from "@contractplay/protocol";
 import type { ServerMessage, TableScoring, TableStyle, TableSummary } from "@contractplay/protocol";
-import { botCharacter, SEATS, type Aggression, type Seat } from "@contractplay/core";
+import { botCharacter, SEATS, summarizeRubber, type Aggression, type Seat } from "@contractplay/core";
 import type { BenchmarkTableAssignment } from "@contractplay/benchmark";
 import { BenchmarkStore } from "./benchmark-store.js";
 import { BOT_PAUSE_MS, botToAct, botWake, chooseBotAction, dealBotSessionHand, dealsNow, createTable, isReplayHand, nextWake, observerViewFor, reduce, replayVulnerability, seatSessionBots, summaryOf, viewFor } from "@contractplay/table";
@@ -10,6 +10,8 @@ import { lobbyOf } from "./lobby-object.js";
 import { AuthStore } from "./auth-store.js";
 import { DealArchive } from "./deal-archive.js";
 import type { Account } from "./auth-store.js";
+import { PlayerRatingStore } from "./player-rating-store.js";
+import type { PlayerSessionOutcome } from "./player-ratings.js";
 
 /** Only read on the internal TABLES binding; the Worker always removes public values. */
 export const VERIFIED_ACCOUNT_HEADER = "X-ContractPlay-Account";
@@ -17,6 +19,8 @@ export type VerifiedAccount = Pick<Account, "id" | "primaryPlayerId" | "displayN
 
 const STATE_KEY = "state";
 const REPORTED_HAND = "benchmarkReportedHand";
+const PENDING_PLAYER_RESULT = "pendingPlayerRatingResult";
+const PLAYER_RESULT_RETRY_MS = 10_000;
 /** Bump when the executable built-in bidding/play strategy changes. */
 export const BENCHMARK_ENGINE_VERSION = "contractplay-bots-v1";
 const isFinished = (state: TableState): boolean => state.game?.phase === "complete" || state.game?.phase === "passed-out";
@@ -276,6 +280,8 @@ export class TableObject extends DurableObject<Env> {
     if (state) {
       await this.reconcile();
       const current = await this.load();
+      const pendingRating = await this.ctx.storage.get<readonly PlayerSessionOutcome[]>(PENDING_PLAYER_RESULT);
+      if (pendingRating) await this.persistPlayerResult(pendingRating);
       const due = current ? botWake(current) : undefined;
       if (current?.benchmark && isFinished(current)) await this.reportFinishedSessionHand(current);
       if (current?.benchmark && current.benchmark.engineVersion !== BENCHMARK_ENGINE_VERSION) {
@@ -419,7 +425,9 @@ export class TableObject extends DurableObject<Env> {
     }));
     const report = state?.benchmark && isFinished(state) && await this.ctx.storage.get<number>(REPORTED_HAND) !== state.handNumber
       ? now + 10_000 : Infinity;
-    const at = Math.min(report, wake === undefined ? Infinity : (wake > now ? wake : now + floorMs), backstop, hello);
+    const pendingRating = await this.ctx.storage.get<readonly PlayerSessionOutcome[]>(PENDING_PLAYER_RESULT);
+    const playerRetry = pendingRating ? now + PLAYER_RESULT_RETRY_MS : Infinity;
+    const at = Math.min(report, playerRetry, wake === undefined ? Infinity : (wake > now ? wake : now + floorMs), backstop, hello);
     if (at === Infinity) await this.ctx.storage.deleteAlarm();
     else await this.ctx.storage.setAlarm(at);
   }
@@ -450,6 +458,9 @@ export class TableObject extends DurableObject<Env> {
     if (out.state === state) return out;
     // A refusal hands back the state it was given, replay board included; nothing changed, so nothing is stored.
     if (out.state === beforeReduce) return { ...out, state };
+    if (event.type === "message" && (event.message.type === "deal" || event.message.type === "leave")) {
+      await this.recordCompletedRubber(state);
+    }
     await this.save(out.state);
     await this.reportFinishedSessionHand(out.state);
     await this.broadcast(out.state);
@@ -534,8 +545,57 @@ export class TableObject extends DurableObject<Env> {
 
   /** Removes the lobby entry first, so a failed removal leaves the table for the alarm's retry instead of a stale lobby row. */
   private async expire(state: TableState, closeSockets = false): Promise<void> {
+    await this.recordCompletedRubber(state);
+    if (await this.ctx.storage.get<readonly PlayerSessionOutcome[]>(PENDING_PLAYER_RESULT)) {
+      await this.arm(state, PLAYER_RESULT_RETRY_MS);
+      return;
+    }
     await this.lobby().remove(state.id);
     await this.erase(closeSockets);
+  }
+
+  /** A rubber is finalized only when play advances, a player leaves, or the table expires. */
+  private async recordCompletedRubber(state: TableState): Promise<void> {
+    if (state.scoring !== "rubber" || !state.rubberTracking || !state.rubberParticipants || !state.rubber) return;
+    const summary = summarizeRubber(state.rubber);
+    if (!summary.winner || !summary.wonOn || state.rubber.hands.some(hand => hand.invalidated)) return;
+    const sessionId = `${state.id}:rubber:${summary.wonOn}`;
+    const outcomes: PlayerSessionOutcome[] = state.rubberParticipants.map(({ player, side }) => ({
+      playerId: player, sessionId, format: "rubber", side, outcome: side === summary.winner ? 1 : 0, completedAt: state.turnSince
+    }));
+    await this.persistPlayerResult(outcomes);
+  }
+
+  /** Resolve authenticated seats before writing; unresolved identities are ignored, and D1 failures retry durably. */
+  private async persistPlayerResult(outcomes: readonly PlayerSessionOutcome[]): Promise<void> {
+    try {
+      const playerIds = [...new Set(outcomes.map(row => row.playerId))];
+      if (!playerIds.length) {
+        await this.ctx.storage.delete(PENDING_PLAYER_RESULT);
+        return;
+      }
+      const linked = await this.env.DB.prepare(`SELECT i.player_id AS playerId, a.primary_player_id AS accountPlayerId
+        FROM account_player_identities i JOIN accounts a ON a.id = i.account_id
+        WHERE i.player_id IN (${playerIds.map(() => "?").join(",")})`).bind(...playerIds).all<{ playerId: string; accountPlayerId: string }>();
+      const accountIdentity = new Map(linked.results.map(row => [row.playerId, row.accountPlayerId]));
+      const canonical = new Map<string, PlayerSessionOutcome>();
+      for (const row of outcomes) {
+        const accountPlayerId = accountIdentity.get(row.playerId);
+        if (!accountPlayerId) continue;
+        canonical.set(`${accountPlayerId}\u0000${row.side}`, { ...row, playerId: accountPlayerId });
+      }
+      const authenticated = [...canonical.values()];
+      if (!authenticated.some(row => row.side === "NS") || !authenticated.some(row => row.side === "EW")) {
+        await this.ctx.storage.delete(PENDING_PLAYER_RESULT);
+        return;
+      }
+      const status = await new PlayerRatingStore(this.env.DB).recordResult(authenticated);
+      if (status === "conflict") console.error("player rating session conflict", outcomes[0]?.sessionId);
+      await this.ctx.storage.delete(PENDING_PLAYER_RESULT);
+    } catch (error) {
+      await this.ctx.storage.put(PENDING_PLAYER_RESULT, outcomes);
+      console.warn("table: player rating write failed; durable retry scheduled", outcomes[0]?.sessionId, error);
+    }
   }
 
   private async erase(closeSockets = true): Promise<void> {

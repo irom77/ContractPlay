@@ -28,7 +28,17 @@ export class PlayerRatingStore {
       FROM account_player_identities WHERE player_id IN (${uniqueIds.map(() => "?").join(",")})`).bind(...uniqueIds).all<{ playerId: string; accountId: string }>();
     const accountByPlayer = new Map(identities.results.map(row => [row.playerId, row.accountId]));
     if (uniqueIds.some(id => !accountByPlayer.has(id))) return "unlinked";
-    const outcomes = input.map(row => Object.freeze({ ...row, playerId: accountByPlayer.get(row.playerId)! }));
+    const canonical = new Map<string, PlayerSessionOutcome>();
+    for (const row of input) {
+      const mapped = Object.freeze({ ...row, playerId: accountByPlayer.get(row.playerId)! });
+      const key = `${mapped.playerId}\u0000${mapped.side}`;
+      const previous = canonical.get(key);
+      if (previous && (previous.outcome !== mapped.outcome || previous.completedAt !== mapped.completedAt || previous.format !== mapped.format)) {
+        throw new RangeError("Conflicting player identities in a session side");
+      }
+      canonical.set(key, mapped);
+    }
+    const outcomes = [...canonical.values()];
     const evidence = JSON.stringify([...outcomes].sort((a, b) => a.playerId.localeCompare(b.playerId) || a.side.localeCompare(b.side)));
     const existing = await this.db.prepare("SELECT evidence_json AS evidence FROM player_rating_results WHERE session_id = ?")
       .bind(sessionId).first<{ evidence: string }>();

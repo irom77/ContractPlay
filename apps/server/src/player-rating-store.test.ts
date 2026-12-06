@@ -39,7 +39,10 @@ describe("human player rating store", () => {
     const guest = "linked-guest";
     await env.DB.prepare("INSERT INTO account_player_identities (player_id, account_id) VALUES (?, ?)").bind(guest, a.id).run();
     const store = new PlayerRatingStore(env.DB);
-    expect(await store.recordResult(session("rubber-1", guest, b.primaryPlayerId))).toBe("recorded");
+    expect(await store.recordResult([
+      ...session("rubber-1", guest, b.primaryPlayerId),
+      { playerId: a.primaryPlayerId, sessionId: "rubber-1", format: "rubber", side: "NS", outcome: 1, completedAt: 100 }
+    ])).toBe("recorded");
     await auth.updateDisplayName(a.id, "Alice Renamed");
     const rows = await store.listLeaderboard();
     expect(rows).toEqual(expect.arrayContaining([expect.objectContaining({ displayName: "Alice Renamed", sessionsPlayed: 1 })]));

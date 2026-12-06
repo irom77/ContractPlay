@@ -34,6 +34,10 @@ export type TableState = Readonly<{
   replay?: Readonly<{ dealId: string; record: HandRecord }>;
   /** A rubber table's rubber, from its first deal. A won rubber stays until the next deal starts a new one. */
   rubber?: Rubber;
+  /** Unique human identities and partnership sides recorded from each deal in this rubber. */
+  rubberParticipants?: readonly Readonly<{ player: PlayerId; side: "NS" | "EW" }>[];
+  /** Set only when participation tracking began at this rubber's first hand. */
+  rubberTracking?: true;
   /** The completed hand's captured human participants and unanimous invalidation votes. */
   invalidation?: Readonly<{ participants: readonly PlayerId[]; votes: readonly PlayerId[]; invalidated: boolean }>;
   /** Humans seated when this hand was dealt, retained even if one leaves before it ends. */

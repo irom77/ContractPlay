@@ -1,4 +1,4 @@
-import { applyAction, botCharacter, createDeck, createGameState, deal as dealCards, emptyRubber, nextRubberDeal, playContextFor, recordRubberHand, rewindTo, SEATS, shuffle } from "@contractplay/core";
+import { applyAction, botCharacter, createDeck, createGameState, deal as dealCards, emptyRubber, nextRubberDeal, playContextFor, recordRubberHand, rewindTo, SEATS, shuffle, summarizeRubber } from "@contractplay/core";
 import type { BotConfig, GameAction, GameState, Seat, SkillLevel, Vulnerability } from "@contractplay/core";
 import { createBot } from "@contractplay/bots";
 import { REPLAY_FREQUENCY } from "@contractplay/protocol";
@@ -91,7 +91,18 @@ function startHand(state: TableState, at: number, random?: () => number): Outcom
     const next = nextRubberDeal(state.rubber ?? emptyRubber(), "north");
     const game = createGameState({ deal, dealer: replayBoard?.record.dealer ?? next.dealer, vulnerability: next.vulnerability });
     const rubber = { ...next.rubber, activeHandId: rubberHandId(handNumber) };
-    return accept(base, { handNumber, game, rubber, handParticipants, ...replay, turnSince: at, lastHumanAt: at, trickJustCompleted: false });
+    const newRubber = state.handNumber === 0 || summarizeRubber(state.rubber ?? emptyRubber()).winner !== undefined;
+    const tracking = newRubber || state.rubberTracking === true;
+    const previous = newRubber ? [] : state.rubberParticipants ?? [];
+    const additions = SEATS.flatMap(seat => {
+      const occupant = state.seats[seat];
+      if (occupant.kind !== "human") return [];
+      const participant = { player: occupant.player, side: seat === "north" || seat === "south" ? "NS" as const : "EW" as const };
+      return previous.some(existing => existing.player === participant.player && existing.side === participant.side) ? [] : [participant];
+    });
+    return accept(base, { handNumber, game, rubber, handParticipants,
+      ...(tracking ? { rubberTracking: true as const, rubberParticipants: [...previous, ...additions] } : { rubberTracking: undefined, rubberParticipants: undefined }),
+      ...replay, turnSince: at, lastHumanAt: at, trickJustCompleted: false });
   }
   const game = createGameState({
     deal,
