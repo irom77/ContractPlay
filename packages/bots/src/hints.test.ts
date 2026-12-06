@@ -96,6 +96,12 @@ describe("explainBid", () => {
     expect(meaning(["1NT", "P", "4NT"])).toContain("Quantitative");
   });
 
+  it("explains a natural heart response after partner's 1NT overcall", () => {
+    const reason = meaning(["P", "P", "1C", "1NT", "P", "2H"]);
+    expect(reason).toContain("New suit opposite partner's overcall: a good suit of five or more hearts");
+    expect(reason).not.toContain("Jacoby transfer");
+  });
+
   it("explains 2 spades over 1NT as a natural weak six-card spade suit", () => {
     const calls = auction("1NT", "P", "2S");
 

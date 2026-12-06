@@ -213,8 +213,8 @@ function explainConvention(view: AuctionView, call: Contract): string | undefine
   const rhoPassed = prior.at(-1)?.bid === "pass";
   const partnersLast = ours.filter(({ seat }) => seat === partner).at(-1);
 
-  // Stayman, transfers and Gerber over an opening or overcalled 1NT / 2NT that the opponents have left alone.
-  if (first.strain === "notrump" && first.level <= 2 && theirs.every(({ index }) => index < first.index) && prior.slice(first.index + 1).every(({ bid, seat }) => seat === me || seat === partner || bid === "pass")) {
+  // Stayman, transfers and Gerber over a natural 1NT / 2NT opening that the opponents have left alone.
+  if (first.strain === "notrump" && first.level <= 2 && prior.slice(0, first.index).every(({ bid }) => bid === "pass") && theirs.every(({ index }) => index < first.index) && prior.slice(first.index + 1).every(({ bid, seat }) => seat === me || seat === partner || bid === "pass")) {
     const base = first.level + 1;
     const at = (level: number, strain: Strain) => call.level === level && call.strain === strain;
     const opener = first.level === 1 ? "1NT" : "2NT";

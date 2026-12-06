@@ -343,7 +343,7 @@ export function forcedContinuation(hand: Hand, auction: readonly PublicBid[], se
   if (live.length === 4 && opening.seat === seat && passes(3)) {
     const response = calls[2];
     if (
-      live[1]?.bid === "double" && opening.strain !== "notrump" && response && response.seat === partner && response.level === 1 &&
+      live[1]?.bid === "double" && response && response.seat === partner && response.level === 1 &&
       response.strain !== "notrump" && response.strain !== opening.strain &&
       shape(hand).hcp >= 15
     ) {
