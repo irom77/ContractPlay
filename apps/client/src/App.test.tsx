@@ -1806,6 +1806,30 @@ describe("bridge table", () => {
     expect(board.actions).toEqual(game.history.actions);
   });
 
+  it("exports all saved hands together as PBN with per-hand metadata", async () => {
+    const user = userEvent.setup();
+    const game = completedGame();
+    saveSoloData(window.localStorage, { version: 1, currentHandId: null, currentGame: null, completedHands: [
+      { id: "bulk-1", game, savedAt: "2026-10-25T12:00:00.000Z", pbnMetadata: { tags: [{ name: "Event", value: "Club Night" }] } },
+      { id: "bulk-2", game, savedAt: "2026-10-26T12:00:00.000Z" }
+    ] });
+    const createObjectURL = vi.fn().mockReturnValue("blob:contractplay-test");
+    class CapturedBlob { readonly contents: string; constructor(parts: readonly unknown[]) { this.contents = parts.map(String).join(""); } }
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    vi.stubGlobal("Blob", CapturedBlob);
+    vi.stubGlobal("URL", { createObjectURL, revokeObjectURL: vi.fn() });
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: "Start a new hand" }));
+    chooseMenu("Recent hands");
+    await user.click(screen.getByRole("button", { name: "Export all hands as PBN" }));
+    const contents = (createObjectURL.mock.calls[0]?.[0] as CapturedBlob).contents;
+    const boards = parsePbn(contents).boards;
+    expect(boards).toHaveLength(2);
+    expect(contents).toContain('[ContractPlayHandId "bulk-1"]');
+    expect(contents).toContain('[ContractPlayHandId "bulk-2"]');
+    expect(boards[0]?.tags).toContainEqual(expect.objectContaining({ name: "Event", value: "Club Night" }));
+  });
+
   it("autosaves an accepted call and resumes it after the app reloads", async () => {
     const user = userEvent.setup();
     const firstRender = render(<App />);

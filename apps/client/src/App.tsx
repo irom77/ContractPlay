@@ -909,6 +909,40 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     URL.revokeObjectURL(url);
   }
 
+  async function downloadAllHands() {
+    const contents = recentHands.map((hand) => exportPbn({
+      dealer: hand.game.dealer,
+      vulnerability: hand.game.vulnerability,
+      actions: hand.game.history.actions,
+      deal: hand.game.initialDeal,
+      ...hand.pbnMetadata,
+      tags: [
+        ...(hand.pbnMetadata?.tags ?? []),
+        { name: "ContractPlayHandId", value: hand.id },
+        { name: "ContractPlayHandName", value: savedHandName(hand) },
+        { name: "ContractPlaySavedAt", value: hand.savedAt },
+        ...(hand.record?.event ? [{ name: "Event", value: hand.record.event }] : []),
+        ...(hand.record?.board ? [{ name: "Board", value: hand.record.board }] : []),
+        ...(hand.record?.scoring ? [{ name: "Scoring", value: hand.record.scoring }] : [])
+      ],
+      ...((hand.pbnMetadata?.invalidated ?? hand.record?.invalidated) ? { invalidated: true } : {}),
+      ...((hand.pbnMetadata?.flags ?? hand.record?.flags) ? { flags: hand.pbnMetadata?.flags ?? hand.record?.flags } : {})
+    })).filter(Boolean).join("\n\n");
+    if (!contents) return;
+    if (isNativeClient()) {
+      try { await savePbnFile("contractplay-all-hands.pbn", contents); }
+      catch (error) { setMessage(`Cannot export PBN file: ${error instanceof Error ? error.message : String(error)}`); }
+      return;
+    }
+    if (typeof URL.createObjectURL !== "function") return;
+    const url = URL.createObjectURL(new Blob([contents], { type: "text/plain;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "contractplay-all-hands.pbn";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   const handCount = reviewedGame?.history.actions.length ?? 0;
 
   function viewOriginal(record: HandRecord) {
@@ -978,6 +1012,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   const recentHands = newestHands(soloData.completedHands).filter((hand, index, hands) => hands.findIndex(candidate => candidate.id === hand.id) === index);
   const recentHandsPanel = <section className="recent-panel" aria-label="Recent hands">
     <div className="section-heading"><h2>Recent hands</h2><span className="auction-count">{recentHands.length}</span></div>
+    {recentHands.length > 1 ? <><button className="secondary-button" type="button" onClick={() => { void downloadAllHands(); }}>Export all hands as PBN</button><p className="quiet-copy">Exports all {recentHands.length} hands currently saved here, including metadata.</p></> : null}
     {recentHands.length ? <ul className="recent-list">{recentHands.map((hand) => <li key={hand.id}>
       <button className="review-link" aria-label={`Review ${savedHandName(hand)}, played ${playedOn(hand)}`} onClick={() => openReview(hand)}><strong>{savedHandName(hand)}</strong><span>Played {playedOn(hand)}</span></button>
       <div className="recent-actions">{(!hand.record || hand.record.event === "Previous attempts") && !hand.pbnMetadata && hand.game.score ? <button onClick={() => replaySavedDeal(hand)} aria-label={`Play this deal again from ${savedHandName(hand)}`}>Play this deal again</button> : null}<button onClick={() => downloadHand(hand.id)} aria-label={`Export PBN of ${savedHandName(hand)}`}>Export PBN</button><button onClick={() => removeHand(hand.id)} aria-label={`Delete ${savedHandName(hand)}`}>Delete</button></div>

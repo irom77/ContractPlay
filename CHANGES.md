@@ -1,5 +1,7 @@
 # Changes
 
+- **Export all saved hands together.** Recent hands now has **Export all hands as PBN**, combining every hand still saved on this device/account into one multi-board PBN file. Each board retains PBN metadata and adds its saved hand ID, display name, and save time. Current hand-history retention remains 25 solo plus 25 online hands.
+
 ## Unreleased
 
 - **Explain suit responses to 1NT overcalls naturally.** Hints no longer describe a natural suit response to partner's 1NT overcall as a Jacoby transfer.
