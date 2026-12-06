@@ -4,7 +4,7 @@
 
 **Goal:** Add a public individual leaderboard based on authenticated online rubber results, reachable from the main game menu and lobby, with a rating model that can later accept duplicate-session outcomes.
 
-**Architecture:** Keep rating math pure in the server package and persist authoritative session evidence plus versioned rating snapshots in D1. Capture rubber results from Durable Object state transitions, resolving signed-in player IDs server-side; expose only public names and aggregate rating data. Add a distinct human leaderboard route and page while retaining the existing bot leaderboard route.
+**Architecture:** Keep rating math pure in the server package and persist authoritative session evidence plus versioned rating snapshots in D1. Capture rubber results from completed-hand participation evidence and actual Durable Object hand transitions, resolving signed-in player IDs server-side; enqueue evidence atomically with table state before D1 I/O, then apply sessions under a D1 writer lease in chronological order. Expose only public names and aggregate rating data. Add a distinct human leaderboard route and page while retaining the existing bot leaderboard route.
 
 **Tech Stack:** TypeScript, React, Cloudflare Workers and Durable Objects, D1/SQLite, Vitest.
 
@@ -29,6 +29,10 @@
 - Guest player IDs are linked to an account: results must resolve to the stable account player identity without creating duplicate leaderboard entries.
 - A player changes sides during a rubber: omit that player's result for this rubber rather than credit both sides.
 - A participant leaves and is replaced before the rubber ends: retain the earlier participant's side from their rubber hands, not only the seats occupied at completion.
+- A hand is canceled or abandoned before completion: do not include that hand's seat occupants; merge its participant evidence only after a completed or passed-out hand.
+- A human confirms the next deal before all humans are ready: retain the invalidation window until the next hand actually starts.
+- D1 writes can fail or arrive out of order across tables: retain each pending session independently, serialize rating history changes, and recompute the affected chronological suffix.
+- Admin deletion while a rating result is pending: delete the table and lobby entry while keeping the durable rating retry queue and alarm.
 - A table already in a rubber when the feature deploys: do not rate that partial rubber because earlier participant evidence is missing.
 - No results exist or the endpoint fails: the page must show a useful empty or unavailable state without breaking lobby navigation.
 

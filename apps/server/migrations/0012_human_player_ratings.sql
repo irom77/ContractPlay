@@ -24,3 +24,10 @@ CREATE TABLE player_rating_snapshots (
   PRIMARY KEY (result_id, account_id)
 );
 CREATE INDEX player_rating_snapshots_latest ON player_rating_snapshots(account_id, rated_at DESC, result_id);
+
+-- Serialize rating-history rebuilds across table Durable Objects. Expired leases recover from a worker crash.
+CREATE TABLE player_rating_write_lock (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  token TEXT NOT NULL,
+  expires_at INTEGER NOT NULL
+);

@@ -36,6 +36,8 @@ export type TableState = Readonly<{
   rubber?: Rubber;
   /** Unique human identities and partnership sides recorded from each deal in this rubber. */
   rubberParticipants?: readonly Readonly<{ player: PlayerId; side: "NS" | "EW" }>[];
+  /** Human occupants of the currently dealt hand; merged into rubber history only when it completes. */
+  rubberHandParticipants?: readonly Readonly<{ player: PlayerId; side: "NS" | "EW" }>[];
   /** Set only when participation tracking began at this rubber's first hand. */
   rubberTracking?: true;
   /** The completed hand's captured human participants and unanimous invalidation votes. */
@@ -155,7 +157,7 @@ export const withoutKeys = (state: TableState, ...keys: (keyof TableState)[]): T
   Object.fromEntries(Object.entries(state).filter(([k]) => !(keys as string[]).includes(k))) as TableState;
 
 /** The state with no hand on the table, as before the first deal; a replay goes with its hand. */
-export const withoutGame = (state: TableState): TableState => withoutKeys(state, "game", "replay", "nextHandReady");
+export const withoutGame = (state: TableState): TableState => withoutKeys(state, "game", "replay", "nextHandReady", "rubberHandParticipants");
 
 /** The state with no pending claim and no rejection notice. */
 export const withoutClaim = (state: TableState): TableState =>

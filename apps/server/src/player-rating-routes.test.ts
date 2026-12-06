@@ -15,7 +15,7 @@ beforeAll(async () => {
   await env.DB.exec(migration.replace(/--[^\n]*/g, "").replace(/\n/g, " "));
 });
 beforeEach(async () => {
-  await env.DB.batch(["player_rating_snapshots", "player_rating_results", "account_player_identities", "sessions", "accounts"]
+  await env.DB.batch(["player_rating_snapshots", "player_rating_results", "player_rating_write_lock", "account_player_identities", "sessions", "accounts"]
     .map(table => env.DB.prepare(`DELETE FROM ${table}`)));
 });
 

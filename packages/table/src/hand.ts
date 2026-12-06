@@ -94,14 +94,14 @@ function startHand(state: TableState, at: number, random?: () => number): Outcom
     const newRubber = state.handNumber === 0 || summarizeRubber(state.rubber ?? emptyRubber()).winner !== undefined;
     const tracking = newRubber || state.rubberTracking === true;
     const previous = newRubber ? [] : state.rubberParticipants ?? [];
-    const additions = SEATS.flatMap(seat => {
+    const rubberHandParticipants = SEATS.flatMap(seat => {
       const occupant = state.seats[seat];
       if (occupant.kind !== "human") return [];
       const participant = { player: occupant.player, side: seat === "north" || seat === "south" ? "NS" as const : "EW" as const };
-      return previous.some(existing => existing.player === participant.player && existing.side === participant.side) ? [] : [participant];
+      return [participant];
     });
     return accept(base, { handNumber, game, rubber, handParticipants,
-      ...(tracking ? { rubberTracking: true as const, rubberParticipants: [...previous, ...additions] } : { rubberTracking: undefined, rubberParticipants: undefined }),
+      ...(tracking ? { rubberTracking: true as const, rubberParticipants: previous, rubberHandParticipants } : { rubberTracking: undefined, rubberParticipants: undefined, rubberHandParticipants: undefined }),
       ...replay, turnSince: at, lastHumanAt: at, trickJustCompleted: false });
   }
   const game = createGameState({
@@ -142,6 +142,10 @@ export function record(state: TableState, action: GameAction, at: number, byHuma
   const trickJustCompleted = action.type === "play" && game.phase === "play" && game.currentTrick.length === 0;
   let totals = state.totals;
   const rubber = state.rubber && game.phase === "complete" ? { rubber: recordRubberHand(state.rubber, rubberHandId(state.handNumber), game) } : {};
+  const completedRubberParticipants = (game.phase === "complete" || game.phase === "passed-out") && state.rubberTracking
+    ? { rubberParticipants: [...(state.rubberParticipants ?? []), ...(state.rubberHandParticipants ?? []).filter(participant =>
+      !(state.rubberParticipants ?? []).some(existing => existing.player === participant.player && existing.side === participant.side))], rubberHandParticipants: undefined }
+    : {};
   if (scoringOf(state) === "duplicate" && game.phase === "complete" && game.score && game.contract) {
     // score is signed from North-South's side: the side that scored plus is credited
     const { score } = game.score;
@@ -152,7 +156,7 @@ export function record(state: TableState, action: GameAction, at: number, byHuma
   const invalidation = game.phase === "complete" && scoringOf(state) === "rubber" && !state.sessionId ? { invalidation: {
     participants: state.handParticipants ?? SEATS.flatMap((seat) => state.seats[seat].kind === "human" ? [state.seats[seat].player] : []), votes: [], invalidated: false
   } } : {};
-  return accept(withoutClaim(state), { game, totals, ...rubber, ...invalidation, seats, turnSince: at, trickJustCompleted, ...(byHuman ? { lastHumanAt: at } : {}) });
+  return accept(withoutClaim(state), { game, totals, ...rubber, ...completedRubberParticipants, ...invalidation, seats, turnSince: at, trickJustCompleted, ...(byHuman ? { lastHumanAt: at } : {}) });
 }
 
 /** Records one captured human participant's vote. A unanimous vote marks the rubber entry without hiding the hand. */

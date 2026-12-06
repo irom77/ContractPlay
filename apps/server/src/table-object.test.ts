@@ -12,7 +12,7 @@ import playerRatingMigration from "../migrations/0012_human_player_ratings.sql?r
 import { PlayerRatingStore } from "./player-rating-store.js";
 import { DealArchive } from "./deal-archive.js";
 import { createDeck, deal } from "@contractplay/core";
-import type { GameAction } from "@contractplay/core";
+import type { GameAction, GameState } from "@contractplay/core";
 
 const origin = "https://bridge.example";
 const config = { ...env, AUTH_PUBLIC_ORIGIN: origin };
@@ -37,7 +37,7 @@ const scoredRubberHand = (handId: string, side: "NS" | "EW" = "NS", invalidated 
   handId, below: { NS: side === "NS" ? 100 : 0, EW: side === "EW" ? 100 : 0 }, above: { NS: 0, EW: 0 }, ...(invalidated ? { invalidated: true } : {})
 });
 
-function finishedRubberState(id: string, participants: readonly { player: string; side: "NS" | "EW" }[], invalidated = false): TableState {
+function finishedRubberState(id: string, participants: readonly { player: string; side: "NS" | "EW" }[], invalidated = false, reviewOpen = false): TableState {
   const players = participants.slice(0, 4);
   const hands = invalidated
     ? [scoredRubberHand("hand-1"), scoredRubberHand("hand-2", "EW", true), scoredRubberHand("hand-3")]
@@ -45,6 +45,8 @@ function finishedRubberState(id: string, participants: readonly { player: string
   return { ...createTable({ id, name: "Ratings", style: "SAYC", scoring: "rubber", listed: false, at: 1 }), handNumber: hands.length,
     turnSince: 200, rubberTracking: true, rubberParticipants: players,
     rubber: { hands, activeHandId: `hand-${hands.length}` },
+    ...(reviewOpen ? { game: { phase: "complete" } as GameState, handParticipants: players.map(({ player }) => player),
+      invalidation: { participants: players.map(({ player }) => player), votes: [], invalidated: false } } : {}),
     seats: { north: { kind: "human", player: players[0]!.player, name: "N", since: 1 }, east: { kind: "human", player: players[1]!.player, name: "E", since: 1 },
       south: { kind: "human", player: players[2]!.player, name: "S", since: 1 }, west: { kind: "human", player: players[3]!.player, name: "W", since: 1 } } };
 }
@@ -131,9 +133,29 @@ describe("human rubber rating capture", () => {
     });
     await runInDurableObject(env.TABLES.get(env.TABLES.idFromName(id)), instance => (instance as unknown as {
       dispatch(event: unknown): Promise<unknown>
-    }).dispatch({ type: "message", player: participants[0]!.player, message: { type: "leave" }, at: 201 }));
+    }).dispatch({ type: "message", player: participants[0]!.player, message: { type: "deal" }, at: 201 }));
     expect(await env.DB.prepare("SELECT session_id AS id FROM player_rating_results").all()).toMatchObject({ results: [{ id: `${id}:rubber:hand-2` }] });
     expect(await new PlayerRatingStore(env.DB).listLeaderboard()).toHaveLength(3);
+  });
+
+  it("keeps the invalidation window open after an early next-deal confirmation", async () => {
+    const id = await table();
+    const now = Date.now();
+    const seated = await Promise.all(Array.from({ length: 4 }, () => account()));
+    const participants = seated.map(({ account: player }, index) => ({ player: player.primaryPlayerId, side: index % 2 === 0 ? "NS" as const : "EW" as const }));
+    await runInDurableObject(env.TABLES.get(env.TABLES.idFromName(id)), (instance, storage) => {
+      const fixture = { ...finishedRubberState(id, participants, false, true), turnSince: now, lastHumanAt: now };
+      (instance as unknown as { state: TableState | null }).state = fixture;
+      return storage.storage.put("state", fixture);
+    });
+    const dispatch = (player: string, message: unknown) => runInDurableObject(env.TABLES.get(env.TABLES.idFromName(id)), instance =>
+      (instance as unknown as { dispatch(event: unknown): Promise<unknown> }).dispatch({ type: "message", player, message, at: now + 1 }));
+    await dispatch(participants[0]!.player, { type: "deal" });
+    expect((await stored(id))?.nextHandReady).toEqual([participants[0]!.player]);
+    expect(await env.DB.prepare("SELECT count(*) AS count FROM player_rating_results").first()).toEqual({ count: 0 });
+    for (const participant of participants) await dispatch(participant.player, { type: "invalidateHand" });
+    expect((await stored(id))?.rubber?.hands.some(hand => hand.invalidated)).toBe(true);
+    expect(await env.DB.prepare("SELECT count(*) AS count FROM player_rating_results").first()).toEqual({ count: 0 });
   });
 
   it("excludes a winning rubber containing any invalidated hand", async () => {
@@ -146,7 +168,7 @@ describe("human rubber rating capture", () => {
       return storage.storage.put("state", fixture);
     });
     await runInDurableObject(env.TABLES.get(env.TABLES.idFromName(id)), instance => (instance as unknown as { dispatch(event: unknown): Promise<unknown> })
-      .dispatch({ type: "message", player: participants[0]!.player, message: { type: "leave" }, at: 201 }));
+      .dispatch({ type: "message", player: participants[0]!.player, message: { type: "deal" }, at: 201 }));
     expect(await env.DB.prepare("SELECT count(*) AS count FROM player_rating_results").first()).toEqual({ count: 0 });
   });
 
@@ -162,11 +184,11 @@ describe("human rubber rating capture", () => {
       return storage.storage.put("state", fixture);
     });
     await runInDurableObject(env.TABLES.get(env.TABLES.idFromName(id)), instance => (instance as unknown as { dispatch(event: unknown): Promise<unknown> })
-      .dispatch({ type: "message", player: a!, message: { type: "leave" }, at: 201 }));
+      .dispatch({ type: "message", player: a!, message: { type: "deal" }, at: 201 }));
     expect((await new PlayerRatingStore(env.DB).listLeaderboard()).map(({ displayName }) => displayName)).toHaveLength(2);
   });
 
-  it("retains a pending result and retries it from the alarm after D1 fails", async () => {
+  it("keeps multiple pending rubbers through admin deletion and retries each after D1 recovers", async () => {
     const id = await table();
     const seated = await Promise.all(Array.from({ length: 4 }, () => account()));
     const participants = seated.map(({ account: player }, index) => ({ player: player.primaryPlayerId, side: index % 2 === 0 ? "NS" as const : "EW" as const }));
@@ -178,14 +200,26 @@ describe("human rubber rating capture", () => {
     await env.DB.exec("CREATE TRIGGER fail_player_rating_insert BEFORE INSERT ON player_rating_results BEGIN SELECT RAISE(FAIL, 'temporary failure'); END");
     try {
       await runInDurableObject(env.TABLES.get(env.TABLES.idFromName(id)), instance => (instance as unknown as { dispatch(event: unknown): Promise<unknown> })
-        .dispatch({ type: "message", player: participants[0]!.player, message: { type: "leave" }, at: Date.now() }));
+        .dispatch({ type: "message", player: participants[0]!.player, message: { type: "deal" }, at: Date.now() }));
+      const nextRubber = { ...finishedRubberState(id, participants), handNumber: 4,
+        turnSince: Date.now(), lastHumanAt: Date.now(), rubber: { hands: [scoredRubberHand("hand-3"), scoredRubberHand("hand-4")], activeHandId: "hand-4" } };
+      await runInDurableObject(env.TABLES.get(env.TABLES.idFromName(id)), (instance, storage) => {
+        (instance as unknown as { state: TableState | null }).state = nextRubber;
+        return storage.storage.put("state", nextRubber);
+      });
+      await runInDurableObject(env.TABLES.get(env.TABLES.idFromName(id)), instance => (instance as unknown as { dispatch(event: unknown): Promise<unknown> })
+        .dispatch({ type: "message", player: participants[0]!.player, message: { type: "deal" }, at: Date.now() }));
     } finally {
       await env.DB.exec("DROP TRIGGER fail_player_rating_insert");
     }
-    expect(await runInDurableObject(env.TABLES.get(env.TABLES.idFromName(id)), (_instance, storage) => storage.storage.get("pendingPlayerRatingResult"))).toBeTruthy();
+    expect(await runInDurableObject(env.TABLES.get(env.TABLES.idFromName(id)), (_instance, storage) => storage.storage.get(`pendingPlayerRatingResult:${id}:rubber:hand-2`))).toBeTruthy();
+    expect(await runInDurableObject(env.TABLES.get(env.TABLES.idFromName(id)), (_instance, storage) => storage.storage.get(`pendingPlayerRatingResult:${id}:rubber:hand-4`))).toBeTruthy();
+    expect(await runInDurableObject(env.TABLES.get(env.TABLES.idFromName(id)), instance => (instance as unknown as { deleteAdmin(): Promise<boolean> }).deleteAdmin())).toBe(true);
+    expect(await stored(id)).toBeUndefined();
     await runInDurableObject(env.TABLES.get(env.TABLES.idFromName(id)), instance => (instance as unknown as { alarm(): Promise<void> }).alarm());
-    expect(await env.DB.prepare("SELECT count(*) AS count FROM player_rating_results").first()).toEqual({ count: 1 });
-    expect(await runInDurableObject(env.TABLES.get(env.TABLES.idFromName(id)), (_instance, storage) => storage.storage.get("pendingPlayerRatingResult"))).toBeUndefined();
+    expect(await env.DB.prepare("SELECT count(*) AS count FROM player_rating_results").first()).toEqual({ count: 2 });
+    expect(await runInDurableObject(env.TABLES.get(env.TABLES.idFromName(id)), (_instance, storage) => storage.storage.get(`pendingPlayerRatingResult:${id}:rubber:hand-2`))).toBeUndefined();
+    expect(await runInDurableObject(env.TABLES.get(env.TABLES.idFromName(id)), (_instance, storage) => storage.storage.get(`pendingPlayerRatingResult:${id}:rubber:hand-4`))).toBeUndefined();
   });
 });
 

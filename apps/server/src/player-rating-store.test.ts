@@ -19,7 +19,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  await env.DB.batch(["player_rating_snapshots", "player_rating_results", "account_player_identities", "sessions", "accounts"]
+  await env.DB.batch(["player_rating_snapshots", "player_rating_results", "player_rating_write_lock", "account_player_identities", "sessions", "accounts"]
     .map(table => env.DB.prepare(`DELETE FROM ${table}`)));
   a = await auth.getOrCreateAccount("a@example.test", "Alice", 1);
   b = await auth.getOrCreateAccount("b@example.test", "Bob", 1);
@@ -33,6 +33,33 @@ describe("human player rating store", () => {
     expect(await store.recordResult(evidence)).toBe("existing");
     expect(await store.recordResult(session("rubber-1", a.primaryPlayerId, b.primaryPlayerId, 101))).toBe("conflict");
     expect(await env.DB.prepare("SELECT count(*) AS count FROM player_rating_results").first()).toEqual({ count: 1 });
+  });
+
+  it("serializes overlapping updates for shared players and preserves both sessions", async () => {
+    const store = new PlayerRatingStore(env.DB);
+    const older = session("shared-older", a.primaryPlayerId, b.primaryPlayerId, 100);
+    const newer = session("shared-newer", b.primaryPlayerId, a.primaryPlayerId, 200);
+    const first = await Promise.all([store.recordResult(older), store.recordResult(newer)]);
+    for (const [index, result] of first.entries()) {
+      if (result === "busy") expect(await store.recordResult(index === 0 ? older : newer)).toBe("recorded");
+      else expect(result).toBe("recorded");
+    }
+    expect(await env.DB.prepare("SELECT count(*) AS count FROM player_rating_results").first()).toEqual({ count: 2 });
+    expect(await new PlayerRatingStore(env.DB).listLeaderboard()).toEqual(expect.arrayContaining([
+      expect.objectContaining({ displayName: "Alice", sessionsPlayed: 2 }),
+      expect.objectContaining({ displayName: "Bob", sessionsPlayed: 2 })
+    ]));
+  });
+
+  it("recomputes chronological ratings when an older result arrives late", async () => {
+    const store = new PlayerRatingStore(env.DB);
+    expect(await store.recordResult(session("later", a.primaryPlayerId, b.primaryPlayerId, 200))).toBe("recorded");
+    expect(await store.recordResult(session("earlier", b.primaryPlayerId, a.primaryPlayerId, 100))).toBe("recorded");
+    const snapshots = await env.DB.prepare(`SELECT s.result_id AS resultId, s.account_id AS accountId, s.rating, s.sessions_played AS sessionsPlayed
+      FROM player_rating_snapshots s WHERE s.result_id IN ('earlier', 'later') ORDER BY s.result_id, s.account_id`).all();
+    expect(snapshots.results).toHaveLength(4);
+    expect(await env.DB.prepare("SELECT count(*) AS count FROM player_rating_snapshots WHERE result_id = 'later' AND sessions_played = 2").first())
+      .toEqual({ count: 2 });
   });
 
   it("resolves linked guest identities to one account and looks up the current display name", async () => {

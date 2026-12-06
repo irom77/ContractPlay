@@ -411,7 +411,8 @@ describe("rubber scoring", () => {
     const fresh = sendOk(won, "p0", { type: "deal" });
     expect([fresh.game!.dealer, fresh.game!.vulnerability]).toEqual(["north", "None"]);
     expect(fresh.rubber).toEqual({ hands: [], lastDealer: "north", activeHandId: "hand-1" });
-    expect(fresh.rubberParticipants).toEqual([
+    expect(fresh.rubberParticipants).toEqual([]);
+    expect(fresh.rubberHandParticipants).toEqual([
       { player: "p0", side: "NS" }, { player: "p1", side: "EW" }, { player: "p2", side: "NS" }, { player: "p3", side: "EW" }
     ]);
     expect(fresh.rubberTracking).toBe(true);
@@ -419,13 +420,29 @@ describe("rubber scoring", () => {
 
   it("records unique human participants and sides through seat replacement for the current rubber", () => {
     const first = sendOk(fourHumans(), "p0", { type: "deal" });
-    expect(first.rubberParticipants).toEqual([
+    expect(first.rubberParticipants).toEqual([]);
+    expect(first.rubberHandParticipants).toEqual([
       { player: "p0", side: "NS" }, { player: "p1", side: "EW" }, { player: "p2", side: "NS" }, { player: "p3", side: "EW" }
     ]);
-    const betweenHandBase = withoutGame(first);
-    const betweenHands: TableState = { ...betweenHandBase, seats: { ...first.seats, east: { kind: "human", player: "replacement", name: "R", since: 5 } } };
+    const completed = passOut(first);
+    expect(completed.rubberParticipants).toEqual(first.rubberHandParticipants);
+    expect(completed.rubberHandParticipants).toBeUndefined();
+    const betweenHandBase = withoutGame(completed);
+    const betweenHands: TableState = { ...betweenHandBase, seats: { ...completed.seats, east: { kind: "human", player: "replacement", name: "R", since: 5 } } };
     const next = sendOk(betweenHands, "p0", { type: "deal" });
-    expect(next.rubberParticipants).toEqual([...first.rubberParticipants!, { player: "replacement", side: "EW" }]);
+    expect(next.rubberParticipants).toEqual(completed.rubberParticipants);
+    expect(next.rubberHandParticipants).toContainEqual({ player: "replacement", side: "EW" });
+  });
+
+  it("drops current-hand participants when a hand is canceled before completion", () => {
+    const first = sendOk(fourHumans(), "p0", { type: "deal" });
+    const canceled = sendOk(first, "p0", { type: "cancelHand" });
+    expect(canceled.rubberParticipants).toEqual([]);
+    expect(canceled.rubberHandParticipants).toBeUndefined();
+    const replacement: TableState = { ...canceled, seats: { ...canceled.seats, east: { kind: "human", player: "replacement", name: "R", since: 5 } } };
+    const next = sendOk(replacement, "p0", { type: "deal" });
+    expect(next.rubberHandParticipants).not.toContainEqual({ player: "p1", side: "EW" });
+    expect(next.rubberHandParticipants).toContainEqual({ player: "replacement", side: "EW" });
   });
 
   it("does not start rating participation tracking partway through a legacy rubber", () => {
@@ -434,6 +451,7 @@ describe("rubber scoring", () => {
     const next = sendOk(legacy, "p0", { type: "deal" });
     expect(next.rubberTracking).toBeUndefined();
     expect(next.rubberParticipants).toBeUndefined();
+    expect(next.rubberHandParticipants).toBeUndefined();
   });
 
   it("records a played hand on the rubber and leaves the running totals alone", async () => {
