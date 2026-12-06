@@ -439,7 +439,6 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
 .contract-choice-picker label { display: grid; gap: calc(.4 * var(--u)); color: var(--muted); font-size: var(--text-s); }
 .contract-choice-picker select { width: 100%; min-height: 38px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 6px; padding: 4px 8px; background: #fdfcf8; color: var(--card-black); font: 600 var(--text-m) var(--suit-font); }
 .contract-choice-picker .primary-button { grid-column: 1 / -1; }
-.hcp-badge { color: var(--gold); }
 .bid-picker { width: min(calc(46 * var(--u)), calc(100vw - 16px)); border: 1px solid rgba(255, 255, 255, .13); border-radius: calc(1.4 * var(--u)); padding: calc(1.3 * var(--u)); background: rgba(12, 40, 34, .92); box-shadow: 0 calc(1.5 * var(--u)) calc(4 * var(--u)) #0007; }
 .bid-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(.5 * var(--u)); }
 .bid-cell, .bid-special { display: flex; height: max(36px, calc(4.7 * var(--u))); align-items: center; justify-content: center; border: 0; border-radius: calc(.6 * var(--u)); padding: 0; background: #fdfcf8; color: var(--card-black); font: 800 var(--text-l)/1 var(--suit-font); cursor: pointer; }
