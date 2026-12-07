@@ -540,6 +540,23 @@ describe("Lobby", () => {
     expect(loadSoloSetup(storage)).toEqual({ ...defaultSoloSetup, opponents: "manual" });
   });
 
+  it("saves the selected setup when Play will replace an unfinished hand in another mode", async () => {
+    const user = userEvent.setup();
+    const storage = memoryStorage();
+    saveSoloSetup(storage, defaultSoloSetup);
+    const started = applyAction(createGameState({ deal: deal(createDeck()), dealer: "north", vulnerability: "None" }), { type: "bid", seat: "north", bid: "1clubs" });
+    if (!started.ok) throw new Error(started.error.message);
+    saveSoloData(storage, { ...loadSoloData(storage), currentGame: started.state });
+    const { onPlaySolo } = setup({ storage, list: () => Promise.resolve([]) });
+
+    await user.selectOptions(await screen.findByLabelText("Game mode"), "minibridge");
+    await user.selectOptions(screen.getByLabelText("Scoring"), "single");
+    await user.click(screen.getByRole("button", { name: "Play", exact: true }));
+
+    expect(onPlaySolo).toHaveBeenCalledTimes(1);
+    expect(loadSoloSetup(storage)).toMatchObject({ gameMode: "minibridge", scoring: "single" });
+  });
+
   it("does not start solo while a table is being created", async () => {
     const user = userEvent.setup();
     const { onPlaySolo } = setup({ create: () => new Promise(() => {}), list: () => Promise.resolve([]) });

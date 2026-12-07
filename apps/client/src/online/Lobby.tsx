@@ -347,7 +347,12 @@ function LobbyTables({ resultsSynced, expandedPanels, identity, baseUrl, storage
   const [tablesOpen, setTablesOpen] = useState(expandedPanels);
   const [playOpen, setPlayOpen] = useState(expandedPanels);
   const [sessionOpen, setSessionOpen] = useState(expandedPanels);
-  const [soloResumes] = useState(() => { const phase = loadSoloData(storage).currentGame?.phase; return phase === "auction" || phase === "contract-choice" || phase === "play"; });
+  const [unfinishedSoloMode] = useState(() => {
+    const game = loadSoloData(storage).currentGame;
+    return game && (game.phase === "auction" || game.phase === "contract-choice" || game.phase === "play") ? game.mode : undefined;
+  });
+  // A same-mode hand resumes; choosing a different mode starts a fresh hand, so persist its full setup first.
+  const soloResumes = unfinishedSoloMode === soloSetup.gameMode;
   const [sessionStyle, setSessionStyle] = useState<TableStyle>("SAYC");
   const [sessionTables, setSessionTables] = useState(2);
   const [sessionBoards, setSessionBoards] = useState(8);

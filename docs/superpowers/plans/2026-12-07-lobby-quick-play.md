@@ -22,7 +22,7 @@
 - Collapsed Play panel: the quick-start action is visible and starts solo play without opening the setup form.
 - People mode: the solo quick-start action is hidden while the panel is set to online table creation.
 - Saved setup: quick start preserves MiniBridge, Single deals, and the other saved solo choices.
-- Unfinished hand: quick start follows the existing resume behavior and does not overwrite the saved setup.
+- Unfinished hand: resume only when its game mode matches the selected mode; a mode change saves the new setup and starts the selected mode.
 - Expanded form: its existing Play action and settings remain available.
 
 ---

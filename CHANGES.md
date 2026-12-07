@@ -4,7 +4,7 @@
 
 ## Unreleased
 
-- **Play with last settings from the lobby.** The Play panel now has a quick-start button beside its heading when set to Me and bots. It starts from the solo setup saved on this device without opening or scrolling through the setup form; unfinished solo hands still resume as before.
+- **Play with last settings from the lobby.** The Play panel now has a quick-start button beside its heading when set to Me and bots. It starts from the solo setup saved on this device without opening or scrolling through the setup form. An unfinished hand resumes when its game mode matches the selected mode; choosing another mode saves the new setup and starts that mode.
 - **Open a human player's rating details.** Click a player on `#/players` to see what Glicko-2 and RD mean and review up to 100 completed sessions, with the result, opponents, and rating/RD before and after each one.
 - **Explain suit responses to 1NT overcalls naturally.** Hints no longer describe a natural suit response to partner's 1NT overcall as a Jacoby transfer.
 - **Continue with a strong opener after a takeout double.** After an opponent doubles a one-level opening and partner responds at the one level, a 15+ HCP opener no longer passes automatically; a five-card minor is rebid naturally. Minimum openers can still pass.
