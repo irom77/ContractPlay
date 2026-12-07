@@ -72,7 +72,7 @@ describe("Lobby", () => {
     const { onPlaySolo } = setup({ collapsed: true });
     const user = userEvent.setup();
     const tablesToggle = await screen.findByRole("button", { name: /^Open tables/ });
-    const playToggle = screen.getByRole("button", { name: /^Play/ });
+    const playToggle = screen.getByRole("button", { name: "Play Me and bots" });
     const sessionToggle = screen.getByRole("button", { name: /^New duplicate session/ });
     // Open tables comes first on the page, then Play, then the duplicate session form.
     expect(playToggle.compareDocumentPosition(sessionToggle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -100,6 +100,30 @@ describe("Lobby", () => {
     expect(onPlaySolo).toHaveBeenCalledTimes(1);
     await user.click(tablesToggle);
     expect(screen.queryByText("Friday club")).toBeNull();
+  });
+
+  it("starts solo from the collapsed Play header with the saved setup", async () => {
+    const storage = memoryStorage();
+    const lastSetup = { ...defaultSoloSetup, opponents: "bots" as const, gameMode: "minibridge" as const, scoring: "single" as const };
+    saveSoloSetup(storage, lastSetup);
+    const { onPlaySolo } = setup({ storage, collapsed: true });
+    const quickPlay = await screen.findByRole("button", { name: "Play with last settings" });
+
+    expect(screen.queryByRole("radio", { name: "Me and bots" })).toBeNull();
+    await userEvent.setup().click(quickPlay);
+
+    expect(onPlaySolo).toHaveBeenCalledTimes(1);
+    expect(loadSoloSetup(storage)).toEqual(lastSetup);
+  });
+
+  it("hides solo quick start when the Play panel is set to other people", async () => {
+    setup({ collapsed: true });
+    const user = userEvent.setup();
+    await screen.findByRole("button", { name: "Play with last settings" });
+    await user.click(screen.getByRole("button", { name: /Me and bots/ }));
+    await user.click(await screen.findByRole("radio", { name: "With other people" }));
+
+    expect(screen.queryByRole("button", { name: "Play with last settings" })).toBeNull();
   });
 
   it("changes the account name from the lobby and uses it for new table names", async () => {

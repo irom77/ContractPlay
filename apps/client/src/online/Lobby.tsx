@@ -530,6 +530,7 @@ function LobbyTables({ resultsSynced, expandedPanels, identity, baseUrl, storage
           <div className="section-heading">
             <PanelToggle title="Play" open={playOpen} controls="lobby-play" onToggle={() => setPlayOpen((open) => !open)}
               badge={<span className="panel-hint">{mode === "bots" ? "Me and bots" : "With other people"}</span>} />
+            {mode === "bots" ? <button className="secondary-button quick-play-button" type="button" onClick={play}>Play with last settings</button> : null}
             <LobbyInfo label="play">Choose Me and bots to play a solo hand on this device, or With other people to create an online table that other players can join.</LobbyInfo>
           </div>
           {playOpen ? <div id="lobby-play" className="collapsible-body">

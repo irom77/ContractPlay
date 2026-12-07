@@ -692,6 +692,7 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
   .lobby .start-bar .table-tools-row { justify-content: flex-start; }
   .lobby-columns { grid-template-columns: minmax(0, 1fr); }
 }
+@media (max-width: 520px) { .lobby form[aria-label="Play"] .section-heading { flex-wrap: wrap; } }
 .online-seating .section-heading { flex-wrap: wrap; gap: var(--u); }
 .table-rename { flex-wrap: wrap; min-width: 0; }
 .table-rename input { min-width: 0; width: 16em; max-width: 100%; height: 34px; border: 1px solid rgba(230, 235, 225, .22); border-radius: 6px; padding: 0 10px; background: #21483e; color: var(--ink); font-size: 14px; }
