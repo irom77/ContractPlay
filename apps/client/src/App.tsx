@@ -590,8 +590,8 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   useEffect(() => {
     if (!autoStart || frozen || autoStarted.current) return;
     autoStarted.current = true;
-    if (game?.phase !== "auction" && game?.phase !== "contract-choice" && game?.phase !== "play") void startHand();
-    // Only on arrival: the hand in progress when solo opened decides.
+    if ((game?.phase !== "auction" && game?.phase !== "contract-choice" && game?.phase !== "play") || game.mode !== gameMode) void startHand();
+    // Resume an unfinished hand only when it matches the mode just selected in the lobby.
   }, []);
 
   async function startHand() {

@@ -2188,6 +2188,21 @@ describe("Lobby entry", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it("starts the selected mode instead of resuming a hand in another mode", async () => {
+    let game = createGameState({ deal: deal(), dealer: "north", vulnerability: "None" });
+    const bid = applyAction(game, { type: "bid", seat: "north", bid: "1clubs" });
+    if (!bid.ok) throw new Error(bid.error.message);
+    game = bid.state;
+    saveSoloData(window.localStorage, { ...loadSoloData(window.localStorage), currentGame: game, currentHandId: "old-auction" });
+    saveSoloSetup(window.localStorage, { ...defaultSoloSetup, gameMode: "minibridge", cast: { ...defaultSoloSetup.cast, partner: "custom" } });
+
+    render(<App autoStart />);
+
+    await waitFor(() => expect(loadSoloData(window.localStorage).currentGame?.mode).toBe("minibridge"));
+    expect(loadSoloData(window.localStorage).currentHandId).not.toBe("old-auction");
+    expect(loadSoloData(window.localStorage).currentGame?.auction).toHaveLength(0);
+  });
+
   it("deals once, not on every render", async () => {
     const { rerender } = render(<App autoStart />);
     await waitFor(() => expect(loadSoloData(window.localStorage).handsStarted).toBe(1));
