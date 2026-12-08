@@ -133,6 +133,15 @@ describe("bridge table", () => {
     expect(document.querySelectorAll(".hcp-badge")).toHaveLength(4);
   });
 
+  it("keeps the human's partnership declaring in solo MiniBridge against bots", async () => {
+    saveSoloSetup(window.localStorage, { ...defaultSoloSetup, opponents: "bots", seat: "east", gameMode: "minibridge" });
+    render(<App />);
+    await userEvent.click(screen.getByRole("button", { name: "Start a new hand" }));
+
+    // The bot leads, then the human controls their side's declarer or dummy.
+    expect(await screen.findByText(/Your play|Play declarer's hand|Play from dummy/)).toBeTruthy();
+  });
+
   it("opens a feedback form from the solo table menu with current game context", async () => {
     storeCurrentGame(completedGame());
     render(<App />);

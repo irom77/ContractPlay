@@ -629,6 +629,16 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       vulnerability: next?.vulnerability ?? replay?.record.vulnerability ?? vulnerability,
       mode: gameMode
     });
+    // In solo MiniBridge the player must always have a hand to play. Keep the
+    // automatic HCP declaring side in core and multiplayer, but make the
+    // player's partnership the declaring side for solo deals against bots.
+    if (playAgainstBots && nextGame.phase === "contract-choice") {
+      const humanSide = [userSeat, partnerOf(userSeat)] as const;
+      const inDealerOrder = [...SEATS.slice(SEATS.indexOf(nextGame.dealer)), ...SEATS.slice(0, SEATS.indexOf(nextGame.dealer))];
+      const declarer = inDealerOrder.find((seat) => humanSide.includes(seat) &&
+        nextGame.highCardPoints![seat] === Math.max(...humanSide.map((member) => nextGame.highCardPoints![member])))!;
+      nextGame = { ...nextGame, currentActor: declarer };
+    }
     if (nextGame.phase === "contract-choice") {
       const declarer = nextGame.currentActor;
       const dummy = partnerOf(declarer);
