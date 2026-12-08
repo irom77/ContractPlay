@@ -91,3 +91,8 @@
 - Alternate the solo MiniBridge single-deal dealer between N-S and E-W each hand, starting from the configured dealer. Keep the human's selected seat fixed, and let the human play the declaring partnership's cards when that side is theirs. A dealer setting explicitly changed during a hand applies to the next deal.
 - Keep imported/replayed dealer values and rubber dealer rotation intact.
 - Regression coverage: solo MiniBridge starts in play, online MiniBridge starts with a contract, and solo MiniBridge single-deal play alternates North to East to North.
+
+### Online HCP rotation follow-up
+
+- For fresh online MiniBridge hands with exactly one human in each partnership, alternate the strictly stronger HCP partnership by hand number (North-South on hand 1, East-West on hand 2). This ensures a human controls the declaring side on every hand; tied deals are reshuffled. Other table compositions and replay or duplicate-session boards keep their existing deal source.
+- Implementation plan: [`2026-12-08-online-minibridge-hcp-rotation.md`](2026-12-08-online-minibridge-hcp-rotation.md).

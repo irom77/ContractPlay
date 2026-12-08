@@ -1,4 +1,4 @@
-import { SEATS, createDeck, createGameState, deal, validatePlay } from "@contractplay/core";
+import { SEATS, createDeck, createGameState, deal, shuffle, validatePlay } from "@contractplay/core";
 import type { GameAction, Seat } from "@contractplay/core";
 import { describe, expect, it } from "vitest";
 import { botToAct, botWake, chooseBotAction, dealBotSessionHand, dealsNow, isReplayHand, readyNeeded, replayVulnerability } from "./hand.js";
@@ -11,6 +11,19 @@ import type { TableState } from "./state.js";
 const act = (state: TableState, action: GameAction) =>
   ({ type: "act" as const, handNumber: state.handNumber, revision: state.revision, action });
 const pass = (seat: Seat): GameAction => ({ type: "bid", seat, bid: "pass" });
+
+function oppositeHumanPartnerships(): TableState {
+  const table = fourHumans("rubber");
+  return {
+    ...table,
+    mode: "minibridge",
+    seats: {
+      ...table.seats,
+      south: { kind: "bot", skill: "advanced" },
+      west: { kind: "bot", skill: "advanced" }
+    }
+  };
+}
 
 
 function expectTotals(done: TableState): void {
@@ -83,6 +96,68 @@ describe("replayed hands", () => {
 });
 
 describe("dealing", () => {
+  it("alternates the stronger HCP partnership and MiniBridge declarer across four fresh online hands", () => {
+    let table = oppositeHumanPartnerships();
+    const random = seededRandom(2026);
+
+    for (let handNumber = 1; handNumber <= 4; handNumber++) {
+      const started = sendOk(table, "p0", { type: "deal" }, handNumber, random);
+      const game = started.game!;
+      const hcp = game.highCardPoints!;
+      const ns = hcp.north + hcp.south;
+      const ew = hcp.east + hcp.west;
+      const target = handNumber % 2 === 1 ? "NS" : "EW";
+      expect(game.dealer).toBe(SEATS[(handNumber - 1) % 4]);
+      expect(game.vulnerability).toBe("None");
+      expect(ns === ew ? "tie" : ns > ew ? "NS" : "EW").toBe(target);
+      expect(["north", "south"].includes(game.contract!.declarer)).toBe(target === "NS");
+
+      // Model the next between-hands table state while retaining the same durable hand number.
+      table = withoutGame(started);
+    }
+  });
+
+  it("rejects a tied HCP deal and retries for the even-hand EW target", () => {
+    const random = seededRandom(6);
+    const first = createGameState({ deal: deal(shuffle(createDeck(), seededRandom(6))), dealer: "east", vulnerability: "None", mode: "minibridge" });
+    expect(first.highCardPoints!.north + first.highCardPoints!.south).toBe(first.highCardPoints!.east + first.highCardPoints!.west);
+
+    const started = sendOk({ ...oppositeHumanPartnerships(), handNumber: 1 }, "p0", { type: "deal" }, 1, random);
+    const hcp = started.game!.highCardPoints!;
+    expect(hcp.east + hcp.west).toBeGreaterThan(hcp.north + hcp.south);
+    expect(["east", "west"].includes(started.game!.contract!.declarer)).toBe(true);
+  });
+
+  it("constrains a fresh MiniBridge deal when an injected replay is for another hand", () => {
+    const staleReplay = { index: 99, dealId: "stale-deal", record: replayRecord };
+    const started = sendOk({ ...oppositeHumanPartnerships(), replayBoard: staleReplay }, "p0", { type: "deal" }, 1, seededRandom(91));
+    const hcp = started.game!.highCardPoints!;
+
+    expect(started.replay).toBeUndefined();
+    expect(hcp.north + hcp.south).toBeGreaterThan(hcp.east + hcp.west);
+  });
+
+  it("leaves ineligible online deals unconstrained and preserves injected boards", () => {
+    const randomSeed = 91;
+    const expectedFresh = deal(shuffle(createDeck(), seededRandom(randomSeed)));
+    const oneHuman = { ...oppositeHumanPartnerships(), seats: { ...oppositeHumanPartnerships().seats, east: { kind: "bot" as const, skill: "advanced" as const } } };
+    const threeHumans = { ...fourHumans("rubber"), mode: "minibridge" as const, seats: { ...fourHumans("rubber").seats, west: { kind: "bot" as const, skill: "advanced" as const } } };
+    const sameSideHumans = { ...oppositeHumanPartnerships(), seats: { ...oppositeHumanPartnerships().seats, east: { kind: "bot" as const, skill: "advanced" as const }, south: { kind: "human" as const, player: "p1", name: "P1", since: 2 } } };
+    const auction = { ...oppositeHumanPartnerships(), mode: "auction" as const };
+
+    for (const state of [oneHuman, threeHumans, sameSideHumans, auction]) {
+      const started = sendOk(state, "p0", { type: "deal" }, 1, seededRandom(randomSeed));
+      expect(started.game!.initialDeal).toEqual(expectedFresh);
+    }
+
+    const replay = sendOk({ ...oppositeHumanPartnerships(), replayBoard: { index: 0, dealId: "deal-1", record: replayRecord } }, "p0", { type: "deal" }, 1, seededRandom(randomSeed));
+    expect(replay.game!.initialDeal).toEqual(replayRecord.deal);
+
+    const sharedDeal = deal(createDeck());
+    const session = sendOk({ ...oppositeHumanPartnerships(), sessionId: "session", sessionBoard: { index: 0, number: 1, deal: sharedDeal, dealer: "east", vulnerability: "EW" } }, "p0", { type: "deal" }, 1, seededRandom(randomSeed));
+    expect(session.game!.initialDeal).toEqual(sharedDeal);
+  });
+
   it("automatically chooses a MiniBridge contract before showing the hand to players", () => {
     const started = sendOk({ ...fourHumans("rubber"), mode: "minibridge" }, "p0", { type: "deal" }, 1, seededRandom(4));
     expect(started.game?.phase).toBe("play");

@@ -84,7 +84,7 @@ function startHand(state: TableState, at: number, random?: () => number): Outcom
   // Every deal drops the injected board and the last hand's replay; a replayed hand then gets its own.
   const base = withoutKeys(state, "replayBoard", "replay", "nextHandReady", "invalidation");
   const handParticipants = SEATS.flatMap((seat) => state.seats[seat].kind === "human" ? [state.seats[seat].player] : []);
-  const deal = sessionBoard?.deal ?? replayBoard?.record.deal ?? dealCards(shuffle(createDeck(), random));
+  const deal = sessionBoard?.deal ?? replayBoard?.record.deal ?? dealFreshHand(state, handNumber, random ?? Math.random);
   if (scoringOf(state) === "rubber") {
     // Rubber deals rotate the dealer from North and take vulnerability from games won; a won rubber starts a new one.
     // A replay keeps its own dealer but the rubber's vulnerability, and the rotation carries on as if it had not.
@@ -113,6 +113,23 @@ function startHand(state: TableState, at: number, random?: () => number): Outcom
   });
   game = autoSelectMiniBridgeContract(game);
   return accept(base, { handNumber, game, handParticipants, ...replay, turnSince: at, lastHumanAt: at, trickJustCompleted: false });
+}
+
+function dealFreshHand(state: TableState, handNumber: number, random: () => number): ReturnType<typeof dealCards> {
+  const humans = SEATS.filter((seat) => state.seats[seat].kind === "human");
+  const eligible = state.mode === "minibridge" && !state.sessionId &&
+    humans.length === 2 && humans.some((seat) => seat === "north" || seat === "south") &&
+    humans.some((seat) => seat === "east" || seat === "west");
+  if (!eligible) return dealCards(shuffle(createDeck(), random));
+
+  const target = handNumber % 2 === 1 ? "NS" : "EW";
+  for (;;) {
+    const deal = dealCards(shuffle(createDeck(), random));
+    const points = createGameState({ deal, dealer: "north", vulnerability: "None", mode: "minibridge" }).highCardPoints!;
+    const ns = points.north + points.south;
+    const ew = points.east + points.west;
+    if ((target === "NS" && ns > ew) || (target === "EW" && ew > ns)) return deal;
+  }
 }
 
 function autoSelectMiniBridgeContract(game: GameState): GameState {

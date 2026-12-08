@@ -551,7 +551,7 @@ describe("Lobby", () => {
 
     await user.selectOptions(await screen.findByLabelText("Game mode"), "minibridge");
     await user.selectOptions(screen.getByLabelText("Scoring"), "single");
-    await user.click(screen.getByRole("button", { name: "Play", exact: true }));
+    await user.click(screen.getByRole("button", { name: "Play" }));
 
     expect(onPlaySolo).toHaveBeenCalledTimes(1);
     expect(loadSoloSetup(storage)).toMatchObject({ gameMode: "minibridge", scoring: "single" });
