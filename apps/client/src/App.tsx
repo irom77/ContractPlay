@@ -1129,7 +1129,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     { id: "about", label: "About ContractPlay", onSelect: () => setDialog("about") }
   ] : [
     ...(benchmarkPractice && onExitBenchmarkPractice ? [{ id: "benchmark-return", label: "Return to benchmark replay", onSelect: onExitBenchmarkPractice }] : []),
-    ...(online ? [{ id: "online", label: "Online tables", title: "Go to the online lobby; this hand is kept for later", onSelect: goOnline }] : []),
+    ...(online ? [{ id: "online", label: "Back to lobby", title: "Go to the online lobby; this hand is kept for later", onSelect: goOnline }] : []),
     ...(online ? [{ id: "player-leaderboard", label: "Human leaderboard", title: "View online human player ratings", onSelect: () => { location.hash = "#/players"; } }] : []),
     ...(claimSeat !== undefined && !soloClaimPending && !pickingClaim ? [{ id: "claim", label: "Claim", title: "Claim some or all of the remaining tricks", onSelect: () => setClaimPickedAt(game) }] : []),
     { id: "take-back", label: "Take back", disabled: !game || game.history.cursor === 0, title: "Undo the last call or card to choose again", onSelect: takeBack },

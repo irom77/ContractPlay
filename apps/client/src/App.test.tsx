@@ -422,7 +422,7 @@ describe("bridge table", () => {
     expect(menu.closest("details")!.classList.contains("game-menu")).toBe(true);
     // The hand's actions first, then this device's settings and hands, and dealing again apart at the end.
     expect(within(menu).getAllByRole("button", { hidden: true }).map((button) => button.textContent))
-      .toEqual(["Online tables", "Human leaderboard", "Take back", "Auto play this hand", "Settings", "Scores", "Recent hands", "Feedback", "About ContractPlay", "Deal a new hand"]);
+      .toEqual(["Back to lobby", "Human leaderboard", "Take back", "Auto play this hand", "Settings", "Scores", "Recent hands", "Feedback", "About ContractPlay", "Deal a new hand"]);
     chooseMenu("Human leaderboard");
     expect(location.hash).toBe("#/players");
     location.hash = "";
