@@ -884,6 +884,12 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     setMessage("");
   }
 
+  function canReplaySavedDeal(hand: SavedHand) {
+    const invalidated = hand.record?.invalidated || hand.record?.flags?.some((flag) => flag.toLowerCase() === "invalidated");
+    return !!hand.game.score && !hand.pbnMetadata && !invalidated &&
+      (!hand.record || hand.record.event === "Previous attempts");
+  }
+
   function removeHand(id: string) {
     setSoloData(deleteSavedHand(persistence.storage, id));
   }
@@ -1028,7 +1034,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     {recentHands.length > 1 ? <><button className="secondary-button" type="button" onClick={() => { void downloadAllHands(); }}>Export all hands as PBN</button><p className="quiet-copy">Exports all {recentHands.length} hands currently saved here, including metadata.</p></> : null}
     {recentHands.length ? <ul className="recent-list">{recentHands.map((hand) => <li key={hand.id}>
       <button className="review-link" aria-label={`Review ${savedHandName(hand)}, played ${playedOn(hand)}`} onClick={() => openReview(hand)}><strong>{savedHandName(hand)}</strong><span>Played {playedOn(hand)}</span></button>
-      <div className="recent-actions">{(!hand.record || hand.record.event === "Previous attempts") && !hand.pbnMetadata && hand.game.score ? <button onClick={() => replaySavedDeal(hand)} aria-label={`Play this deal again from ${savedHandName(hand)}`}>Play this deal again</button> : null}<button onClick={() => downloadHand(hand.id)} aria-label={`Export PBN of ${savedHandName(hand)}`}>Export PBN</button><button onClick={() => removeHand(hand.id)} aria-label={`Delete ${savedHandName(hand)}`}>Delete</button></div>
+      <div className="recent-actions">{canReplaySavedDeal(hand) ? <button onClick={() => replaySavedDeal(hand)} aria-label={`Play this deal again from ${savedHandName(hand)}`}>Play this deal again</button> : null}<button onClick={() => downloadHand(hand.id)} aria-label={`Export PBN of ${savedHandName(hand)}`}>Export PBN</button><button onClick={() => removeHand(hand.id)} aria-label={`Delete ${savedHandName(hand)}`}>Delete</button></div>
     </li>)}</ul> : <p className="quiet-copy">Finished hands will be saved here for review.</p>}
     {partnerRecords.length ? <><h3>Your partners</h3><ul className="recent-list partner-results" aria-label="Your partners">{partnerRecords.map((stats) =>
       <li key={stats.partner}><div className="review-link"><strong>{castMemberName(stats.partner, ownCharacters, partnerResults)}</strong>
@@ -1180,6 +1186,12 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       ? <button className="primary-button" type="button" onClick={advanceBoardSet}>Next board</button>
       : <button className="primary-button" type="button" onClick={finishBoardSet}>Finish board set</button>
     : <button className="primary-button" type="button" disabled={replayPending} onClick={startHand}>Next deal</button>;
+  const replayButton = (() => {
+    const saved = soloData.completedHands.find((hand) => hand.id === currentHandId);
+    return !isReviewing && !boardSet && saved && canReplaySavedDeal(saved)
+      ? <button className="secondary-button" type="button" onClick={() => replaySavedDeal(saved)}>Play this deal again</button>
+      : null;
+  })();
   const handOver = phase === "complete" || phase === "passed-out";
   const fieldResult = shownRecord ? <FieldResult
     record={shownRecord}
@@ -1191,6 +1203,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       {handOver && replayOriginal(shownRecord) ? <button className="secondary-button" type="button" onClick={() => viewOriginal(shownRecord)}>View original play</button> : null}
       {handOver && !isReviewing && soloData.completedHands.some((hand) => hand.id === currentHandId) && !soloData.completedHands.find((hand) => hand.id === currentHandId)?.pbnMetadata?.invalidated && !currentRecord?.invalidated
         ? <button className="secondary-button" type="button" onClick={() => setCurrentPbnMetadata((metadata) => ({ ...metadata, invalidated: true }))}>Invalidate hand</button> : null}
+      {replayButton}
       {nextButton}
     </>} /> : null;
   // A replayed rubber hand is still set against the deal's earlier results, above the scorecard.
@@ -1212,7 +1225,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
           const marked = saved?.pbnMetadata?.invalidated || saved?.pbnMetadata?.tags?.some((tag) => tag.name.toLowerCase() === "invalidated" && tag.value.toLowerCase() === "yes");
           return saved && !isReviewing && !marked ? <button className="secondary-button" type="button" onClick={() => setCurrentPbnMetadata((metadata) => ({ ...metadata, invalidated: true }))}>Invalidate hand</button> : null;
         })()}
-        {nextButton}{backButton}
+        {replayButton}{nextButton}{backButton}
       </>}
     </section> : null}
     {phase === "passed-out" && !(inRubber && scorecardClosed) ? <section className={`score-panel ${inRubber ? "scorecard-panel" : ""}`} aria-label="Hand result">{originalTag}<h2>Passed out</h2>

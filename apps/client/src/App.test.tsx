@@ -1929,6 +1929,25 @@ describe("bridge table", () => {
     // Playing a saved deal again is not a new hand: it does not count towards replays.
     expect(saved.handsStarted).toBeUndefined();
   });
+
+  it("starts another attempt on the completed result's deal", async () => {
+    const user = userEvent.setup();
+    const finished = completedGame();
+    storeCurrentGame(finished);
+    render(<App />);
+
+    const result = within(screen.getByRole("region", { name: "Hand result" }));
+    await user.click(result.getByRole("button", { name: "Play this deal again" }));
+
+    const saved = JSON.parse(window.localStorage.getItem("contractplay.solo")!);
+    expect(saved.currentGame.initialDeal).toEqual(finished.initialDeal);
+    expect(saved.currentGame.history.actions).toEqual([]);
+    expect(saved.currentRecord).toMatchObject({
+      scoring: "MP",
+      event: "Previous attempts",
+      field: [{ nsScore: finished.score!.score, multiplicity: 1, artificial: false }]
+    });
+  });
 });
 
 describe("solo deal replays", () => {

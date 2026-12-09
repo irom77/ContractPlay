@@ -4,6 +4,7 @@
 
 ## Unreleased
 
+- **Replay a completed solo hand from its result.** Eligible saved hands now offer **Play this deal again** beside **Next deal**, starting a fresh attempt on the same deal with earlier results in its comparison field. Imported hands and invalidated results cannot be replayed this way.
 - **Always play your side in solo MiniBridge.** Against bots, your partnership declares every hand, so the bots cannot play the whole deal when their side has more high-card points. Multiplayer MiniBridge still chooses the declaring side by high-card points.
 - **Rotate the declaring side in two-human online MiniBridge.** On fresh hands with one human in each partnership, the strictly stronger HCP side alternates North-South, then East-West, so each human controls the declaring side. Tied deals are reshuffled; replay and duplicate-session boards keep their recorded deal.
 - **Play with last settings from the lobby.** The Play panel now has a quick-start button beside its heading when set to Me and bots. It starts from the solo setup saved on this device without opening or scrolling through the setup form. An unfinished hand resumes when its game mode matches the selected mode; choosing another mode saves the new setup and starts that mode.
