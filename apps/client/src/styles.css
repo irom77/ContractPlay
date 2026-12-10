@@ -472,6 +472,15 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
 .bid-special:disabled { opacity: .28; cursor: not-allowed; }
 
 .score-panel { position: absolute; z-index: 5; top: 50%; left: 50%; display: grid; justify-items: center; gap: calc(1.4 * var(--u)); min-width: calc(40 * var(--u)); border: 1px solid rgba(255, 255, 255, .13); border-radius: calc(1.4 * var(--u)); padding: calc(3 * var(--u)) calc(4 * var(--u)); background: rgba(12, 40, 34, .94); box-shadow: 0 calc(1.5 * var(--u)) calc(4 * var(--u)) #0007; text-align: center; transform: translate(-50%, -50%); }
+.rubber-victory-overlay { position: absolute; z-index: 2; inset: 0; display: grid; align-content: center; justify-items: center; gap: calc(1.2 * var(--u)); border-radius: inherit; padding: calc(3 * var(--u)); background: rgba(8, 28, 24, .94); color: var(--gold); animation: rubber-victory-overlay 3.6s ease-in-out forwards; }
+.rubber-victory-overlay strong { font: 800 max(24px, calc(6 * var(--u)))/1.1 var(--suit-font); }
+.rubber-victory-overlay span { color: #f5f0d8; font-size: var(--text-l); font-weight: 700; }
+@keyframes rubber-victory-overlay {
+  0% { opacity: 0; transform: scale(.94); }
+  12%, 72% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.02); }
+}
+@media (prefers-reduced-motion: reduce) { .rubber-victory-overlay { animation: none; } }
 .score-panel h2 { margin: 0; font: 700 max(20px, calc(4 * var(--u)))/1.1 var(--suit-font); }
 .score-panel h2 .red-card { color: #ff6b62; }
 .score-panel .original-tag { margin: 0 0 calc(.4 * var(--u)); color: var(--gold); font-size: var(--text-s); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
@@ -774,6 +783,7 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
 
 /* ---------- Online table ---------- */
 .online-seat-label { display: flex; flex-wrap: wrap; align-items: center; gap: calc(.6 * var(--u)); max-width: max(140px, calc(30 * var(--u))); border-radius: 7px; padding: calc(.4 * var(--u)) calc(1 * var(--u)); background: rgba(8, 28, 24, .55); font-size: var(--text-m); font-weight: 700; }
+.solo-hints-indicator { display: inline-flex; align-items: center; border: 1px solid rgba(240, 190, 60, .75); border-radius: 999px; padding: 1px calc(.65 * var(--u)); background: rgba(240, 190, 60, .16); color: var(--gold); font: 800 max(8px, calc(1.15 * var(--u)))/1.25 system-ui, sans-serif; letter-spacing: .045em; white-space: nowrap; }
 .online-table { --u: min(1.25vh, .9vw); }
 /* During the auction the hand and the bidding box share the height with the seats, so both stay a size smaller than
    the online unit would make them and the box never covers the top or bottom seat. */

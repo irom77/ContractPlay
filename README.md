@@ -48,7 +48,7 @@
   <img src="docs/screenshots/play.png" alt="Card play: the contract and trick count in the status card, dummy across the table, the current trick, and the last trick beside the winner's place" width="49%" />
 </p>
 <p align="center">
-  <img src="docs/screenshots/hints.png" alt="Hints switched on: high-card points, the suggested bid highlighted with its reason, and partner's opening bid explained" width="49%" />
+  <img src="docs/screenshots/hints.png" alt="Hints switched on: HINTS badges beside the seats, high-card points, the suggested bid with its reason, and partner's opening bid explained" width="49%" />
 </p>
 
 ---

@@ -878,6 +878,7 @@ describe("bridge table", () => {
     const hints = screen.getByRole("switch", { name: "Hints" });
 
     expect(hints.getAttribute("aria-checked")).toBe("false");
+    expect(container.querySelector(".solo-hints-indicator")).toBeNull();
     expect(container.querySelector(".hand-points, .hinted-bid, .call-meaning")).toBeNull();
     // Call meanings are available with Hints off.
     await user.click(screen.getByRole("button", { name: "Explain North's 1 spades" }));
@@ -886,6 +887,8 @@ describe("bridge table", () => {
     expect(container.querySelector(".call-meaning")).toBeNull();
 
     await user.click(hints);
+
+    expect(container.querySelectorAll(".solo-hints-indicator")).toHaveLength(4);
 
     const points = game.hands.south.reduce((total, card) => total + ({ A: 4, K: 3, Q: 2, J: 1 }[card.rank as string] ?? 0), 0);
     expect(container.querySelector(".hand-points")?.textContent).toBe(`${points} HCP`);
@@ -905,6 +908,7 @@ describe("bridge table", () => {
     render(<App />);
     expect(screen.getByRole("switch", { name: "Hints" }).getAttribute("aria-checked")).toBe("true");
     await user.click(screen.getByRole("switch", { name: "Hints" }));
+    expect(document.querySelector(".solo-hints-indicator")).toBeNull();
     expect(document.querySelector(".hand-points, .hinted-bid")).toBeNull();
     expect(screen.getByRole("button", { name: "Explain North's 1 spades" })).toBeTruthy();
   });
@@ -1147,6 +1151,7 @@ describe("bridge table", () => {
 
     // The stored rubber was already over, so this hand's score is ignored and the panel offers a fresh rubber.
     const card = within(screen.getByRole("region", { name: "Hand result" })).getByRole("region", { name: "Scorecard" });
+    expect(screen.queryByRole("status", { name: "Rubber victory" })).toBeNull();
     expect(within(card).getByRole("status").textContent).toMatch(/E–W win the rubber 2–0[\s\S]*Final score N–S 0 · E–W 920 · E–W by 920 points/);
     expect(within(card).getByRole("region", { name: "Last hand's points" }).textContent).toMatch(/E–W: \+700 rubber bonus \(2–0 in games\)/);
     await user.click(within(card).getByRole("button", { name: "Play another rubber" }));

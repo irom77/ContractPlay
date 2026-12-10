@@ -119,7 +119,7 @@ describe("Root", () => {
     vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(new Response(null, { status: 401 }))));
     location.hash = "#/table/ABC234";
     render(<Root />);
-    expect(screen.getByLabelText("Your name")).toBeTruthy();
+    expect(await screen.findByLabelText("Your name")).toBeTruthy();
     await userEvent.setup().click(screen.getByRole("button", { name: "Back to lobby" }));
     expect(location.hash).toBe("#/online");
   });

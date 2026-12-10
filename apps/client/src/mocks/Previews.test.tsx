@@ -254,6 +254,7 @@ const expectations: Record<string, () => Promise<void> | void> = {
     ]);
   },
   "solo-result": () => {
+    expect(screen.queryByRole("status", { name: "Rubber victory" })).toBeNull();
     const result = screen.getByRole("region", { name: "Hand result" });
     expect(result.textContent).toMatch(/4♠ by North/);
     const card = within(result).getByRole("region", { name: "Scorecard" });
@@ -266,6 +267,9 @@ const expectations: Record<string, () => Promise<void> | void> = {
     for (const seat of ["North", "East", "South", "West"]) expect(screen.getByRole("group", { name: `${seat} calls` })).toBeTruthy();
   },
   "solo-rubber-won": () => {
+    const victory = screen.getByRole("status", { name: "Rubber victory" });
+    expect(victory.textContent).toContain("You");
+    expect(victory.textContent).toContain("South");
     const card = within(screen.getByRole("region", { name: "Hand result" })).getByRole("region", { name: "Scorecard" });
     expect(within(card).getByRole("status").textContent).toMatch(/We win the rubber 2–0/);
     expect(within(card).getByRole("region", { name: "Last hand's points" }).textContent).toMatch(/\+700 rubber bonus/);

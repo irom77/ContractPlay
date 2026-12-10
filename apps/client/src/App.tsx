@@ -1003,6 +1003,10 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   const closeFeedback = () => { setDialog(undefined); setFeedbackDiagnostics(undefined); setFeedbackScreenshot(undefined); };
   const rubberSummary = summarizeRubber(rubber);
   const rubberUnderway = !!rubber.lastDealer && !rubberSummary.winner;
+  const rubberVictorySide = rubberSummary.winner;
+  const rubberVictoryHand = rubberSummary.wonOn;
+  const [rubberVictoryVisible, setRubberVictoryVisible] = useState(false);
+  const rubberVictoryDismissedFor = useRef<string | undefined>(undefined);
   const dealSettings = <>
     <label>Scoring<select aria-label="Scoring" value={scoring} onChange={(event) => chooseScoring(event.target.value as ScoringFormat)}><option value="rubber">Rubber bridge</option><option value="single">Single deals</option></select></label>
     {scoring === "single" || !rubberUnderway ? <label>{scoring === "rubber" ? "First dealer" : "Dealer"}<select aria-label="Dealer" value={dealer} onChange={(event) => setDealer(event.target.value as Seat)}>{seats.map((seat) => <option key={seat} value={seat}>{seatNames[seat]}</option>)}</select></label> : null}
@@ -1051,6 +1055,29 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   const dialogTitles: Record<MenuDialog, string> = { settings: "Settings", rubber: "Scores", hands: "Recent hands", about: "ContractPlay", feedback: "Send feedback" };
   // The scorecard calls the user's partnership "We" against bots; otherwise the compass sides.
   const sideNames = playAgainstBots ? weTheySideNames(userSeat === "north" || userSeat === "south" ? "NS" : "EW") : compassSideNames;
+  const inRubber = !isReviewing && !!currentHandId && rubber.activeHandId === currentHandId;
+  const scorecardClosed = !!currentHandId && closedScorecard === currentHandId;
+  const rubberVictoryPhase = shownGame?.phase;
+  useEffect(() => {
+    const resultVisible = inRubber && rubberVictoryPhase === "complete" && !!rubberVictorySide && rubberVictoryHand === currentHandId &&
+      !isReviewing && !scorecardClosed && !lastTrickOpen && temporaryTrick?.handId !== currentHandId;
+    if (!resultVisible || !currentHandId || !rubberVictorySide) {
+      setRubberVictoryVisible(false);
+      return;
+    }
+    const key = `${currentHandId}:${rubberVictorySide}`;
+    if (rubberVictoryDismissedFor.current === key) return;
+    setRubberVictoryVisible(true);
+    const timer = window.setTimeout(() => {
+      rubberVictoryDismissedFor.current = key;
+      setRubberVictoryVisible(false);
+    }, 3600);
+    return () => window.clearTimeout(timer);
+  }, [currentHandId, inRubber, isReviewing, lastTrickOpen, rubberVictoryHand, rubberVictorySide, rubberVictoryDismissedFor, rubberVictoryPhase, scorecardClosed, temporaryTrick]);
+  const rubberVictoryPlayers = rubberVictorySide
+    ? (rubberVictorySide === "NS" ? ["north", "south"] as const : ["east", "west"] as const)
+      .map((seat) => playAgainstBots && seat === userSeat ? "You" : playAgainstBots ? castCharacterAt(cast, seat, userSeat, ownCharacters)?.name ?? seatNames[seat] : seatNames[seat])
+    : [];
   const cardHands = handsOnCard(rubber, rubberSummary);
   const menuDialog = dialog === "feedback" && feedbackDiagnostics && serviceUrl()
     ? <FeedbackDialog baseUrl={serviceUrl()!} diagnostics={feedbackDiagnostics}
@@ -1119,7 +1146,6 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   // dealing again (which abandons a hand in progress) set apart at the end.
   const handLive = !isReviewing && liveTurn;
   // The live hand counts towards the rubber when it was dealt for it, whatever the scoring choice for the next deal.
-  const inRubber = !isReviewing && !!currentHandId && rubber.activeHandId === currentHandId;
   const menuItems: GameMenuItem[] = isReviewing ? [
     original
       ? { id: "exit-review", label: "Back to your result", onSelect: backToResult }
@@ -1158,7 +1184,6 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
 
   // At the end of a rubber hand the scorecard offers the next deal, or once the rubber is won, another rubber or the
   // online tables; Close puts it away to look at the cards (Scores in the menu brings it back).
-  const scorecardClosed = !!currentHandId && closedScorecard === currentHandId;
   const scorecardActions = <>
     {(() => {
       const saved = soloData.completedHands.find((hand) => hand.id === currentHandId);
@@ -1213,6 +1238,9 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   const backButton = original ? <button className="primary-button" type="button" onClick={backToResult}>{selectedHand ? "Back to the review" : "Back to your result"}</button> : null;
   const tableOverlay = <>
     {phase === "complete" && shownGame.score && contract && !(inRubber && scorecardClosed) ? <section className={`score-panel ${inRubber ? "scorecard-panel" : ""} ${displayedTrick.length ? "score-panel-hidden" : ""}`} aria-label="Hand result">
+      {rubberVictoryVisible ? <div className="rubber-victory-overlay" role="status" aria-label="Rubber victory">
+        <strong>Rubber won</strong><span>{rubberVictoryPlayers.join(" & ")}</span>
+      </div> : null}
       {originalTag}
       <h2>{contractText(contract)} by {seatNames[contract.declarer]}</h2>
       <ContractOutcome score={shownGame.score} />
@@ -1272,7 +1300,10 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
           biddingHistoryOrder={biddingHistoryOrder}
           seatLabel={(seat) => {
             const character = playAgainstBots ? castCharacterAt(cast, seat, userSeat, ownCharacters) : undefined;
-            return character ? <span className="online-seat-label bot-name-tag" title={`${character.name}: ${character.blurb}`}><span className="online-seat-name">{character.name}</span></span> : null;
+            return <>
+              {character ? <span className="online-seat-label bot-name-tag" title={`${character.name}: ${character.blurb}`}><span className="online-seat-name">{character.name}</span></span> : null}
+              {hintsOn ? <span className="solo-hints-indicator" aria-label="Hints active" title="Hints active">HINTS</span> : null}
+            </>;
           }}
           actingSeat={canAct ? actor : undefined}
           displayedTrick={displayedTrick}
