@@ -6,6 +6,18 @@ Completed checklist entries moved from [TODO.md](TODO.md), first on 2026-10-28 a
 
 - [~] Move the public online address to `bridge.romaniuk.us`. Deprecated; `https://contractplay.niuk.workers.dev` remains the public address. The DNS setup notes are retained for reference only (`docs/bridge-custom-domain-setup.md`).
 
+### Retired on 2026-12-11
+
+These seven items were removed from the active roadmap without verifying completion.
+
+- [~] Verify cross-device seat recovery and archive sync.
+- [~] Verify a deal replay live.
+- [~] Extend authorization beyond host and seated-player rules.
+- [~] Verify the live admin workflows for approving, denying and blocking players.
+- [~] Add table invitations.
+- [~] Complete web and online-table regression checks and release runbooks.
+- [~] Harden `POST /api/deals/results` against D1 write abuse.
+
 ## Foundation
 
 - [x] Establish the pnpm workspace, root scripts, and CI (workspace dependencies installed; lockfile generated; local checks pass).
