@@ -223,6 +223,10 @@ Completed checklist entries moved from [TODO.md](TODO.md), first on 2026-10-28 a
 
 ## Bots
 
+- [x] Process the 117-hand [December export](docs/superpowers/plans/2026-12-11-bot-remediation.md) with the automated replay tool (2026-12-11). Five records lacked auctions. Across the remaining 112 hands, all 8,072 proposed calls and 896 proposed opening leads were legal.
+- [x] Fix Stayman agreements, reverse bidding and opening-lead explanations and add regression tests (2026-12-11).
+- [x] Compare experimental auction-aware leads with default leads (2026-12-11). On the ten deals where leads changed, Advanced lost eight defensive tricks overall and Expert gained five. Defaults stayed unchanged.
+
 - [x] Named bots: players' own saved characters that play differently. Completed the six trait dials with the old aggressiveness presets preserved; own characters in solo with an editor, results and account sync (migration 0005); and own characters at online tables, with owner-only result attribution. Plan: `docs/superpowers/specs/2026-11-25-bot-traits-design.md` (2026-11-25).
 - [x] Allow players to configure bot aggressiveness levels (Conservative, Normal, Aggressive), alongside skill and bidding style, in solo settings and when creating an online table. Plan: `docs/superpowers/plans/2026-11-25-bot-aggressiveness.md`.
 - [x] A cast of twelve named solo bots (one per skill level and temperament) to pick as partner and each opponent, named at their seats. Plan: `docs/superpowers/plans/2026-11-25-named-bots.md`.
