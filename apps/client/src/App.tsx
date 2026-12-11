@@ -419,7 +419,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       const actorSeat = turnState.currentActor;
       // Each seat's bot is its cast character, or the custom bot (as is the bot playing for the player on auto play).
       const settings = botSettingsAt({ cast, botSkill, botAggression }, actorSeat, userSeat, ownCharacters);
-      const bot = createBot({ skill: settings.skill, biddingStyle, aggression: settings.aggression, ...(settings.traits ? { traits: settings.traits } : {}) });
+      const bot = createBot({ skill: settings.skill, partnerSkill: biddingSkill(partnerOf(actorSeat)), biddingStyle, aggression: settings.aggression, ...(settings.traits ? { traits: settings.traits } : {}) });
       const dummy = partnerOf(actorSeat);
       const action = turnState.phase === "contract-choice"
         ? { type: "chooseContract" as const, seat: actorSeat, ...chooseMiniBridgeContract(turnState.hands[actorSeat], turnState.hands[dummy], turnState.highCardPoints![actorSeat] + turnState.highCardPoints![dummy]) }
@@ -449,6 +449,8 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     (game.phase === "auction" || game.phase === "contract-choice" || game.phase === "play") &&
     !botsFinishing && (!playAgainstBots || actor === userSeat || userControlsDeclaringSide);
   // Hints are worked out for the position the user is about to act in, and dropped as soon as the position changes.
+  const biddingSkill = (seat: Seat) => playAgainstBots && (seat !== userSeat || botsFinishing)
+    ? botSettingsAt({ cast, botSkill, botAggression }, seat, userSeat, ownCharacters).skill : "expert";
   const hintGame = hintsOn && canShowHand ? game : undefined;
   const visibleBidHint = hintGame && bidHint?.game === hintGame ? bidHint : undefined;
   const visibleHint = hintGame && playHint?.game === hintGame ? playHint : undefined;
@@ -461,7 +463,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     const seat = hintGame.currentActor;
     const failed = () => { if (!cancelled) setMessage("Unable to get a hint. Please try again."); };
     if (hintGame.phase === "auction") {
-      suggestBid(hintGame.hands[seat], hintGame.auction, seat, biddingStyle).then((suggestion) => {
+      suggestBid(hintGame.hands[seat], hintGame.auction, seat, biddingStyle, biddingSkill(partnerOf(seat))).then((suggestion) => {
         if (!cancelled && isCallAvailable(hintGame, suggestion.bid)) setBidHint({ game: hintGame, ...suggestion });
       }).catch(failed);
     } else if (hintGame.phase === "play") {
@@ -474,7 +476,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       }).catch(failed);
     }
     return () => { cancelled = true; };
-  }, [hintGame, biddingStyle, solver]);
+  }, [hintGame, biddingStyle, solver, playAgainstBots, botsFinishing, userSeat, cast, botSkill, botAggression, ownCharacters]);
 
   // The user may claim on their own play turn (as declarer, on dummy's turn too); not while bots finish or in review.
   const claimSeat = canShowHand && game?.phase === "play" ? claimSeatFor(game) : undefined;
@@ -1329,14 +1331,14 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
           hintedBid={visibleBidHint?.bid}
           hintedCards={visibleHint?.cardIds}
           confirmCalls={confirmCallsOn ? {
-            meaning: (bid) => explainBid([...shownGame.auction, { seat: shownGame.currentActor, bid }], shownGame.auction.length, biddingStyle, "expert")
+            meaning: (bid) => explainBid([...shownGame.auction, { seat: shownGame.currentActor, bid }], shownGame.auction.length, biddingStyle, "expert", biddingSkill(partnerOf(shownGame.currentActor)))
           } : undefined}
           explainCall={{
             shown: shownExplanation,
             onToggle: (index) => setExplainedCall(shownExplanation === index ? undefined : { key: callsKey, index }),
             text: (index) => {
               const seat = shownGame.auction[index]!.seat;
-              return explainBid(shownGame.auction, index, biddingStyle, playAgainstBots && seat !== userSeat ? botSettingsAt({ cast, botSkill, botAggression }, seat, userSeat, ownCharacters).skill : "expert");
+              return explainBid(shownGame.auction, index, biddingStyle, biddingSkill(seat), biddingSkill(partnerOf(seat)));
             }
           }}
           tools={tableTools}

@@ -33,7 +33,7 @@ export const TRAIT_PRESETS: Readonly<Record<Aggression, BotTraits>> = {
  * `aggression` is missing from callers that predate it, and then means Normal. `traits` sets single dials over the
  * aggressiveness preset.
  */
-export type BotConfig = Readonly<{ skill: SkillLevel; biddingStyle: BiddingStyle; aggression?: Aggression; traits?: Partial<BotTraits> }>;
+export type BotConfig = Readonly<{ skill: SkillLevel; partnerSkill?: SkillLevel; biddingStyle: BiddingStyle; aggression?: Aggression; traits?: Partial<BotTraits> }>;
 
 /** The dials a bot plays with: its aggressiveness preset, then each dial its config sets. */
 export function resolveTraits(config: Pick<BotConfig, "aggression" | "traits">): BotTraits {
@@ -42,6 +42,7 @@ export function resolveTraits(config: Pick<BotConfig, "aggression" | "traits">):
 }
 export type PublicBid = Readonly<{ seat: Seat; bid: Bid }>;
 export type PlayContext = Readonly<{
+  readonly auction?: readonly PublicBid[];
   seat: Seat;
   hand: Hand;
   currentTrick: readonly Readonly<{ seat: Seat; card: Card }>[];

@@ -325,6 +325,7 @@ export function playContextFor(state: GameState, seat: Seat = state.currentActor
   return {
     seat,
     hand: state.hands[seat],
+    auction: state.auction,
     currentTrick: state.currentTrick,
     ...(state.currentTrick[0] ? { ledSuit: state.currentTrick[0].card.suit } : {}),
     ...(contract && contract.strain !== "notrump" ? { trump: contract.strain } : {}),

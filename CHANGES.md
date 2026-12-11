@@ -6,6 +6,8 @@
 
 ## Unreleased
 
+- **Bidding and lead hints.** Stayman explanations now recognize the strong 2♣–2♦–2NT sequence. Over a direct 2NT opening, partners use Puppet Stayman only when both use Expert conventions. Mixed pairs use ordinary Stayman. Bots avoid showing a longer opening suit on a reverse when the suit is actually shorter or equal. Opening-lead hints distinguish trump aces, singletons and fourth-highest leads.
+
 - **See hint status beside every seat.** A compact `HINTS` badge appears beside occupied player names in solo and online tables while hints are enabled, and disappears with the Hints switch.
 - **Celebrate a rubber win.** A brief overlay names the winning partnership above the result and scorecard in solo and online tables, with reduced-motion support.
 - **Replay a completed solo hand from its result.** Eligible saved hands now offer **Play this deal again** beside **Next deal**, starting a fresh attempt on the same deal with earlier results in its comparison field. Imported hands and invalidated results cannot be replayed this way.

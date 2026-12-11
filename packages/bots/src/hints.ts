@@ -1,4 +1,5 @@
 import { SEATS, cardId, type Bid, type Card, type Hand, type PlayContext, type PublicBid, type Seat, type SkillLevel, type Suit } from "@contractplay/core";
+import { afterStrongNotrump, puppetStayman } from "./notrump.js";
 import { createBot } from "./player.js";
 
 /**
@@ -25,6 +26,7 @@ type AuctionView = Readonly<{
   style: HintStyle;
   /** Whether the bidder uses the Expert bot's extra conventions: splinters, Reverse Drury and Lebensohl. */
   expert: boolean;
+  puppet: boolean;
 }>;
 
 const strainOrder: readonly Strain[] = ["clubs", "diamonds", "hearts", "spades", "notrump"];
@@ -56,7 +58,7 @@ export function highCardPoints(hand: Hand): number {
  * The meaning of the call at `index` in `auction`, judged from the calls made before it. `skill` is the level of the
  * player who made the call: only Expert uses splinters, Reverse Drury and Lebensohl.
  */
-export function explainBid(auction: readonly PublicBid[], index: number, style: HintStyle = "SAYC", skill: SkillLevel = "expert"): string {
+export function explainBid(auction: readonly PublicBid[], index: number, style: HintStyle = "SAYC", skill: SkillLevel = "expert", partnerSkill = skill): string {
   const entry = auction[index];
   if (!entry) return "";
   const prior = auction.slice(0, index);
@@ -68,7 +70,7 @@ export function explainBid(auction: readonly PublicBid[], index: number, style: 
   });
   const ours = bids.filter(({ seat }) => seat === me || seat === partner);
   const theirs = bids.filter(({ seat }) => seat !== me && seat !== partner);
-  const view: AuctionView = { prior, me, partner, bids, ours, theirs, style, expert: skill === "expert" };
+  const view: AuctionView = { prior, me, partner, bids, ours, theirs, style, expert: skill === "expert", puppet: puppetStayman(prior, skill, partnerSkill) };
 
   if (entry.bid === "pass") return explainPass(view);
   if (entry.bid === "double") return explainDouble(view);
@@ -207,14 +209,10 @@ function isBlackwood(view: AuctionView, asked: Placed): boolean {
   return asked.level === 4 && asked.strain === "notrump" && before.some(({ strain }) => strain !== "notrump") && partnersLast?.strain !== "notrump";
 }
 
-function explainConvention(view: AuctionView, call: Contract): string | undefined {
-  const { ours, theirs, me, partner, prior } = view;
-  const first = ours[0]!;
-  const rhoPassed = prior.at(-1)?.bid === "pass";
-  const partnersLast = ours.filter(({ seat }) => seat === partner).at(-1);
-
+function explainNotrump(ours: readonly Placed[], me: Seat, partner: Seat, call: Contract, strong: boolean): string | undefined {
+  const first = ours[0];
   // Stayman, transfers and Gerber over a natural 1NT / 2NT opening that the opponents have left alone.
-  if (first.strain === "notrump" && first.level <= 2 && prior.slice(0, first.index).every(({ bid }) => bid === "pass") && theirs.every(({ index }) => index < first.index) && prior.slice(first.index + 1).every(({ bid, seat }) => seat === me || seat === partner || bid === "pass")) {
+  if (first?.strain === "notrump" && first.level <= 2) {
     const base = first.level + 1;
     const at = (level: number, strain: Strain) => call.level === level && call.strain === strain;
     const opener = first.level === 1 ? "1NT" : "2NT";
@@ -235,7 +233,7 @@ function explainConvention(view: AuctionView, call: Contract): string | undefine
         if (call.level === 3 && isSuit(call.strain)) return isMajor(call.strain)
           ? `A six-card ${call.strain.slice(0, -1)} suit with slam interest. Forcing.`
           : `A six-card ${call.strain.slice(0, -1)} suit and an invitation to game.`;
-      } else if (at(3, "notrump")) return "Bids game: enough points opposite 20–21, with no interest in a major-suit fit. To play.";
+      } else if (at(3, "notrump")) return `Bids game opposite ${strong ? "22–24" : "20–21"} points, with no interest in a major-suit fit. To play.`;
     }
     if (ours.length === 2 && first.seat === me && ours[1]!.seat === partner) {
       const asked = ours[1]!;
@@ -257,6 +255,36 @@ function explainConvention(view: AuctionView, call: Contract): string | undefine
         if (call.level === 4 && answer >= 0) return `Answers Gerber: ${aceAnswers[answer]!.toLowerCase()}`;
       }
     }
+  }
+}
+
+function explainConvention(view: AuctionView, call: Contract): string | undefined {
+  const { ours, me, partner, prior } = view;
+  const first = ours[0]!;
+  const rhoPassed = prior.at(-1)?.bid === "pass";
+  const partnersLast = ours.filter(({ seat }) => seat === partner).at(-1);
+
+  if (view.puppet) {
+    if (ours.length === 1 && call.level === 3 && call.strain === "clubs")
+      return "Puppet Stayman asks about four- and five-card majors. It says nothing about clubs.";
+    if (ours[1]?.level === 3 && ours[1].strain === "clubs") {
+      if (ours.length === 2 && call.level === 3) {
+        if (call.strain === "diamonds") return "Puppet Stayman shows at least one four-card major and no five-card major.";
+        if (call.strain === "notrump") return "Puppet Stayman shows no four- or five-card major.";
+        if (isMajor(call.strain)) return `Puppet Stayman shows five ${call.strain}.`;
+      }
+      if (ours.length === 3 && ours[2]?.strain === "diamonds") {
+        if (call.level === 4 && call.strain === "diamonds") return "Puppet Stayman shows both four-card majors.";
+        if (call.level === 3 && isMajor(call.strain)) return `Puppet Stayman shows four ${call.strain === "hearts" ? "spades" : "hearts"}.`;
+      }
+    }
+  }
+
+  if (prior.slice(0, first.index).every(c => c.bid === "pass") &&
+      prior.slice(first.index + 1).every(({ bid, seat }) => seat === me || seat === partner || bid === "pass")) {
+    const strong = afterStrongNotrump(prior);
+    const meaning = explainNotrump(strong ? ours.slice(2) : ours, me, partner, call, strong);
+    if (meaning) return meaning;
   }
 
   if (call.level === 4 && call.strain === "notrump") {
@@ -444,7 +472,7 @@ function explainLaterBid(view: AuctionView, call: Contract): string {
   if (uncontested && ourSuits.size === 3) return "Fourth suit: artificial and forcing. It asks partner to say more about their hand and need not show the suit.";
   const opened = ours[0]!;
   if (openersRebid && uncontested && call.level === 2 && jump === 0 && partners[0]!.level === 1 && strainOrder.indexOf(suit) > strainOrder.indexOf(opened.strain)) {
-    return `Reverse: 17+ points with four or more ${suit} and longer ${opened.strain}. Forcing.`;
+    return `Reverse: 16+ points with four or more ${suit} and longer ${opened.strain}. Forcing.`;
   }
   return jump > 0
     ? `Jump in a new suit: four or more ${suit} and a strong hand. Forcing.`
@@ -480,10 +508,17 @@ export function explainPlay(context: PlayContext, card: Card): string {
 
   if (!ledSuit || !context.currentTrick.length) {
     if (context.hand.length === 1) return "Your last card.";
+    if (card.rank === "A" && card.suit === context.trump) return "Lead the ace of trumps to draw opposing trumps.";
+    if (suitCards.length === 1 && context.hand.length === 13 && card.suit !== context.trump) return "Lead your singleton" +
+      (context.trump && context.hand.some(c => c.suit === context.trump) ? " for a chance to ruff a return." : ".");
     if (isHonor && holds(value - 1)) return "Lead the top of touching honours: it sets up the cards below it.";
     if (card.rank === "A" && context.trump && card.suit !== context.trump) return "Lead the ace: against a suit contract, don't lead a low card away from an ace.";
     const fourth = [...suitCards].sort((a, b) => rankValue(b.rank) - rankValue(a.rank))[3];
-    if (fourth && cardId(fourth) === cardId(card)) return "Lead the fourth-highest card of your longest suit.";
+    if (fourth && cardId(fourth) === cardId(card)) {
+      const longest = context.hand.every(c => context.hand.filter(other => other.suit === c.suit).length <= suitCards.length);
+      return longest ? "Lead the fourth-highest card of your longest suit." : "Lead fourth-highest in this suit.";
+    }
+    if (isHonor) return "Lead an honour in this suit.";
     return "Lead a low card and keep your high cards for later.";
   }
   if (legal.length === 1) return card.suit === ledSuit ? `Your only ${ledSuit.slice(0, -1)}: you must follow suit.` : "Your last card.";
@@ -507,9 +542,9 @@ export function explainPlay(context: PlayContext, card: Card): string {
 }
 
 /** The call the Expert bot would make with this hand, and what that call means. */
-export async function suggestBid(hand: Hand, auction: readonly PublicBid[], seat: Seat, style: HintStyle = "SAYC"): Promise<BidHint> {
-  const bid = await createBot({ skill: "expert", biddingStyle: style }).chooseBid(hand, auction, seat);
-  return { bid, reason: explainBid([...auction, { seat, bid }], auction.length, style, "expert") };
+export async function suggestBid(hand: Hand, auction: readonly PublicBid[], seat: Seat, style: HintStyle = "SAYC", partnerSkill: SkillLevel = "expert"): Promise<BidHint> {
+  const bid = await createBot({ skill: "expert", partnerSkill, biddingStyle: style }).chooseBid(hand, auction, seat);
+  return { bid, reason: explainBid([...auction, { seat, bid }], auction.length, style, "expert", partnerSkill) };
 }
 
 /** The card the Expert bot would play, and why. It follows standard technique; it does not see the other hands. */

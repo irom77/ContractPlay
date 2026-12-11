@@ -1,9 +1,19 @@
-import { isMajor, isMinor, isSuit, levelOf, otherMajor, type Eval, type Handler, type Letter, type Token, type View } from "./auction.js";
+import { partnership, type PublicBid, type SkillLevel } from "@contractplay/core";
+import { toToken, isMajor, isMinor, isSuit, levelOf, otherMajor, type Eval, type Handler, type Letter, type Token, type View } from "./auction.js";
 
 /**
  * The notrump structure: Stayman, Jacoby transfers, invitations and quantitative raises after a
  * natural notrump bid of known strength, and natural bidding when an opponent overcalls a 1NT opening.
  */
+
+/** Only direct, uncontested 2NT openings use Puppet, by mutual agreement. */
+export function puppetStayman(prior: readonly PublicBid[], skill: SkillLevel, partnerSkill = skill): boolean {
+  if (skill !== "expert" || partnerSkill !== "expert") return false;
+  const start = prior.findIndex(call => call.bid !== "pass");
+  const opener = prior[start];
+  return opener?.bid === "2notrump" && prior.slice(start).every(({ bid, seat }) =>
+    bid === "pass" || partnership(seat) === partnership(opener.seat));
+}
 
 interface NotrumpBid {
   /** 1 after 1NT, 2 after 2NT. */
@@ -17,10 +27,17 @@ interface NotrumpBid {
   readonly seq: readonly Token[];
 }
 
+const strongRebid = /^2C P 2D P 2N P((?: \S+ P)*)$/;
+
+export function afterStrongNotrump(prior: readonly PublicBid[]): boolean {
+  const start = prior.findIndex(c => c.bid !== "pass");
+  return start >= 0 && strongRebid.test(prior.slice(start).map(c => toToken(c.bid)).join(" "));
+}
+
 const shapes: readonly (readonly [RegExp, 1 | 2, number, number])[] = [
   [/^1N (?:P|X)((?: \S+ P)*)$/, 1, 15, 17],
   [/^2N P((?: \S+ P)*)$/, 2, 20, 21],
-  [/^2C P 2D P 2N P((?: \S+ P)*)$/, 2, 22, 24],
+  [strongRebid, 2, 22, 24],
   [/^1[CDHS] P P 1N P((?: \S+ P)*)$/, 1, 11, 14]
 ];
 

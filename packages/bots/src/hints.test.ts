@@ -1,3 +1,4 @@
+import { trialLead } from "./leadTrial.js";
 import { applyAction, cardId, createDeck, createGameState, deal, SEATS, shuffle, type Bid, type Hand, type PlayContext, type PublicBid, type Seat } from "@contractplay/core";
 import { describe, expect, it } from "vitest";
 import { explainBid, explainPlay, highCardPoints, suggestBid, suggestPlay } from "./hints.js";
@@ -227,5 +228,81 @@ describe("play hints", () => {
         game = result.state;
       }
     }
+  });
+});
+
+describe("December export regressions", () => {
+  const holding = (shape: string) => hand(...shape.split(".").flatMap((cards, i) =>
+    [...cards].map(rank => `${["spades", "hearts", "diamonds", "clubs"][i]}:${rank}`)));
+
+  it("recognizes Stayman after a strong rebid with leading passes", () => {
+    const ask = ["P", "P", "2C", "P", "2D", "P", "2NT", "P", "3C"];
+    expect(meaning(ask)).toContain("Stayman");
+    expect(meaning([...ask, "P", "3D"])).toContain("no four-card major");
+  });
+
+  it("distinguishes Puppet answers and responder's opposite major", () => {
+    const ask = ["P", "2NT", "P", "3C", "P"];
+    expect(meaning([...ask, "3D"], "SAYC", "beginner")).toContain("no four-card major");
+    expect(meaning([...ask, "3D"])).toContain("at least one four-card major");
+    expect(meaning([...ask, "3NT"])).toContain("no four- or five-card major");
+    expect(meaning([...ask, "3H"])).toContain("five hearts");
+    expect(meaning([...ask, "3D", "P", "3S"])).toContain("four hearts");
+  });
+
+  it.each(["SAYC", "2/1"] as const)("avoids a false reverse in %s", async biddingStyle => {
+    for (const skill of ["beginner", "intermediate", "advanced", "expert"] as const) {
+      const bot = createBot({ skill, biddingStyle });
+      expect(await bot.chooseBid(holding("T43.AK43.K52.AKJ"), auction("P","1C","P","1S","P"), "east")).toBe("2notrump");
+    }
+  });
+
+  it("explains the actual trump ace lead", async () => {
+    const hint = await suggestPlay({ hand: holding("85.942.A742.A753"), seat: "west", currentTrick: [], trump: "diamonds" });
+    expect(hint.card).toEqual({ suit: "diamonds", rank: "A" });
+    expect(hint.reason).toContain("ace of trumps");
+  });
+
+  it("uses ordinary Stayman with a non-Expert partner in both directions", async () => {
+    const prior = auction("P", "2NT", "P", "3C", "P");
+    const opener = holding("964.AK9.AKQ3.A94");
+    for (const partnerSkill of ["advanced", "expert"] as const) {
+      const bot = createBot({ skill: "expert", partnerSkill, biddingStyle: "SAYC" });
+      const bid = await bot.chooseBid(opener, prior, "east");
+      expect(bid).toBe(partnerSkill === "advanced" ? "3diamonds" : "3notrump");
+      const history = [...prior, { seat: "east" as const, bid }];
+      const reason = explainBid(history, 5, "SAYC", "expert", partnerSkill);
+      expect(await suggestBid(opener, prior, "east", "SAYC", partnerSkill)).toEqual({ bid, reason });
+      expect(reason.includes("Puppet")).toBe(partnerSkill === "expert");
+      expect(explainBid(history, 3, "SAYC", partnerSkill, "expert").includes("Puppet")).toBe(partnerSkill === "expert");
+    }
+  });
+
+  it("requires a longer first suit even with reverse strength", async () => {
+    const bot = createBot({ skill: "advanced", biddingStyle: "SAYC" });
+    const prior = auction("1D", "P", "1S", "P");
+    expect(await bot.chooseBid(holding("32.AKQ2.AK32.Q32"), prior, "north")).toBe("2notrump");
+    expect(await bot.chooseBid(holding("32.AKQ2.AK432.32"), prior, "north")).toBe("2hearts");
+    expect(meaning(["1D", "P", "1S", "P", "2H"])).toContain("16+");
+  });
+
+  it.each([
+    ["Q863.A9853.J3.Q3", "hearts:5"],
+    ["JT973.J762.J8.86", "spades:J"],
+    ["K972.T9542.T.Q65", "hearts:4"],
+    ["KQT73.4.985.A872", "spades:K"]
+  ])("preserves NT leads for %s", async (shape, expected) => {
+    for (const skill of ["beginner", "intermediate", "advanced", "expert"] as const) {
+      const bot = createBot({ skill, biddingStyle: "SAYC" });
+      expect(cardId(await bot.chooseCard({ seat: "north", currentTrick: [], hand: holding(shape) }))).toBe(expected);
+    }
+  });
+
+  it("only trials a natural major or a directed lead with appropriate public evidence", () => {
+    const context = { seat: "east" as const, hand: holding("32.AKQ2.AK432.32"), currentTrick: [] };
+    expect(trialLead(context)).toBeUndefined();
+    expect(trialLead({ ...context, auction: auction("P", "P", "P", "1H", "1NT", "P", "P", "P") })?.suit).toBe("hearts");
+    expect(trialLead({ ...context, auction: auction("1NT", "P", "2C", "X", "3NT", "P", "P", "P") })?.suit).toBe("clubs");
+    expect(trialLead({ ...context, auction: auction("1NT", "P", "2C", "P", "3NT", "P", "P", "P") })).toBeUndefined();
   });
 });

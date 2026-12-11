@@ -865,6 +865,23 @@ describe("bridge table", () => {
     expect(hintedCards.every((card) => card.getAttribute("aria-label")?.endsWith("of spades"))).toBe(true);
   });
 
+  it("shows Stayman after a strong balanced rebid in solo preview and history", async () => {
+    let game = createGameState({ deal: deal(), dealer: "north", vulnerability: "None" });
+    for (const bid of ["2clubs", "pass", "2diamonds", "pass", "2notrump", "pass"] as const) {
+      const result = applyAction(game, { type: "bid", seat: game.currentActor, bid });
+      if (!result.ok) throw new Error(result.error.message);
+      game = result.state;
+    }
+    storeCurrentGame(game);
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: "3 clubs" }));
+    expect(document.querySelector(".call-preview [role=status]")?.textContent).toContain("Stayman");
+    await user.click(screen.getByRole("button", { name: "Confirm 3♣" }));
+    await user.click(screen.getByRole("button", { name: "Explain South's 3 clubs" }));
+    expect(document.querySelector(".call-meaning")?.textContent).toContain("Stayman");
+  });
+
   it("keeps hints hidden until they are switched on, then shows points, a suggested bid and call meanings", async () => {
     let game = createGameState({ deal: deal(), dealer: "north", vulnerability: "None" });
     for (const bid of ["1spades", "pass"] as const) {

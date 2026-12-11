@@ -193,6 +193,10 @@ function receive(previous: Received, view: TableViewData): Received {
   return previous.hold ? { view, hold: previous.hold } : { view };
 }
 
+function biddingSkill(info: SeatInfo) {
+  return info.kind === "bot" ? info.skill : info.kind === "human" && info.standIn ? info.standIn : "expert";
+}
+
 function publicPlayContext(game: PublicGame): PlayContext {
   const seat = game.currentActor;
   const contract = game.contract;
@@ -204,6 +208,7 @@ function publicPlayContext(game: PublicGame): PlayContext {
   return {
     seat,
     hand: game.hands[seat],
+    auction: game.auction,
     currentTrick: game.currentTrick,
     ...(game.currentTrick[0] ? { ledSuit: game.currentTrick[0].card.suit } : {}),
     ...(contract?.strain !== "notrump" && contract ? { trump: contract.strain } : {}),
@@ -438,7 +443,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
     let cancelled = false;
     const failed = () => { if (!cancelled) setNotice({ text: "Unable to get a hint. Please try again." }); };
     if (game.phase === "auction") {
-      suggestBid(game.hands[seat], game.auction, seat, view.style).then((suggestion) => {
+      suggestBid(game.hands[seat], game.auction, seat, view.style, biddingSkill(view.seats[partnerOf(seat)])).then((suggestion) => {
         if (!cancelled && isCallAvailable(game, suggestion.bid)) setBidHint({ view, ...suggestion });
       }).catch(failed);
     } else if (game.phase === "play") {
@@ -596,9 +601,8 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
       shown,
       onToggle: (index: number) => setExplainedCall(shown === index ? undefined : { handNumber: view.handNumber, auctionLength: game.auction.length, index }),
       text: (index: number) => {
-        const info = view.seats[game.auction[index]!.seat];
-        const skill = info.kind === "bot" ? info.skill : info.kind === "human" && info.standIn ? info.standIn : "expert";
-        return explainBid(game.auction, index, view.style, skill);
+        const seat = game.auction[index]!.seat;
+        return explainBid(game.auction, index, view.style, biddingSkill(view.seats[seat]), biddingSkill(view.seats[partnerOf(seat)]));
       }
     };
   };
@@ -717,7 +721,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
             onChooseContract={(choice) => act({ type: "chooseContract", seat: game.currentActor, ...choice })}
             showMiniBridgeDummy={game.phase === "contract-choice" && game.hands[partnerOf(game.currentActor)].length > 0}
             confirmCalls={confirmCallsOn ? {
-              meaning: (bid: Bid) => explainBid([...game.auction, { seat: game.currentActor, bid }], game.auction.length, view.style, "expert"),
+              meaning: (bid: Bid) => explainBid([...game.auction, { seat: game.currentActor, bid }], game.auction.length, view.style, "expert", biddingSkill(view.seats[partnerOf(game.currentActor)])),
               initial: initialSelectedCall
             } : undefined}
             onPlay={(seat, card) => act({ type: "play", seat, card })}

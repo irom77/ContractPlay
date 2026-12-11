@@ -431,6 +431,24 @@ describe("OnlineTable play", () => {
     expect((screen.getByRole("button", { name: "1 spades" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  it.each(["advanced", "expert"] as const)("uses the same Stayman agreement in preview and history with %s South", async skill => {
+    const user = userEvent.setup();
+    const service = setup();
+    let game = newGame();
+    for (const bid of ["pass", "pass", "2notrump", "pass"] as const)
+      game = apply(game, { type: "bid", seat: game.currentActor, bid });
+    const seats = { ...seatedNorth, south: { kind: "bot" as const, skill } };
+    service.push(inHand(game, ["north"], { seats }));
+    await user.click(screen.getByRole("button", { name: "3 clubs" }));
+    const preview = document.querySelector(".call-preview [role=status]")?.textContent;
+    expect(preview).toContain("Stayman");
+    expect(preview?.includes("Puppet")).toBe(skill === "expert");
+    game = apply(game, { type: "bid", seat: "north", bid: "3clubs" });
+    service.push(inHand(game, ["north"], { seats, revision: 13 }));
+    await user.click(screen.getByRole("button", { name: "Explain North's 3 clubs" }));
+    expect(document.querySelector(".call-meaning")?.textContent).toContain(preview);
+  });
+
   it("shows what a picked call means and sends it only once confirmed", async () => {
     const user = userEvent.setup();
     const service = setup();

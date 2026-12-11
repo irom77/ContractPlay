@@ -1,4 +1,5 @@
 import { SEATS, cardId, resolveTraits, type Bid, type BotConfig, type BotPlayer, type Hand, type PlayContext, type PublicBid, type Seat, type Suit } from "@contractplay/core";
+import { puppetStayman } from "./notrump.js";
 import { forcedContinuation, strongOpenerRebid } from "./forcing.js";
 import { adjustCall, traitCard } from "./traits.js";
 import { advancedCard, expertCard } from "./play.js";
@@ -1581,7 +1582,8 @@ export class BeginnerBot implements BotPlayer {
       const secondSuit = suitOrder
         .filter((suit) =>
           suit !== responseSuit && suitOrder.indexOf(suit) > openingRank && hand.filter((card) => card.suit === suit).length >= 4 &&
-          (suitOrder.indexOf(suit) > responseRank || openerPoints >= 16)
+          (suitOrder.indexOf(suit) > responseRank || (openerPoints >= 16 &&
+            hand.filter(card => card.suit === openingSuit).length > hand.filter(card => card.suit === suit).length))
         )
         .sort((a, b) => hand.filter((card) => card.suit === b).length - hand.filter((card) => card.suit === a).length || suitOrder.indexOf(b) - suitOrder.indexOf(a))[0];
       if (secondSuit) {
@@ -2814,6 +2816,11 @@ export class ExpertBot implements BotPlayer {
         ((transfer.bid === "4diamonds" && acceptance.bid === "4hearts") ||
           (transfer.bid === "4hearts" && acceptance.bid === "4spades"))
       ) return Promise.resolve("pass");
+    }
+
+    if (calls[0]?.bid === "2notrump" && (calls.length === 1 || calls[1]?.bid === "3clubs") &&
+        !puppetStayman(recorded, this.config.skill, this.config.partnerSkill)) {
+      return this.advancedBot.chooseBid(hand, recorded, seat);
     }
 
     if (calls.length === 1 && calls[0]?.seat === partner && calls[0].bid === "2notrump") {
