@@ -1,12 +1,13 @@
 // Run after pnpm build. Redirect stdout to JSONL and diff runs by decision.
 import { readFileSync } from "node:fs";
+import { createSystem } from "../packages/bots/dist/system.js";
 import { trialLead } from "../packages/bots/dist/leadTrial.js";
 import { parsePbn } from "../packages/pbn/dist/index.js";
 import { applyAction, createGameState, playContextFor, cardId, tricksWonBySide, partnership } from "../packages/core/dist/index.js";
 import { createBot, explainBid, explainPlay } from "../packages/bots/dist/index.js";
 
 const boards = parsePbn(readFileSync(process.argv[2], "utf8")).boards;
-const counts = { hands: boards.length, skipped: [], errors: [], illegal: 0, bids: 0, leads: 0 };
+const counts = { hands: boards.length, skipped: [], errors: [], illegal: 0, agreements: 0, recordedDifferences: 0, bids: 0, leads: 0 };
 for (const [index, board] of boards.entries()) {
   const number = index + 1;
   const { deal, dealer, vulnerability, actions } = board;
@@ -34,6 +35,12 @@ for (const [index, board] of boards.entries()) {
         if (type === "bid") {
           const bid = await bot.chooseBid(state.hands[seat], state.auction, seat);
           const legal = applyAction(state, { type, seat, bid }).ok;
+          const required = createSystem(state.hands[seat], state.auction, seat, biddingStyle, skill).agreed();
+          if (required) {
+            counts.agreements++;
+            if (required !== bid) throw Error("Agreement mismatch at " + key.join("/"));
+            if (required !== action.bid) counts.recordedDifferences++;
+          }
           const meaning = explainBid(recorded.state.auction, step, biddingStyle, skill);
           console.log(JSON.stringify([...key, action.bid, bid, legal, meaning]));
           if (!legal) counts.illegal++;

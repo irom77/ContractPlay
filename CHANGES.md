@@ -1,5 +1,7 @@
 # Changes
 
+- Advanced and Expert bots now play low from holdings such as ♦KQ64 when partner leads the ♦A. Play hints follow the same rule.
+
 - Use **Back to lobby** for the solo game's menu action that returns to the online lobby.
 
 - **Export all saved hands together.** Recent hands now has **Export all hands as PBN**, combining every hand saved on this device/account into one multi-board PBN file. Each board retains PBN metadata and adds its saved hand ID, display name, and save time. Hand history is no longer capped at 25 solo plus 25 online hands.

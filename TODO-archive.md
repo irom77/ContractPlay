@@ -223,6 +223,9 @@ Completed checklist entries moved from [TODO.md](TODO.md), first on 2026-10-28 a
 
 ## Bots
 
+- [x] Review bidding, leads and trick-by-trick play across all 117 available records and fix third-hand honour play (2026-12-11). The [review](docs/superpowers/plans/2026-12-11-bot-remediation.md#historical-play-review) records missing auctions and limits on seat attribution.
+- [x] Validate auction-aware leads on [5,000 independent deals](docs/superpowers/plans/2026-12-11-bot-remediation.md#independent-opening-lead-trial) at Advanced and Expert (2026-12-11). Keep current defaults given mixed results across bidding systems.
+
 - [x] Process the 117-hand [December export](docs/superpowers/plans/2026-12-11-bot-remediation.md) with the automated replay tool (2026-12-11). Five records lacked auctions. Across the remaining 112 hands, all 8,072 proposed calls and 896 proposed opening leads were legal.
 - [x] Fix Stayman agreements, reverse bidding and opening-lead explanations and add regression tests (2026-12-11).
 - [x] Compare experimental auction-aware leads with default leads (2026-12-11). On the ten deals where leads changed, Advanced lost eight defensive tricks overall and Expert gained five. Defaults stayed unchanged.

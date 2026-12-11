@@ -48,6 +48,14 @@ describe("advanced card play", () => {
     expect(await play("advanced", partnerWinning)).toEqual(card("D3"));
   });
 
+  it.each(["advanced", "expert"] as const)("%s preserves touching honours under partner's ace (export hand 10)", async (skill) => {
+    const context: PlayContext = {
+      seat: "north", declarer: "east", trump: "spades", hand: cards("DK DQ D6 D4"),
+      currentTrick: [{ seat: "south", card: card("DA") }, { seat: "west", card: card("D2") }]
+    };
+    expect(await play(skill, context)).toEqual(card("D4"));
+  });
+
   it("plays third hand high where Intermediate plays low", async () => {
     const context: PlayContext = {
       seat: "south", ledSuit: "hearts", hand: cards("HK HJ H2 C4"),

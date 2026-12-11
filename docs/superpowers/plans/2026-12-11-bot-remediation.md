@@ -4,7 +4,7 @@
 
 Use the December 11 export `contractplay-all-hands (1).pbn` in file order, starting at 1. It contains 117 hands and 1,009 calls across 112 auctions. Hands 28, 37, 38, 45 and 56 lack auctions. Exclude them from contract-dependent comparisons. The export lacks seat ownership, skill, personality and bidding system. Historical differences are leads for investigation. Require a current reproduction before assigning a defect.
 
-Keep the lead experiment outside live bot selection. Keep the raw export and account identifiers out of Git. Holdings below use spades, hearts, diamonds, clubs. Auctions omit intervening passes. Full trick play remains a separate roadmap item.
+Keep the lead experiment outside live bot selection. Keep the raw export and account identifiers out of Git. Holdings below use spades, hearts, diamonds, clubs. Auctions omit intervening passes. The follow-up below covers play through the last recorded card.
 
 ## 1. Establish replay coverage
 
@@ -47,4 +47,36 @@ After `pnpm build`, run `node scripts/audit-bots.mjs "/path/to/export.pbn" --tri
 
 The December export produced 8,072 bids and 896 leads without illegal proposals. Only hand 14 changed the selected call, from 2♥ to 2NT in all eight configurations. Live lead choices stayed unchanged.
 
-The optional trial replays the recorded contract with all four seats at the same skill. It compares defensive trick totals after the default and experimental leads. Ten deals per level changed lead. Advanced gained on two, lost on six and tied on two, yielding eight fewer tricks. Expert gained on four, lost on two and tied on four, yielding five extra tricks. On hand 27 the ♠5 alternative to ♥K cost Advanced two tricks and gained Expert one. The same ten deals and rule-based continuations provide too little evidence to change defaults. Keep the experiment offline until a larger independent sample confirms a benefit.
+The optional trial replays the recorded contract with all four seats at the same skill. It compares defensive trick totals after the default and experimental leads. Ten deals per level changed lead. Advanced gained on two, lost on six and tied on two, yielding eight fewer tricks. Expert gained on four, lost on two and tied on four, yielding five extra tricks. On hand 27 the ♠5 alternative to ♥K cost Advanced two tricks and gained Expert one. The same ten deals and rule-based continuations provide too little evidence to change defaults. The independent trial below supersedes this initial comparison.
+
+## Historical play review
+
+The latest available December 11 export contained 117 records. The earlier 45-board export added no deals or plays, and the standalone ContractPlay record matched hand 116 after parsing. There was no newer local export. This audit covers the supplied records only. The export cannot identify who chose a card or reconstruct the original bot settings.
+
+After `pnpm build`, run these commands with Node 24. Store the outputs privately because they include holdings.
+
+```sh
+node scripts/audit-bots.mjs "$PBN" > decisions.jsonl
+node scripts/review-play.mjs "$PBN" > play.jsonl
+node scripts/lead-sample.mjs > leads.jsonl
+```
+
+- All 8,072 proposed calls were legal. The agreement layer prescribed a specific call in 492 configurations and the current bots followed it every time. The 26 differences from recorded calls occurred at five positions. On 18, 82 and 101 the higher levels balance after two passes. On 102 all except Beginner double 1NT. On 100 North held six clubs and two diamonds after 1♣–1♦. All current profiles rebid 3♣ instead of the recorded 3♦ raise.
+- The 112 auction records contained 5,606 plays and 16 claims. Core validated recorded actions through completion and every proposed card from the four default skill levels. The play output lists choices from Beginner through Expert. Claims end the replay. Their legality does not establish whether the claimed tricks were certain.
+- Five records had 260 cards but no auction. Replay each fixed-column record under every strain that permits legal play. Hand 28 allowed diamonds only. Hands 37, 38, 45 and 56 allowed three or four strains each. These 16 scenarios are excluded from contract-specific totals. Neither bidding nor actual contract levels can be assessed on these five records.
+- Offline double-dummy analysis measured the change in achievable tricks after each recorded card. The last trick is forced. Of the 5,606 plays, 432 lost potential tricks with all hands visible, including 32 opening leads. These are review signals. The bots saw only public information and their permitted cards.
+- Six opening leads lost at least two potential tricks. Hands 25 and 36 led fourth-highest from five spades, 41 and 80 led from touching honours, 68 matched Beginner's low club and 103 already gets ♥4 from every current profile. The losses depend on the unseen layout. On 83, trick five, East ducked ♦2–♦4–♦5 with ♦AKQ3, losing six potential tricks. Intermediate through Expert take ♦Q. Beginner follows its simple legal-card ordering. No seat attribution is available.
+- **Corrected third-hand play.** On 10, trick one, North played ♦K from ♦KQ64 under South’s ♦A after dummy played ♦2. Advanced and Expert reproduced it. The sequence rule now requires the honour to beat partner’s card, so they follow with ♦4. This changed recommendations at 38 positions on 28 hands with auctions. There was no measured double-dummy loss on the recorded play at those positions. The fix preserves honours and retains the tested high play over a low lead.
+
+## Independent opening-lead trial
+
+After the third-hand correction, generate 5,000 fresh shuffled deals with seed 20261212. Rotate dealer and vulnerability, alternate bidding systems in blocks of 16, and run each deal at both levels. Each level produced 4,952 contracts and 48 passed-out deals. Replay changed leads in pairs with identical auctions and the same skill for all four seats. Gains count extra defensive tricks relative to the default.
+
+| Level | System | Changed | Won | Lost | Tied | Net tricks |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Advanced | SAYC | 186 | 53 | 49 | 84 | +16 |
+| Advanced | 2/1 | 161 | 46 | 52 | 63 | −3 |
+| Expert | SAYC | 171 | 50 | 53 | 68 | +21 |
+| Expert | 2/1 | 151 | 42 | 42 | 67 | −8 |
+
+**Retain current defaults.** Each level gained only 13 tricks over 4,952 contracts. Both lost tricks in 2/1 and lost more comparisons than they won overall. This trial uses simulated continuations and measures tricks, so it cannot establish a scoring benefit in human play.

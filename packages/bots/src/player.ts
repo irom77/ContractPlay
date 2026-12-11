@@ -2419,7 +2419,7 @@ export class AdvancedBot implements BotPlayer {
       const currentWinner = winningPlay(context.currentTrick, ledSuit, context.trump);
       if (currentWinner.seat === partner) {
         const sequence = topOfTouchingHonorSequence(legalCards(context).filter((card) => card.suit === ledSuit));
-        if (sequence) return sequence;
+        if (sequence && rankValue(sequence.rank) > rankValue(currentWinner.card.rank)) return sequence;
       }
     }
     const chosen = advancedCard(context);
