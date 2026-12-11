@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Celebrate a solo rubber win with a brief overlay naming the winning partnership and show a compact `HINTS` badge beside solo player names while hints are active.
+**Goal:** Celebrate a solo or online rubber win with a brief overlay naming the winning partnership and show a compact `HINTS` badge beside occupied player names while hints are active.
 
-**Architecture:** Use the existing solo rubber summary and partnership names for the overlay; keep the scorecard visible underneath and dismiss the overlay after a short animation. Extend the existing solo `TableView` seat label with an accessible, visually quiet badge when the persisted hints toggle is on.
+**Architecture:** Use the existing rubber summary and partnership names for the overlay in both table views; keep the scorecard visible underneath and dismiss the overlay after a short animation. Extend each `TableView` seat label with an accessible, visually quiet badge when the persisted hints toggle is on.
 
 **Tech Stack:** React, TypeScript, CSS, Vitest, Testing Library.
 
@@ -20,8 +20,8 @@
 ## Review Focus
 
 - No rubber winner: no victory overlay. Cover with the current non-winning rubber result state.
-- A winning side has two player names: both names appear in the overlay. Cover with the solo rubber-won preview.
-- Hints off/on: badge is absent when off and present when on, without changing the switch. Cover in `App.test.tsx`.
+- A winning side has two player names: both names appear in the overlay. Cover with solo and online rubber-won previews.
+- Hints off/on: badge is absent when off and present when on, without changing the switch. Cover in solo and online UI tests.
 - Reduced motion enabled: the overlay remains readable and does not depend on motion to communicate the win. Cover in CSS review and UI semantics.
 
 ---
@@ -61,8 +61,8 @@
 
 ## Completion check
 
-- [ ] Run the focused client test command defined by the workspace and client configuration, then run the relevant typecheck if available.
-- [ ] Review the diff for scope, accessibility, reduced-motion behavior, and accurate change notes.
+- [x] Run focused UI tests and the full workspace suite; typecheck passes.
+- [x] Review the solo and online views, accessibility semantics, reduced-motion behavior, and change notes.
 - [x] Refresh `docs/screenshots/hints.png` if the hints example visibly changes with the name badge.
 
-Verification note: `pnpm --filter @contractplay/client typecheck` passed and the screenshot was refreshed at 960×600 with device scale 2. Focused UI tests were added but not run.
+Verification note: `pnpm typecheck`, `pnpm lint`, `pnpm web:verify`, and `pnpm test` passed. The hints screenshot was refreshed at 960×600 with device scale 2; focused solo and online preview assertions cover the indicators.

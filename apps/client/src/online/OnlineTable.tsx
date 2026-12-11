@@ -249,6 +249,25 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
   }, [storage, accountIdentity]);
   const charactersReady = playerId === undefined || charactersSyncedFor === playerId;
   const [{ view, hold }, setReceived] = useState<Received>({});
+  const [rubberVictoryVisible, setRubberVictoryVisible] = useState(false);
+  const rubberVictoryDismissedFor = useRef<string | undefined>(undefined);
+  const victorySummary = view?.scoring === "rubber" ? summarizeRubber(view.rubber ?? emptyRubber()) : undefined;
+  const rubberVictorySide = victorySummary && victorySummary.wonOn === view?.rubber?.activeHandId ? victorySummary.winner : undefined;
+  useEffect(() => {
+    const hand = view?.game?.phase === "complete" && !view.handInProgress && rubberVictorySide ? view.rubber?.activeHandId : undefined;
+    if (!hand || !rubberVictorySide) {
+      setRubberVictoryVisible(false);
+      return;
+    }
+    const key = `${hand}:${rubberVictorySide}`;
+    if (rubberVictoryDismissedFor.current === key) return;
+    setRubberVictoryVisible(true);
+    const timer = window.setTimeout(() => {
+      rubberVictoryDismissedFor.current = key;
+      setRubberVictoryVisible(false);
+    }, 3600);
+    return () => window.clearTimeout(timer);
+  }, [view?.game?.phase, view?.handInProgress, view?.rubber?.activeHandId, rubberVictorySide]);
   const [status, setStatus] = useState<ConnectionStatus>("connecting");
   const [notice, setNotice] = useState<{ text: string }>();
   const [fullscreen, toggleFullscreen] = useFullscreen(() => setNotice({ text: "Full screen is not available here." }));
@@ -551,6 +570,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
     : [];
   // The scorecard heads each column with the partnership's players; a passed-out hand just ended scores nothing.
   const sideNames = playerSideNames((seat) => { const info = view.seats[seat]; return info.kind === "human" ? info.name : info.kind === "bot" ? botName(info) : undefined; });
+  const rubberVictoryNames = rubberVictorySide ? sideNames[rubberVictorySide].heading : "";
   const cardHands = rubberSummary ? handsOnCard(view.rubber ?? emptyRubber(), rubberSummary) : [];
   const justPassedOut = !view.handInProgress && view.game?.phase === "passed-out";
   const scorecard = (actions?: React.ReactNode) => rubberSummary
@@ -691,7 +711,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
             statusText={statusText}
             ariaLabel={`Bridge table ${view.name}`}
             botSeats={botSeatsOf(view.seats)}
-            seatLabel={(seat) => <SeatTag info={view.seats[seat]} isHost={view.host === seat}
+            seatLabel={(seat) => <SeatTag hintsOn={hintsOn} info={view.seats[seat]} isHost={view.host === seat}
               onHandToBot={canHandToBot(seat) ? () => send({ type: "handToBot", seat }) : undefined} seat={seat} />}
             onBid={(bid) => act({ type: "bid", seat: game.currentActor, bid })}
             onChooseContract={(choice) => act({ type: "chooseContract", seat: game.currentActor, ...choice })}
@@ -773,11 +793,12 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
             statusText={game.phase === "complete" ? "Hand complete" : "Passed out"}
             ariaLabel={`Bridge table ${view.name}, hand result`}
             botSeats={botSeatsOf(view.seats)}
-            seatLabel={(seat) => <SeatTag info={view.seats[seat]} isHost={view.host === seat} onHandToBot={undefined} seat={seat} />}
+            seatLabel={(seat) => <SeatTag hintsOn={hintsOn} info={view.seats[seat]} isHost={view.host === seat} onHandToBot={undefined} seat={seat} />}
             matchScore={score}
             tools={<><GameMenu items={resultMenu} /><span className="table-tools-icons"><FullscreenButton fullscreen={fullscreen} onToggle={toggleFullscreen} /><ReloadButton /></span></>}
             overlay={<>
               {resultClosed ? null : <section className={`score-panel result-panel ${rubberSummary ? "scorecard-panel" : ""}`} aria-label="Hand result">
+                {rubberVictoryVisible ? <div className="rubber-victory-overlay" role="status" aria-label="Rubber victory"><strong>Rubber won</strong><span>{rubberVictoryNames}</span></div> : null}
                 <HandResultSummary game={game} rubberHand={rubberSummary ? rubberHand ?? null : undefined} />
                 {view.replay?.record ? <FieldResult record={view.replay.record} nsScore={game.score?.score ?? 0} showPoints={game.phase === "complete"} side={partnership(yourSeat ?? "north")} /> : null}
                 {view.session ? <p className="session-result-progress" role="status">{sessionLabel(view.session)}</p> : null}
@@ -813,11 +834,12 @@ function botSeatsOf(seats: Readonly<Record<Seat, SeatInfo>>): Seat[] {
   return seatOrder.filter((seat) => { const info = seats[seat]; return info.kind === "bot" || (info.kind === "human" && info.standIn !== undefined); });
 }
 
-function SeatTag({ seat, info, isHost, onHandToBot }: { seat: Seat; info: SeatInfo; isHost: boolean; onHandToBot: (() => void) | undefined }) {
+function SeatTag({ seat, info, isHost, onHandToBot, hintsOn = false }: { seat: Seat; info: SeatInfo; isHost: boolean; onHandToBot: (() => void) | undefined; hintsOn?: boolean }) {
   if (info.kind === "empty") return null;
   const name = info.kind === "bot" ? botName(info) : info.standIn !== undefined ? `bot playing for ${info.name}` : info.name;
   return <span className="online-seat-label">
     <span className="online-seat-name" title={name}>{name}</span>
+    {hintsOn ? <span className="solo-hints-indicator" aria-label="Hints active" title="Hints active">HINTS</span> : null}
     {info.kind === "human" && info.autoPlay ? <span className="online-badge">auto play</span> : null}
     {info.kind === "human" && info.away ? <span className="online-badge">away</span> : null}
     {isHost ? <span className="online-badge">host</span> : null}

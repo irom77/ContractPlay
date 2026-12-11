@@ -67,6 +67,7 @@ const expectations: Record<string, () => Promise<void> | void> = {
   "auction-hints": () => {
     expect(screen.getByText("Your call")).toBeTruthy();
     expect(screen.getByRole("switch", { name: "Hints" }).getAttribute("aria-checked")).toBe("true");
+    expect(document.querySelectorAll(".solo-hints-indicator[aria-label='Hints active']")).toHaveLength(4);
   },
   declaring: () => {
     expect(screen.getByRole("region", { name: "South's dummy hand" })).toBeTruthy();
@@ -145,6 +146,9 @@ const expectations: Record<string, () => Promise<void> | void> = {
     expect(screen.getAllByRole("button", { name: /^Play / }).length).toBeGreaterThan(0);
   },
   "rubber-won": () => {
+    const victory = screen.getByRole("status", { name: "Rubber victory" });
+    expect(victory.textContent).toContain("Alex");
+    expect(victory.textContent).toContain("Bot");
     const result = screen.getByRole("region", { name: "Hand result" });
     const card = within(result).getByRole("region", { name: "Scorecard" });
     expect(within(card).getByRole("status").textContent).toMatch(/N–S win the rubber 2–0[\s\S]*Final score N–S 920 · E–W 0 · N–S by 920 points/);
