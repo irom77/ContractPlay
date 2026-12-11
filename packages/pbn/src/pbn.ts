@@ -12,6 +12,7 @@ export type PbnHand = Readonly<{
   /** Status flags are exported with the board so saved records retain review decisions. */
   flags?: readonly string[];
   invalidated?: boolean;
+  miniBridge?: boolean;
 }>;
 export type PbnBoard = Readonly<{
   tags: readonly PbnTag[];
@@ -83,9 +84,12 @@ function openingLeader(hand: PbnHand): Seat | undefined {
 export function exportPbn(hand: PbnHand): string {
   const claim = hand.actions.find((action): action is Extract<GameAction, { type: "claim" }> => action.type === "claim");
   const claimed = claim && hand.deal ? replay(hand, hand.deal) : undefined;
-  const tags = [...(hand.tags ?? []).filter((tag) => !["dealer", "vulnerable", "deal", "invalidated", ...(claimed?.score ? ["result"] : [])].includes(tag.name.toLowerCase()))];
+  const miniBridge = hand.miniBridge || hand.actions.some(action => action.type === "chooseContract") ||
+    hand.tags?.some(tag => tag.name.toLowerCase() === "minibridge" && tag.value.trim().toLowerCase() === "yes");
+  const tags = [...(hand.tags ?? []).filter((tag) => !["dealer", "vulnerable", "deal", "invalidated", "minibridge", ...(claimed?.score ? ["result"] : [])].includes(tag.name.toLowerCase()))];
   const knownFlags = new Set(tags.filter((tag) => tag.name.toLowerCase() === "flag").map((tag) => tag.value.toLowerCase()));
   tags.push(...(hand.flags ?? []).filter((flag) => !knownFlags.has(flag.toLowerCase())).map((flag) => ({ name: "Flag", value: flag })));
+  if (miniBridge) tags.push({ name: "MiniBridge", value: "Yes" });
   if (hand.invalidated || hand.tags?.some((tag) => tag.name.toLowerCase() === "invalidated" && tag.value.toLowerCase() === "yes")) {
     tags.push({ name: "Invalidated", value: "Yes" });
   }
@@ -596,6 +600,7 @@ export function pbnBoardToHand(board: PbnBoard): PbnHand {
     vulnerability: board.vulnerability,
     actions: board.actions,
     tags: board.tags,
+    ...(board.tags.some(tag => tag.name.toLowerCase() === "minibridge" && tag.value.trim().toLowerCase() === "yes") ? { miniBridge: true } : {}),
     comments: board.comments,
     ...(board.deal ? { deal: board.deal } : {})
   };
@@ -634,6 +639,7 @@ export function pbnBoardToRecord(board: PbnBoard): HandRecord | undefined {
     ...(event !== undefined ? { event } : {}),
     ...(scoring !== undefined ? { scoring } : {}),
     ...(par !== undefined ? { doubleDummyPar: par } : {}),
+    ...(tag("MiniBridge")?.trim().toLowerCase() === "yes" ? { miniBridge: true } : {}),
     ...(tag("Invalidated")?.trim().toLowerCase() === "yes" ? { invalidated: true } : {}),
     ...(board.tags.filter((entry) => entry.name.toLowerCase() === "flag").length ? { flags: board.tags.filter((entry) => entry.name.toLowerCase() === "flag").map((entry) => entry.value) } : {}),
     dealer: board.dealer,

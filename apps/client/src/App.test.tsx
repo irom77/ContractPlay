@@ -133,6 +133,19 @@ describe("bridge table", () => {
     expect(document.querySelectorAll(".hcp-badge")).toHaveLength(4);
   });
 
+  it("saves a solo MiniBridge flag without treating the hand as imported", () => {
+    const game = createGameState({ mode: "minibridge", deal: completedGame().initialDeal, dealer: "north", vulnerability: "None" });
+    const chosen = applyAction(game, { type: "chooseContract", seat: game.currentActor, level: 1, strain: "clubs" });
+    if (!chosen.ok) throw new Error(chosen.error.message);
+    const claimed = applyAction(chosen.state, { type: "claim", seat: chosen.state.currentActor, tricks: 3 });
+    if (!claimed.ok) throw new Error(claimed.error.message);
+    storeCurrentGame(claimed.state);
+    render(<App />);
+    const saved = loadSoloData(window.localStorage).completedHands[0]!;
+    expect(saved.miniBridge).toBe(true);
+    expect(saved.pbnMetadata).toBeUndefined();
+  });
+
   it("keeps the human's partnership declaring in solo MiniBridge against bots", async () => {
     saveSoloSetup(window.localStorage, { ...defaultSoloSetup, opponents: "bots", seat: "east", gameMode: "minibridge" });
     render(<App />);

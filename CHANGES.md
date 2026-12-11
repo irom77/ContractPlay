@@ -1,5 +1,7 @@
 # Changes
 
+- Saved MiniBridge hands now carry a dedicated `[MiniBridge "Yes"]` tag in individual and bulk PBN exports. Online MiniBridge hands now retain their contract choice in Recent hands.
+
 - Advanced and Expert bots now play low from holdings such as ♦KQ64 when partner leads the ♦A. Play hints follow the same rule.
 
 - Use **Back to lobby** for the solo game's menu action that returns to the online lobby.

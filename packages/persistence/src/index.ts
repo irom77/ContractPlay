@@ -10,6 +10,7 @@ export type SavedHand = Readonly<{
   /** Seat used for this saved attempt, so field comparisons remain stable when settings change. */
   playerSeat?: Seat;
   game: GameState;
+  miniBridge?: boolean;
   savedAt: string;
   /** Browser uploads are archives only; ownerPlayerId is the local cache partition for synced online and solo hands, never server authority. */
   onlineHistory?: Readonly<{ source: "user-imported"; competitive: false; ownerPlayerId?: string }>;
@@ -28,6 +29,7 @@ export const MAX_BOARD_SET_LIBRARY_ENTRIES = 8;
 export const MAX_BOARD_SET_LIBRARY_CHARS = 1_500_000;
 
 export type PbnMetadata = Readonly<{
+  miniBridge?: boolean;
   /** Result status is saved independently of the parsed PBN tags so future status flags can round-trip too. */
   flags?: readonly string[];
   invalidated?: boolean;
@@ -80,6 +82,7 @@ function isBid(value: unknown): boolean {
 
 function isPbnMetadata(value: unknown): value is PbnMetadata {
   return isRecord(value) &&
+    (value.miniBridge === undefined || typeof value.miniBridge === "boolean") &&
     (value.invalidated === undefined || typeof value.invalidated === "boolean") &&
     (value.flags === undefined || (Array.isArray(value.flags) && value.flags.every((flag) => typeof flag === "string"))) &&
     (value.tags === undefined || (Array.isArray(value.tags) && value.tags.every((tag) =>
@@ -115,6 +118,7 @@ export function isHandRecord(value: unknown): value is HandRecord {
     (value.scoring === undefined || typeof value.scoring === "string") &&
     (value.expectedFieldCount === undefined || (Number.isInteger(value.expectedFieldCount) && Number(value.expectedFieldCount) >= 0)) &&
     (value.doubleDummyPar === undefined || Number.isInteger(value.doubleDummyPar)) &&
+    (value.miniBridge === undefined || typeof value.miniBridge === "boolean") &&
     (value.invalidated === undefined || typeof value.invalidated === "boolean") &&
     (value.flags === undefined || (Array.isArray(value.flags) && value.flags.every((flag) => typeof flag === "string"))) &&
     (value.original === undefined || (Array.isArray(value.original) && value.original.every(isAction))) &&
@@ -188,6 +192,7 @@ function isGame(value: unknown): value is GameState {
 
 export function isSavedHand(value: unknown): value is SavedHand {
   return isRecord(value) && typeof value.id === "string" && typeof value.savedAt === "string" && (value.name === undefined || typeof value.name === "string") && isGame(value.game) && value.game.phase === "complete" &&
+    (value.miniBridge === undefined || typeof value.miniBridge === "boolean") &&
     (value.pbnMetadata === undefined || isPbnMetadata(value.pbnMetadata)) && (value.playerSeat === undefined || isSeat(value.playerSeat));
 }
 
@@ -204,7 +209,7 @@ export function isSyncableSoloHand(hand: SavedHand): boolean {
 /** A saved hand with a malformed board record dropped; the hand itself stays. */
 function cleanSavedHand(hand: SavedHand): SavedHand {
   if (hand.record === undefined || isHandRecord(hand.record)) return hand;
-  return { id: hand.id, ...(hand.name === undefined ? {} : { name: hand.name }), ...(hand.playerSeat === undefined ? {} : { playerSeat: hand.playerSeat }), game: hand.game, savedAt: hand.savedAt, ...(hand.pbnMetadata === undefined ? {} : { pbnMetadata: hand.pbnMetadata }) };
+  return { id: hand.id, ...(hand.name === undefined ? {} : { name: hand.name }), ...(hand.playerSeat === undefined ? {} : { playerSeat: hand.playerSeat }), game: hand.game, ...(hand.miniBridge ? { miniBridge: true } : {}), savedAt: hand.savedAt, ...(hand.pbnMetadata === undefined ? {} : { pbnMetadata: hand.pbnMetadata }) };
 }
 
 function isSidePoints(value: unknown): boolean {

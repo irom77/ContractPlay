@@ -86,6 +86,17 @@ describe("savedHandFrom", () => {
     expect(savedHandFrom(malformed, "x", "now")).toBeUndefined();
   });
 
+  it("saves the MiniBridge contract choice before the claim", () => {
+    const game = createGameState({ mode: "minibridge", deal: deal(createDeck()), dealer: "north", vulnerability: "None" });
+    const chosen = applyAction(game, { type: "chooseContract", seat: game.currentActor, level: 3, strain: "notrump" });
+    if (!chosen.ok) throw new Error(chosen.error.message);
+    const claim = applyAction(chosen.state, { type: "claim", seat: claimSeatFor(chosen.state)!, tricks: 3 });
+    if (!claim.ok) throw new Error(claim.error.message);
+    const saved = savedHandFrom(viewFor(finishedTable(claim.state), "alice"), "online-T-2", "2026-11-11T10:00:00.000Z");
+    expect(saved?.miniBridge).toBe(true);
+    expect(saved?.game).toEqual(claim.state);
+  });
+
   it("saves a claimed hand as complete with its claim", async () => {
     let game = createGameState({ deal: deal(shuffle(createDeck(), seededRandom(3))), dealer: "east", vulnerability: "NS" });
     for (const bid of ["1clubs", "pass", "pass", "pass"] as const) {

@@ -96,3 +96,5 @@
 
 - For fresh online MiniBridge hands with exactly one human in each partnership, alternate the strictly stronger HCP partnership by hand number (North-South on hand 1, East-West on hand 2). This ensures a human controls the declaring side on every hand; tied deals are reshuffled. Other table compositions and replay or duplicate-session boards keep their existing deal source.
 - Implementation plan: [`2026-12-08-online-minibridge-hcp-rotation.md`](2026-12-08-online-minibridge-hcp-rotation.md).
+
+- [x] Save MiniBridge hands with a dedicated flag and export `[MiniBridge "Yes"]` independently of invalidation. Rebuild the contract choice for online history.

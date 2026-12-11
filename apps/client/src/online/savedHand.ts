@@ -14,9 +14,14 @@ export function savedHandFrom(view: TableView, id: string, savedAt: string): Sav
     ...[...game.completedTricks.flat(), ...game.currentTrick].map(({ seat, card }): GameAction => ({ type: "play", seat, card })),
     ...(game.claim ? [{ type: "claim", ...game.claim } as const] : [])
   ];
+  if (game.mode === "minibridge") {
+    if (!game.contract) return undefined;
+    const { declarer, level, strain } = game.contract;
+    actions.unshift({ type: "chooseContract", seat: declarer, level, strain });
+  }
   let state;
   try {
-    state = createGameState({ deal: view.revealed, dealer: game.dealer, vulnerability: game.vulnerability });
+    state = createGameState({ mode: game.mode ?? "auction", deal: view.revealed, dealer: game.dealer, vulnerability: game.vulnerability });
   } catch {
     return undefined;
   }
@@ -25,5 +30,5 @@ export function savedHandFrom(view: TableView, id: string, savedAt: string): Sav
     if (!result.ok) return undefined;
     state = result.state;
   }
-  return { id, game: state, savedAt, ...(view.invalidation?.invalidated ? { pbnMetadata: { invalidated: true } } : {}) };
+  return { id, game: state, savedAt, ...(state.mode === "minibridge" ? { miniBridge: true } : {}), ...(view.invalidation?.invalidated ? { pbnMetadata: { invalidated: true } } : {}) };
 }

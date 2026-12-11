@@ -327,6 +327,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
         name: existing?.name ?? createHandName(game.initialDeal[playAgainstBots ? userSeat : "south"], new Set(completedHands.map(savedHandName))),
         playerSeat: existing?.playerSeat ?? (playAgainstBots ? userSeat : "south"),
         game,
+        ...(game.mode === "minibridge" ? { miniBridge: true } : {}),
         savedAt: new Date().toISOString(),
         ...(currentPbnMetadata ? { pbnMetadata: currentPbnMetadata } : {}),
         ...(currentRecord ? { record: currentRecord } : {}),
@@ -906,6 +907,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       actions: hand.game.history.actions,
       deal: hand.game.initialDeal,
       ...hand.pbnMetadata,
+      miniBridge: hand.game.mode === "minibridge" || !!hand.miniBridge || !!hand.pbnMetadata?.miniBridge,
       ...((hand.pbnMetadata?.invalidated ?? hand.record?.invalidated) ? { invalidated: true } : {}),
       ...(flags ? { flags } : {})
     });
@@ -936,6 +938,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
         actions: hand.game.history.actions,
         deal: hand.game.initialDeal,
         ...hand.pbnMetadata,
+        miniBridge: hand.game.mode === "minibridge" || !!hand.miniBridge || !!hand.pbnMetadata?.miniBridge,
         tags: [
           ...(hand.pbnMetadata?.tags ?? []),
           { name: "ContractPlayHandId", value: hand.id },

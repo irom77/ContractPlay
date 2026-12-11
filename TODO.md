@@ -13,6 +13,7 @@ The core rules, PBN package, and solo client are in place, and the solo app road
 Solo PBN board sets against the field shipped on 2026-11-13 (see [TODO-archive.md](TODO-archive.md)). Research: `docs/research/2026-11-13-hand-record-archives.md`; plan: `docs/superpowers/plans/2026-11-13-pbn-board-sets-vs-field.md`. Code: `packages/core/src/field.ts` (comparison), `packages/pbn/src/pbn.ts` (`ScoreTable`, inheritance, `pbnBoardToRecord`), `packages/persistence` (`BoardSet`, `HandRecord`), `apps/client/src/boardSet.ts`, `apps/client/src/table/FieldResult.tsx`, and the board-set flow in `apps/client/src/App.tsx`.
 
 Completed hands can be invalidated by the solo player or by unanimous vote from the online human participants. They remain in review and PBN records carry the `[Invalidated "Yes"]` tag; rubber summaries omit their points.
+MiniBridge hands carry a separate `[MiniBridge "Yes"]` tag in PBN exports, including when invalidated.
 
 
 ## Bots

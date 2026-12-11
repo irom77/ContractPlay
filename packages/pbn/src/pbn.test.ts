@@ -8,6 +8,16 @@ const normalizedDeal = (value: ReturnType<typeof deal>) => Object.fromEntries(
 );
 
 describe("PBN import and export", () => {
+  it("marks MiniBridge independently of invalidation and keeps one tag on re-export", () => {
+    const hand = { dealer: "north", vulnerability: "None", deal: deal(createDeck()), actions: [] } as const;
+    expect(exportPbn(hand)).not.toContain("MiniBridge");
+    const pbn = exportPbn({ ...hand, invalidated: true, actions: [{ type: "chooseContract", seat: "north", level: 1, strain: "clubs" }] });
+    expect(pbn).toContain('[MiniBridge "Yes"]');
+    const board = parsePbn(pbn).boards[0]!;
+    expect(pbnBoardToRecord(board)).toMatchObject({ miniBridge: true, invalidated: true });
+    expect(exportPbn(pbnBoardToHand(board)).match(/MiniBridge/g)).toHaveLength(1);
+  });
+
   it("round-trips invalidation and future flags", () => {
     const pbn = exportPbn({ dealer: "north", vulnerability: "None", actions: [], deal: deal(createDeck()), invalidated: true, flags: ["reviewed"] });
     expect(pbn).toContain('[Invalidated "Yes"]');

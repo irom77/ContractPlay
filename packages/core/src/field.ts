@@ -34,6 +34,7 @@ export type HandRecord = Readonly<{
   doubleDummyPar?: number;
   /** Record status survives PBN imports, board-set backups, and replay. */
   invalidated?: boolean;
+  miniBridge?: boolean;
   flags?: readonly string[];
   original?: readonly GameAction[];
   field: readonly TravellerRow[];
