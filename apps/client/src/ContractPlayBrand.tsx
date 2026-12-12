@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { isTauri } from "@tauri-apps/api/core";
 import changes from "../../../CHANGES.md?raw";
+
+export const ReleasePreview = createContext<"read" | "unread" | "available" | undefined>(undefined);
 
 const seenKey = "contractplay.seenRelease";
 const version = __CONTRACTPLAY_VERSION__;
@@ -17,10 +19,10 @@ function unreadRelease() {
   catch { return true; }
 }
 
-function useAvailableUpdate() {
+function useAvailableUpdate(preview: boolean) {
   const [available, setAvailable] = useState(false);
   useEffect(() => {
-    if (!import.meta.env.PROD || isTauri()) return;
+    if (preview || !import.meta.env.PROD || isTauri()) return;
     const controller = new AbortController();
     async function check() {
       if (document.hidden) return;
@@ -41,15 +43,17 @@ function useAvailableUpdate() {
       document.removeEventListener("visibilitychange", check);
       window.clearInterval(timer);
     };
-  }, []);
+  }, [preview]);
   return available;
 }
 
-export function AboutDialog({ onClose, updateAvailable }: { onClose: () => void; updateAvailable?: boolean }) {
+export function AboutDialog({ onClose, onRefresh }: { onClose: () => void; onRefresh?: () => void }) {
+  const preview = useContext(ReleasePreview);
   useEffect(() => {
+    if (preview) return;
     try { localStorage.setItem(seenKey, version); }
     catch { /* Storage may be disabled. */ }
-  }, []);
+  }, [preview]);
   return createPortal(
     <div className="about-backdrop brand-backdrop" onClick={onClose} onKeyDown={(event) => {
       if (event.key === "Escape") onClose();
@@ -59,7 +63,7 @@ export function AboutDialog({ onClose, updateAvailable }: { onClose: () => void;
         <h2>ContractPlay</h2>
         <p className="about-version">Version {__CONTRACTPLAY_VERSION__}</p>
         <p>Play, learn, and review contract bridge.</p>
-        {updateAvailable && <button type="button" className="primary-button" onClick={() => window.location.reload()}>Refresh to load the latest version</button>}
+        {onRefresh && <button type="button" className="primary-button" onClick={onRefresh}>Refresh to load the latest version</button>}
         <div className="release-notes" tabIndex={0}>
           <h3>What’s new</h3>
           {highlights.map(({ heading, summary }) => <article key={heading}>
@@ -75,8 +79,16 @@ export function AboutDialog({ onClose, updateAvailable }: { onClose: () => void;
 
 export function ContractPlayBrand() {
   const [open, setOpen] = useState(false);
-  const [unread, setUnread] = useState(unreadRelease);
-  const available = useAvailableUpdate();
+  const preview = useContext(ReleasePreview);
+  const [unread, setUnread] = useState(() => preview ? preview === "unread" : unreadRelease());
+  const [mockUpdate, setMockUpdate] = useState(preview === "available");
+  const available = useAvailableUpdate(!!preview) || mockUpdate;
+  function refresh() {
+    if (!preview) return window.location.reload();
+    setMockUpdate(false);
+    setOpen(false);
+    setUnread(true);
+  }
   const badge = available ? "Update available" : unread ? "What’s new" : undefined;
   return <>
     <button type="button" className="brand" aria-haspopup="dialog" aria-label="ContractPlay" aria-description={badge}
@@ -84,6 +96,6 @@ export function ContractPlayBrand() {
       <span className="brand-mark" aria-hidden="true">C</span>ContractPlay
       {badge && <span className="release-badge">{badge}</span>}
     </button>
-    {open && <AboutDialog updateAvailable={available} onClose={() => setOpen(false)} />}
+    {open && <AboutDialog {...(available ? { onRefresh: refresh } : {})} onClose={() => setOpen(false)} />}
   </>;
 }

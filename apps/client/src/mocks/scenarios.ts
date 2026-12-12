@@ -133,7 +133,7 @@ const moment = (seats: readonly Seat[], tricks: number) => (game: GameState) =>
   game.completedTricks.length >= tricks && game.currentTrick.length > 0 && seats.includes(game.currentActor);
 
 export type PreviewData =
-  | { kind: "lobby"; viewerName: string; tables: LobbyTable[]; leaderboard?: LeaderboardRating[]; humanLeaderboard?: PlayerLeaderboardRating[]; asAdmin?: true }
+  | { kind: "lobby"; release?: "unread" | "available"; viewerName: string; tables: LobbyTable[]; leaderboard?: LeaderboardRating[]; humanLeaderboard?: PlayerLeaderboardRating[]; asAdmin?: true }
   | { kind: "table"; viewerName: string; view: TableView; hints?: boolean; menuOpen?: boolean; rubberOpen?: boolean; initialQueued?: QueuedCard; selectedCall?: Bid; ownCharacters?: readonly OwnCharacter[]; observer?: true }
   | { kind: "auth"; sent: boolean }
   | { kind: "solo"; data: SoloData; scoring: "rubber" | "single"; table: Omit<SoloPreview, "storage">; partnerResults?: readonly PartnerResult[]; ownCharacters?: readonly OwnCharacter[] };
@@ -151,14 +151,16 @@ const previewHumanRatings: PlayerLeaderboardRating[] = [
 ];
 const others = (seat: Seat) => SEATS.filter((s) => s !== seat);
 
+function lobbyPreview(): Extract<PreviewData, { kind: "lobby" }> {
+  const playing = dealt(table("Friday club", { north: "Maria", east: "Sam", south: "Jo", west: "Priya" }));
+  const open = { ...table("Beginners welcome", { west: "Alex" }, [], { east: "cora" }), aggression: "conservative" as const };
+  return { kind: "lobby", viewerName: "Alex", tables: [summaryOf(playing), { ...summaryOf(open), youHost: true }], humanLeaderboard: previewHumanRatings };
+}
+
 const onlineScreens: readonly PreviewScreen[] = [
   {
     id: "lobby", title: "Lobby", detail: "Signed in as Alex with Change name; Open tables (one mid-hand, and Beginners welcome, which you host from West, with open seats, conservative bots, and Careful Cora named at East, so it offers Rename beside Join) above the Play panel (Me and bots, or With other people, each with bot skill, bidding style and bot aggressiveness) and the duplicate session form (marked Experimental), all collapsed to their headers until clicked; below them the Human leaderboard panel lists individual ratings above the Bot leaderboard, and both are open. Click ⓘ beside Human leaderboard to see when Hints and AutoPlay reduce rating changes. Renaming yourself or the table here changes only the preview.",
-    build: () => {
-      const playing = dealt(table("Friday club", { north: "Maria", east: "Sam", south: "Jo", west: "Priya" }));
-      const open = { ...table("Beginners welcome", { west: "Alex" }, [], { east: "cora" }), aggression: "conservative" as const };
-      return { kind: "lobby", viewerName: "Alex", tables: [summaryOf(playing), { ...summaryOf(open), youHost: true }], humanLeaderboard: previewHumanRatings };
-    }
+    build: () => lobbyPreview()
   },
   {
     id: "seating", title: "Seating", detail: "You host at South with Gentle Gina, your own character, at North (her non-standard dials under her name), and Bold Bea, a named bot, at East. West is still open, so Deal waits. As host you can rename the table.",
@@ -539,6 +541,14 @@ const laterScreens: readonly PreviewScreen[] = [
   {
     id: "solo-minibridge", title: "Solo: MiniBridge play", detail: "MiniBridge against bots: high-card points and declaring side are calculated automatically, and the contract is selected by the existing policy. North–South declare; after East leads, South's dummy is visible.",
     build: () => solo(soloMiniBridgeGame(), { userSeat: "north" })
+  },
+  {
+    id: "release-notes", title: "Lobby: What’s new", detail: "Select What’s new to read recent release highlights. Closing the dialog clears the badge only in this preview.",
+    build: () => ({ ...lobbyPreview(), release: "unread" })
+  },
+  {
+    id: "update-available", title: "Lobby: Update available", detail: "Select Update available, then Refresh to simulate a new release. The page stays open and the What’s new badge appears.",
+    build: () => ({ ...lobbyPreview(), release: "available" })
   }
 ];
 
@@ -558,7 +568,7 @@ export const previewScreens: readonly PreviewScreen[] = [...onlineScreens, ...so
  * stay as they are. Every screen belongs to exactly one group.
  */
 export const previewCategories: readonly { name: string; ids: readonly string[] }[] = [
-  { name: "Lobby, seating & sign-in", ids: ["lobby", "seating", "solo-setup", "solo-characters", "email-sign-in", "email-link-sent", "benchmark-lobby"] },
+  { name: "Lobby, seating & sign-in", ids: ["lobby", "release-notes", "update-available", "seating", "solo-setup", "solo-characters", "email-sign-in", "email-link-sent", "benchmark-lobby"] },
   { name: "Bidding", ids: ["auction", "auction-hints", "solo-auction", "auction-confirm", "solo-minibridge"] },
   { name: "Card play", ids: ["declaring", "bot-declares", "defending-left", "defending-right", "queued", "solo-declaring", "solo-bot-declares", "solo-replayed-deal", "benchmark-watch"] },
   { name: "Menus, claims & auto play", ids: ["game-menu", "auto-play", "claim-answer", "solo-auto-play", "solo-claim", "solo-menu", "solo-settings", "solo-hands"] },

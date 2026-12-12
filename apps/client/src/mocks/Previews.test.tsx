@@ -424,6 +424,23 @@ const expectations: Record<string, () => Promise<void> | void> = {
     expect(screen.getAllByText(/ HCP$/)).toHaveLength(4);
     expect(screen.getByRole("region", { name: "South's dummy hand" })).toBeTruthy();
     expect(screen.getByRole("button", { name: /Contract .* by North/ })).toBeTruthy();
+  },
+  "release-notes": async () => {
+    const user = userEvent.setup();
+    const seen = localStorage.getItem("contractplay.seenRelease");
+    await screen.findByRole("button", { name: "Sign out" });
+    await user.click(await screen.findByText("What’s new"));
+    expect(screen.getAllByRole("article")[0]?.textContent).toContain(__CONTRACTPLAY_VERSION__);
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByText("What’s new")).toBeNull();
+    expect(localStorage.getItem("contractplay.seenRelease")).toBe(seen);
+  },
+  "update-available": async () => {
+    const user = userEvent.setup();
+    await screen.findByRole("button", { name: "Sign out" });
+    await user.click(await screen.findByText("Update available"));
+    await user.click(screen.getByRole("button", { name: /Refresh to load/ }));
+    expect(screen.getByText("What’s new")).toBeTruthy();
   }
 };
 

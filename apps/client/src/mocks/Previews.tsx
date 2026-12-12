@@ -1,5 +1,6 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { saveSoloData } from "@contractplay/persistence";
+import { ReleasePreview } from "../ContractPlayBrand.js";
 import App from "../App.js";
 import type { StorageLike } from "@contractplay/persistence";
 import type { TableView } from "@contractplay/protocol";
@@ -122,7 +123,9 @@ export function Previews({ index, onIndex }: PreviewsProps) {
   }, [current, last, onIndex]);
 
   return <>
-    <Fragment key={screen.id}><PreviewScreen data={data} /></Fragment>
+    <ReleasePreview.Provider key={screen.id} value={data.kind === "lobby" ? data.release ?? "read" : "read"}>
+      <PreviewScreen data={data} />
+    </ReleasePreview.Provider>
     {hidden
       ? <button className="preview-reveal" type="button" aria-label="Show preview controls" title="Show preview controls" onClick={() => setHidden(false)}>{current + 1}/{previewScreens.length}</button>
       : <nav className="preview-bar" aria-label="UI previews">

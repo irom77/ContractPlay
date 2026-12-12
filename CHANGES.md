@@ -3,6 +3,7 @@
 ## 0.1.17 - 2026-12-12
 
 - Look for What’s new beside ContractPlay to see recent changes. If a newer web version is available, you can refresh when you’re ready without signing out.
+- Try the release announcements in mocks 42 and 43. Refresh in mock 43 simulates an update without reloading the page.
 
 ## 0.1.16 - 2026-12-12
 
