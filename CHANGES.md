@@ -3,6 +3,7 @@
 ## 0.1.18 - 2026-12-12
 
 - As declarer, open the game menu on your turn or dummy’s to ask about defensive leads and carding. The defender’s partner replies privately. Bots explain their methods immediately.
+- Try the question, private reply and sample explanation in previews 44–46.
 
 ## 0.1.17 - 2026-12-12
 

@@ -3,7 +3,6 @@ import { saveSoloData } from "@contractplay/persistence";
 import { ReleasePreview } from "../ContractPlayBrand.js";
 import App from "../App.js";
 import type { StorageLike } from "@contractplay/persistence";
-import type { TableView } from "@contractplay/protocol";
 import type { connectTable } from "../online/connection.js";
 import { saveIdentity } from "../online/identity.js";
 import { EmailGate, Lobby } from "../online/Lobby.js";
@@ -25,12 +24,12 @@ function memoryStorage(entries: Record<string, string> = {}): StorageLike {
   return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v), removeItem: (k) => void data.delete(k) };
 }
 
-/** A connection that delivers one fixed view and ignores whatever is sent: the preview is for looking, not playing. */
-function fixedConnection(view: TableView): typeof connectTable {
+/** Only interactive previews supply a local response. No messages leave the browser. */
+function previewConnection({ view, respond }: Extract<PreviewData, { kind: "table" }>): typeof connectTable {
   return (input) => {
     input.onStatus("open");
     input.onView(view);
-    return { send() {}, close() {} };
+    return { send(message) { if (respond) input.onView(respond(message)); }, close() {} };
   };
 }
 
@@ -62,7 +61,7 @@ function OnlineScreen({ data }: { data: Exclude<PreviewData, { kind: "solo" } | 
     saveIdentity(store, data.viewerName);
     return store;
   }, [data]);
-  const connect = useMemo(() => data.kind === "table" ? fixedConnection(data.view) : undefined, [data]);
+  const connect = useMemo(() => data.kind === "table" ? previewConnection(data) : undefined, [data]);
   const lobbyApi = useMemo(() => {
     if (data.kind !== "lobby") return undefined;
     // A rename changes only this preview's list.

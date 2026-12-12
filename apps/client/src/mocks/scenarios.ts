@@ -2,7 +2,7 @@ import { applyAction, createGameState, legalCards, RANKS, scoreRubberHand, SEATS
 import type { OwnCharacter, SavedHand, SoloData } from "@contractplay/persistence";
 import type { SoloPreview } from "../App.js";
 import type { PartnerResult } from "../partnerResults.js";
-import type { LobbyTable, TableView } from "@contractplay/protocol";
+import type { ClientMessage, LobbyTable, TableView } from "@contractplay/protocol";
 import type { QueuedCard } from "../table/queuedCard.js";
 import type { LeaderboardRating, PlayerLeaderboardRating } from "../online/connection.js";
 import { handName } from "../handNames.js";
@@ -134,7 +134,7 @@ const moment = (seats: readonly Seat[], tricks: number) => (game: GameState) =>
 
 export type PreviewData =
   | { kind: "lobby"; release?: "unread" | "available"; viewerName: string; tables: LobbyTable[]; leaderboard?: LeaderboardRating[]; humanLeaderboard?: PlayerLeaderboardRating[]; asAdmin?: true }
-  | { kind: "table"; viewerName: string; view: TableView; hints?: boolean; menuOpen?: boolean; rubberOpen?: boolean; initialQueued?: QueuedCard; selectedCall?: Bid; ownCharacters?: readonly OwnCharacter[]; observer?: true }
+  | { kind: "table"; viewerName: string; view: TableView; respond?: (message: Exclude<ClientMessage, { type: "hello" }>) => TableView; hints?: boolean; menuOpen?: boolean; rubberOpen?: boolean; initialQueued?: QueuedCard; selectedCall?: Bid; ownCharacters?: readonly OwnCharacter[]; observer?: true }
   | { kind: "auth"; sent: boolean }
   | { kind: "solo"; data: SoloData; scoring: "rubber" | "single"; table: Omit<SoloPreview, "storage">; partnerResults?: readonly PartnerResult[]; ownCharacters?: readonly OwnCharacter[] };
 
@@ -506,6 +506,27 @@ const authScreens: readonly PreviewScreen[] = [
 ];
 
 /** Screens added after the sign-in ones, kept at the end so every earlier `#/mocks/N` link stays put. */
+function agreementPreview(stage: "ask" | "reply" | "answered"): PreviewData {
+  const people = { north: "Maria", east: "Sam", west: "Alex" };
+  const playing = playUntil(bid(dealt(table("Friday club", people, ["south"])), 8), moment(["south"], 0));
+  const viewer = stage === "reply" ? "west" : "north";
+  const who = player(viewer);
+  let state = playing;
+  if (stage !== "ask") state = run(state, { type: "message", player: player("north"), at: AT,
+    message: { type: "askAgreement", defender: "east", revision: state.revision } });
+  if (stage === "answered") state = run(state, { type: "message", player: player("west"), at: AT,
+    message: { type: "answerAgreement", answer: "We lead the top of a sequence. High encourages, and high then low shows an even count.", revision: state.revision } });
+  return {
+    kind: "table", viewerName: people[viewer], view: viewFor(state, who), menuOpen: stage === "ask",
+    respond(message) {
+      if (message.type === "askAgreement" || message.type === "answerAgreement") {
+        state = run(state, { type: "message", player: who, at: AT, message });
+      }
+      return viewFor(state, who);
+    }
+  };
+}
+
 const laterScreens: readonly PreviewScreen[] = [
   {
     id: "result-waiting", title: "Online: waiting for the next deal", detail: "A hand has ended at a table of three people and a bot. You (North) and your partner Maria pressed Deal; the next hand waits until Priya (East) is ready too, so nobody's look at the result is cut short.",
@@ -549,6 +570,18 @@ const laterScreens: readonly PreviewScreen[] = [
   {
     id: "update-available", title: "Lobby: Update available", detail: "Select Update available, then Refresh to simulate a new release. The page stays open and the What’s new badge appears.",
     build: () => ({ ...lobbyPreview(), release: "available" })
+  },
+  {
+    id: "agreement-ask", title: "Ask about the opening lead", detail: "As North, choose Ask about leads and carding, then ask West about East’s lead. Close the dialog to move on.",
+    build: () => agreementPreview("ask")
+  },
+  {
+    id: "agreement-reply", title: "Explain partner’s carding", detail: "As West, reply privately about your partnership’s agreements. The reply stays in this preview.",
+    build: () => agreementPreview("reply")
+  },
+  {
+    id: "agreement-answered", title: "Read the private explanation", detail: "As declarer, read a sample reply from West before playing from dummy.",
+    build: () => agreementPreview("answered")
   }
 ];
 
@@ -570,7 +603,7 @@ export const previewScreens: readonly PreviewScreen[] = [...onlineScreens, ...so
 export const previewCategories: readonly { name: string; ids: readonly string[] }[] = [
   { name: "Lobby, seating & sign-in", ids: ["lobby", "release-notes", "update-available", "seating", "solo-setup", "solo-characters", "email-sign-in", "email-link-sent", "benchmark-lobby"] },
   { name: "Bidding", ids: ["auction", "auction-hints", "solo-auction", "auction-confirm", "solo-minibridge"] },
-  { name: "Card play", ids: ["declaring", "bot-declares", "defending-left", "defending-right", "queued", "solo-declaring", "solo-bot-declares", "solo-replayed-deal", "benchmark-watch"] },
+  { name: "Card play", ids: ["declaring", "agreement-ask", "agreement-reply", "agreement-answered", "bot-declares", "defending-left", "defending-right", "queued", "solo-declaring", "solo-bot-declares", "solo-replayed-deal", "benchmark-watch"] },
   { name: "Menus, claims & auto play", ids: ["game-menu", "auto-play", "claim-answer", "solo-auto-play", "solo-claim", "solo-menu", "solo-settings", "solo-hands"] },
   { name: "Results & scoring", ids: ["result", "rubber-score", "rubber-won", "duplicate-session", "solo-result", "solo-rubber-won", "solo-field-result", "solo-replay-result", "online-replay-result", "result-waiting"] },
   { name: "Reviewing hands", ids: ["solo-review", "solo-original-play"] }

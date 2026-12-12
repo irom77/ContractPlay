@@ -441,6 +441,22 @@ const expectations: Record<string, () => Promise<void> | void> = {
     await user.click(await screen.findByText("Update available"));
     await user.click(screen.getByRole("button", { name: /Refresh to load/ }));
     expect(screen.getByText("What’s new")).toBeTruthy();
+  },
+  "agreement-ask": async () => {
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Ask about leads and carding" }));
+    await user.click(screen.getByRole("button", { name: /Ask West about East/ }));
+    expect(screen.getByText(/Waiting for a private reply/)).toBeTruthy();
+  },
+  "agreement-reply": async () => {
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Partnership agreements"), "High encourages");
+    await user.click(screen.getByRole("button", { name: "Reply privately" }));
+    expect(screen.queryByLabelText("Partnership agreements")).toBeNull();
+  },
+  "agreement-answered": () => {
+    expect(screen.getByText(/West on East’s play/)).toBeTruthy();
+    expect(screen.getByText(/We lead the top of a sequence/)).toBeTruthy();
   }
 };
 
