@@ -1,6 +1,7 @@
 import { applyAction, botCharacter, createDeck, createGameState, deal as dealCards, emptyRubber, nextRubberDeal, playContextFor, recordRubberHand, rewindTo, SEATS, shuffle, summarizeRubber } from "@contractplay/core";
 import type { BotConfig, GameAction, GameState, Seat, SkillLevel, Vulnerability } from "@contractplay/core";
-import { chooseMiniBridgeContract, createBot } from "@contractplay/bots";
+import { decisionsAfter, handWeight } from "./assistance.js";
+import { highCardPoints, chooseMiniBridgeContract, createBot } from "@contractplay/bots";
 import { REPLAY_FREQUENCY } from "@contractplay/protocol";
 import {
   BOT_PAUSE_MS, TRICK_PAUSE_MS, accept, betweenHands, refuse, scoringOf, seatOf, withoutAutoPlay, withoutClaim, withoutGame, withoutKeys,
@@ -82,7 +83,7 @@ function startHand(state: TableState, at: number, random?: () => number): Outcom
   const replayBoard = !state.sessionId && state.replayBoard?.index === handNumber - 1 ? state.replayBoard : undefined;
   const replay = replayBoard ? { replay: { dealId: replayBoard.dealId, record: replayBoard.record } } : {};
   // Every deal drops the injected board and the last hand's replay; a replayed hand then gets its own.
-  const base = withoutKeys(state, "replayBoard", "replay", "nextHandReady", "invalidation");
+  const base = withoutKeys(state, "decisions", "hintSeen", "replayBoard", "replay", "nextHandReady", "invalidation");
   const handParticipants = SEATS.flatMap((seat) => state.seats[seat].kind === "human" ? [state.seats[seat].player] : []);
   const deal = sessionBoard?.deal ?? replayBoard?.record.deal ?? dealFreshHand(state, handNumber, random ?? Math.random);
   if (scoringOf(state) === "rubber") {
@@ -101,7 +102,7 @@ function startHand(state: TableState, at: number, random?: () => number): Outcom
       const participant = { player: occupant.player, side: seat === "north" || seat === "south" ? "NS" as const : "EW" as const };
       return [participant];
     });
-    return accept(base, { handNumber, game, rubber, handParticipants,
+    return accept(base, { handNumber, game, rubber, handParticipants, rubberWeights: newRubber ? [] : state.rubberWeights ?? [],
       ...(tracking ? { rubberTracking: true as const, rubberParticipants: previous, rubberHandParticipants } : { rubberTracking: undefined, rubberParticipants: undefined, rubberHandParticipants: undefined }),
       ...replay, turnSince: at, lastHumanAt: at, trickJustCompleted: false });
   }
@@ -171,6 +172,20 @@ export function record(state: TableState, action: GameAction, at: number, byHuma
   const trickJustCompleted = action.type === "play" && game.phase === "play" && game.currentTrick.length === 0;
   let totals = state.totals;
   const rubber = state.rubber && game.phase === "complete" ? { rubber: recordRubberHand(state.rubber, rubberHandId(state.handNumber), game) } : {};
+  const decisions = decisionsAfter(state, action, deciderOf(state, action.seat));
+  const weights = [...(state.rubberWeights ?? [])];
+  if (game.phase === "complete" && state.rubberTracking) {
+    for (const { player } of state.rubberHandParticipants ?? []) {
+      const seat = seatOf(state, player);
+      const events = decisions.filter(d => d.player === player);
+      const weight = seat ? handWeight(events, highCardPoints(game.initialDeal[seat])) : 1;
+      const index = weights.findIndex(w => w.player === player);
+      const previous = weights[index];
+      const entry = { player, sum: (previous?.sum ?? 0) + weight, count: (previous?.count ?? 0) + 1 };
+      if (index < 0) weights.push(entry);
+      else weights[index] = entry;
+    }
+  }
   const completedRubberParticipants = (game.phase === "complete" || game.phase === "passed-out") && state.rubberTracking
     ? { rubberParticipants: [...(state.rubberParticipants ?? []), ...(state.rubberHandParticipants ?? []).filter(participant =>
       !(state.rubberParticipants ?? []).some(existing => existing.player === participant.player && existing.side === participant.side))], rubberHandParticipants: undefined }
@@ -185,7 +200,7 @@ export function record(state: TableState, action: GameAction, at: number, byHuma
   const invalidation = game.phase === "complete" && scoringOf(state) === "rubber" && !state.sessionId ? { invalidation: {
     participants: state.handParticipants ?? SEATS.flatMap((seat) => state.seats[seat].kind === "human" ? [state.seats[seat].player] : []), votes: [], invalidated: false
   } } : {};
-  return accept(withoutClaim(state), { game, totals, ...rubber, ...completedRubberParticipants, ...invalidation, seats, turnSince: at, trickJustCompleted, ...(byHuman ? { lastHumanAt: at } : {}) });
+  return accept(withoutClaim(state), { game, decisions, hintSeen: undefined, rubberWeights: weights, totals, ...rubber, ...completedRubberParticipants, ...invalidation, seats, turnSince: at, trickJustCompleted, ...(byHuman ? { lastHumanAt: at } : {}) });
 }
 
 /** Records one captured human participant's vote. A unanimous vote marks the rubber entry without hiding the hand. */
@@ -220,7 +235,7 @@ export function takeBack(state: TableState, player: PlayerId, at: number): Outco
   for (let count = game.history.cursor - 1; count >= 0; count--) {
     const before = rewindTo(game, count);
     const decider = deciderOf({ ...state, game: before }, game.history.actions[count]!.seat);
-    if (decider === mine) return accept(withoutClaim(state), { game: before, turnSince: at, lastHumanAt: at, trickJustCompleted: false });
+    if (decider === mine) return accept(withoutClaim(state), { game: before, decisions: state.decisions?.filter(d => d.cursor < count) ?? [], hintSeen: undefined, turnSince: at, lastHumanAt: at, trickJustCompleted: false });
     const s = state.seats[decider];
     if (s.kind === "human" && s.standIn === undefined) return refuse(state, "not-allowed");
   }

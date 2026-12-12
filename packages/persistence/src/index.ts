@@ -9,6 +9,7 @@ export type SavedHand = Readonly<{
   name?: string;
   /** Seat used for this saved attempt, so field comparisons remain stable when settings change. */
   playerSeat?: Seat;
+  assistance?: "Hints" | "AutoPlay" | "Both" | "Unaided";
   game: GameState;
   miniBridge?: boolean;
   savedAt: string;
@@ -40,6 +41,7 @@ export type PbnMetadata = Readonly<{
 export type SoloData = Readonly<{
   version: 1;
   currentHandId: string | null;
+  currentAssistance?: { hints: boolean; auto: boolean };
   currentGame: GameState | null;
   currentPbnMetadata?: PbnMetadata;
   completedHands: readonly SavedHand[];
@@ -192,6 +194,7 @@ function isGame(value: unknown): value is GameState {
 
 export function isSavedHand(value: unknown): value is SavedHand {
   return isRecord(value) && typeof value.id === "string" && typeof value.savedAt === "string" && (value.name === undefined || typeof value.name === "string") && isGame(value.game) && value.game.phase === "complete" &&
+    (value.assistance === undefined || ["Hints", "AutoPlay", "Both", "Unaided"].some(label => label === value.assistance)) &&
     (value.miniBridge === undefined || typeof value.miniBridge === "boolean") &&
     (value.pbnMetadata === undefined || isPbnMetadata(value.pbnMetadata)) && (value.playerSeat === undefined || isSeat(value.playerSeat));
 }
@@ -249,6 +252,8 @@ function normalize(value: unknown): SoloData {
   const currentGame = isGame(value.currentGame) ? value.currentGame : null;
   return {
     version: 1,
+    ...(currentGame && isRecord(value.currentAssistance) && typeof value.currentAssistance.hints === "boolean" && typeof value.currentAssistance.auto === "boolean"
+      ? { currentAssistance: { hints: value.currentAssistance.hints, auto: value.currentAssistance.auto } } : {}),
     currentHandId: currentGame && typeof value.currentHandId === "string" ? value.currentHandId : null,
     currentGame,
     ...(isPbnMetadata(value.currentPbnMetadata) ? { currentPbnMetadata: value.currentPbnMetadata } : {}),

@@ -158,3 +158,15 @@ describe("human player rating store", () => {
     expect(await store.getPlayerHistory("unknown-public-key")).toBeUndefined();
   });
 });
+
+it("keeps the individual assistance weight in history when an earlier result arrives late", async () => {
+  const store = new PlayerRatingStore(env.DB);
+  const [north, east] = session("weighted", a.primaryPlayerId, b.primaryPlayerId, 200);
+  await store.recordResult([{ ...north!, weight: .75 }, east!]);
+  await store.recordResult(session("earlier", a.primaryPlayerId, b.primaryPlayerId));
+  const rows = await store.listLeaderboard();
+  const alice = rows.find(row => row.displayName === "Alice")!;
+  const history = await store.getPlayerHistory(alice.publicId);
+  expect(history?.entries[1]).toMatchObject({ weight: .75, afterRating: alice.rating });
+  expect(history?.entries[0]?.weight).toBeUndefined();
+});

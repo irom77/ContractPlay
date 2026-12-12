@@ -45,6 +45,7 @@ export type TableView = TableSummary & {
    * `canDeal`: the viewer may send `deal`. After a hand has been played, `deal` confirms the viewer is ready and the
    * next hand is dealt once every present human has; `nextHand` lists the seats that have confirmed and those still awaited.
    */
+  assistance?: "Hints" | "AutoPlay" | "Both" | "Unaided";
   host?: Seat; yourSeat?: Seat; canDeal: boolean;
   nextHand?: { ready: Seat[]; waitingOn: Seat[] };
   game?: PublicGame;

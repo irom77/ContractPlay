@@ -1,4 +1,5 @@
 import { AboutDialog, ContractPlayBrand } from "./ContractPlayBrand.js";
+import { RepeatProgress } from "./RepeatProgress.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   applyAction,
@@ -241,6 +242,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     let active = true;
     void currentAccount().then(async account => {
       if (!active || !account) return;
+      setAccountPlayerId(account.playerId);
       await syncOnlineHands(persistence.storage, account);
       if (active) setSoloData(loadSoloData(persistence.storage));
       // Results with named bots follow the account too; a failure here just waits for the next sync.
@@ -265,6 +267,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   // A claim against robots being checked, for the position it was made in.
   const [soloClaim, setSoloClaim] = useState<{ game: GameState; seat: Seat; tricks: number }>();
   const botsFinishing = !!currentHandId && botsFinishHandId === currentHandId;
+  const assistance = useRef({ id: currentHandId, hints: false, auto: false, ...soloData.currentAssistance });
   const botsFinishingRef = useRef(botsFinishing);
   botsFinishingRef.current = botsFinishing;
   const trickTimerRef = useRef<number | undefined>(undefined);
@@ -319,21 +322,26 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
 
   useEffect(() => {
     if (!game || !currentHandId) return;
+    if (assistance.current.id !== currentHandId) assistance.current = { id: currentHandId, hints: false, auto: false };
+    const { hints, auto } = assistance.current;
     let completedHands = soloData.completedHands;
     if (game.phase === "complete") {
       const existing = completedHands.find((hand) => hand.id === currentHandId);
       const record: SavedHand = {
         id: currentHandId,
+        ...(existing && !soloData.currentAssistance ? {} : { assistance: auto ? hints ? "Both" : "AutoPlay" : hints ? "Hints" : "Unaided" }),
         // Named after the dealt cards of the player's seat against bots, otherwise South's.
         name: existing?.name ?? createHandName(game.initialDeal[playAgainstBots ? userSeat : "south"], new Set(completedHands.map(savedHandName))),
         playerSeat: existing?.playerSeat ?? (playAgainstBots ? userSeat : "south"),
         game,
         ...(game.mode === "minibridge" ? { miniBridge: true } : {}),
-        savedAt: new Date().toISOString(),
+        savedAt: existing?.savedAt ?? new Date().toISOString(),
         ...(currentPbnMetadata ? { pbnMetadata: currentPbnMetadata } : {}),
         ...(currentRecord ? { record: currentRecord } : {}),
         // A hand already saved to the account keeps its owner when it is saved again.
-        ...(existing?.onlineHistory ? { onlineHistory: existing.onlineHistory } : {})
+        ...(existing?.onlineHistory ? { onlineHistory: existing.onlineHistory } :
+          currentRecord?.event === "Previous attempts" && accountPlayerId
+            ? { onlineHistory: { source: "user-imported", competitive: false, ownerPlayerId: accountPlayerId } } : {})
       };
       completedHands = retainHandHistory([record, ...completedHands.filter((hand) => hand.id !== currentHandId)]);
     }
@@ -341,6 +349,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       version: 1,
       currentHandId,
       currentGame: game,
+      currentAssistance: { hints, auto },
       ...(currentPbnMetadata ? { currentPbnMetadata } : {}),
       completedHands,
       rubber,
@@ -430,6 +439,8 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
         : { type: "play" as const, seat: actorSeat, card: await bot.chooseCard(playContextFor(turnState, actorSeat)) };
       if (cancelled) return;
       const result = applyAction(turnState, action);
+      if (result.ok && botsFinishing && (actorSeat === userSeat || declaringSideIsHumanControlled) &&
+          (action.type === "bid" || (action.type === "play" && !forcedCard(turnState)))) assistance.current.auto = true;
       if (result.ok) setGame((current) => current === turnState ? result.state : current);
     };
     void decide();
@@ -456,6 +467,10 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   const hintGame = hintsOn && canShowHand ? game : undefined;
   const visibleBidHint = hintGame && bidHint?.game === hintGame ? bidHint : undefined;
   const visibleHint = hintGame && playHint?.game === hintGame ? playHint : undefined;
+  useEffect(() => {
+    if (!game || isReviewing || game.phase === "complete") return;
+    if (visibleBidHint || (visibleHint && !forcedCard(game))) assistance.current.hints = true;
+  }, [game, isReviewing, visibleBidHint, visibleHint]);
   const callsKey = `${original ? "original:" : ""}${reviewHandId ?? currentHandId}:${shownGame?.auction.length ?? 0}`;
   const shownExplanation = explainedCall?.key === callsKey ? explainedCall.index : undefined;
 
@@ -1041,6 +1056,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   const recentHands = newestHands(soloData.completedHands).filter((hand, index, hands) => hands.findIndex(candidate => candidate.id === hand.id) === index);
   const recentHandsPanel = <section className="recent-panel" aria-label="Recent hands">
     <div className="section-heading"><h2>Recent hands</h2><span className="auction-count">{recentHands.length}</span></div>
+    {dialog === "hands" && <RepeatProgress hands={soloData.completedHands.filter(hand => hand.onlineHistory?.ownerPlayerId === accountPlayerId)} />}
     {recentHands.length > 1 ? <><button className="secondary-button" type="button" onClick={() => { void downloadAllHands(); }}>Export all hands as PBN</button><p className="quiet-copy">Exports all {recentHands.length} hands currently saved here, including metadata.</p></> : null}
     {recentHands.length ? <ul className="recent-list">{recentHands.map((hand) => <li key={hand.id}>
       <button className="review-link" aria-label={`Review ${savedHandName(hand)}, played ${playedOn(hand)}`} onClick={() => openReview(hand)}><strong>{savedHandName(hand)}</strong><span>Played {playedOn(hand)}</span></button>

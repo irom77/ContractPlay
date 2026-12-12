@@ -28,6 +28,7 @@ export type PlayerSessionOutcome = Readonly<{
   sessionId: string;
   format: "rubber" | "duplicate";
   side: "NS" | "EW";
+  weight?: number;
   outcome: 0 | 0.5 | 1;
   completedAt: number;
 }>;
@@ -54,6 +55,7 @@ function validateOutcomes(outcomes: readonly PlayerSessionOutcome[]): Map<string
     if (typeof row.sessionId !== "string" || !row.sessionId.trim()) throw new RangeError("A session ID is required");
     if (row.format !== "rubber" && row.format !== "duplicate") throw new RangeError("Invalid player session format");
     if (row.side !== "NS" && row.side !== "EW") throw new RangeError("Invalid player session side");
+    if (row.weight !== undefined && (!Number.isFinite(row.weight) || row.weight < 0 || row.weight > 1)) throw new RangeError("Invalid session weight");
     if (row.outcome !== 0 && row.outcome !== 0.5 && row.outcome !== 1) throw new RangeError("Invalid player session outcome");
     if (!Number.isFinite(row.completedAt) || row.completedAt < 0) throw new RangeError("Invalid player session completion time");
     const key = `${row.sessionId}\u0000${row.playerId}`;
@@ -121,7 +123,12 @@ export function updatePlayerRatings(
       const result = ratingPeriodUpdate(stateMap, observations, PLAYER_RATING_ALGORITHM_VERSION, transform);
       for (const snapshot of result.ratings.filter(entry => own.includes(entry.competitorId))) {
         const before = preSession.get(snapshot.competitorId) ?? initial;
-        updates.set(snapshot.competitorId, Object.freeze({ rating: snapshot.rating, deviation: snapshot.deviation, volatility: snapshot.volatility,
+        const weight = rows.find(row => row.playerId === snapshot.competitorId && row.side === side)!.weight ?? 1;
+        // Scale the entire period update, including uncertainty. Keep a history row for excluded sessions.
+        const blend = (start: number, end: number) => weight === 1 ? end : start + weight * (end - start);
+        updates.set(snapshot.competitorId, weight === 0 ? before : Object.freeze({
+          rating: blend(before.rating, snapshot.rating), deviation: blend(before.deviation, snapshot.deviation),
+          volatility: blend(before.volatility, snapshot.volatility),
           sessionsPlayed: before.sessionsPlayed + 1,
           rubberSessions: before.rubberSessions + (rows[0]!.format === "rubber" ? 1 : 0),
           duplicateSessions: before.duplicateSessions + (rows[0]!.format === "duplicate" ? 1 : 0) }));

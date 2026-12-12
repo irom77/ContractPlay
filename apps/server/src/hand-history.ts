@@ -37,6 +37,7 @@ function archive(value: unknown): SavedHand | undefined {
     || !Number.isFinite(Date.parse(value.savedAt)) || (value.name !== undefined && value.name.length > 256)) return undefined;
   const fields = { id: value.id, game: value.game, savedAt: value.savedAt,
     ...(value.name === undefined ? {} : { name: value.name }),
+    ...(value.assistance ? { assistance: value.assistance } : {}),
     ...(value.playerSeat === undefined ? {} : { playerSeat: value.playerSeat }) };
   if (/^online-[A-Za-z0-9_-]{1,100}$/.test(value.id)) {
     // Pick known archive fields; ignore caller ownership, provenance, and tournament result assertions.

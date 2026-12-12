@@ -24,6 +24,8 @@ describe("human player leaderboard", () => {
     ] })));
     render(<PlayerLeaderboard baseUrl="https://bridge.example" />);
     expect(await screen.findByRole("heading", { name: "Ranked players" })).toBeTruthy();
+    await userEvent.click(screen.getByLabelText("About human ratings"));
+    expect(screen.getByText(/Hints and AutoPlay/).textContent).toContain("5 HCP or less");
     expect(screen.getByText("Alice").textContent).toBe("Alice");
     expect(screen.getByText("1620 ± 80")).toBeTruthy();
     expect(screen.getByText("24 sessions · 24 rubber · 0 duplicate")).toBeTruthy();

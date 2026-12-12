@@ -168,6 +168,7 @@ export type PlayerRatingHistoryEntry = Readonly<{
   outcome: "win" | "draw" | "loss";
   opponents: readonly string[];
   beforeRating: number;
+  weight?: number;
   beforeDeviation: number;
   afterRating: number;
   afterDeviation: number;

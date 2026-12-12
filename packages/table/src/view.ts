@@ -75,6 +75,9 @@ function nextHandOf(state: TableState): TableView["nextHand"] {
 /** The only function that builds game data for a client. */
 export function viewFor(state: TableState, player: PlayerId | undefined, session?: NonNullable<TableView["session"]>): TableView {
   const yourSeat = seatOf(state, player);
+  const mine = state.decisions?.filter(d => d.player === player);
+  const hints = mine?.some(d => d.hinted);
+  const auto = mine?.some(d => d.auto);
   const hostSeat = seatOf(state, state.host);
   const game = yourSeat ? publicGame(state, yourSeat) : undefined;
   const pending = state.pendingClaim;
@@ -90,6 +93,7 @@ export function viewFor(state: TableState, player: PlayerId | undefined, session
     ...(review ? { invalidation: { votes: review.votes.length, required: review.participants.length, eligible: !!player && review.participants.includes(player), voted: !!player && review.votes.includes(player), invalidated: review.invalidated } } : {}),
     ...(hostSeat ? { host: hostSeat } : {}),
     ...(yourSeat ? { yourSeat } : {}),
+    ...(yourSeat && mine && betweenHands(state) ? { assistance: auto ? hints ? "Both" : "AutoPlay" : hints ? "Hints" : "Unaided" } : {}),
     canDeal: canDeal(state, player) && (!state.sessionId || (session !== undefined && !session.complete && !session.waitingForTables && session.completedBoards === state.handNumber)),
     ...(game ? { game } : {}),
     ...(pending ? { claim: { seat: pending.seat, tricks: pending.tricks, waitingOn, madeAt: pending.madeAt } } : {}),

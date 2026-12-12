@@ -19,6 +19,7 @@ export type PublicPlayerRatingHistoryEntry = Readonly<{
   outcome: "win" | "draw" | "loss";
   opponents: readonly string[];
   beforeRating: number;
+  weight?: number;
   beforeDeviation: number;
   afterRating: number;
   afterDeviation: number;
@@ -90,7 +91,6 @@ export class PlayerRatingStore {
       for (const result of ordered) {
         const rows = JSON.parse(result.evidence) as PlayerSessionOutcome[];
         const snapshots = updatePlayerRatings(previous, rows);
-        previous.clear();
         for (const snapshot of snapshots) previous.set(snapshot.playerId, snapshot);
         const positions = [...snapshots].sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.rating - a.rating || a.playerId.localeCompare(b.playerId));
         for (const [position, snapshot] of positions.entries()) {
@@ -170,7 +170,7 @@ export class PlayerRatingStore {
       if (!own) continue;
       const sameSide = new Set(outcomes.filter(outcome => outcome.side === own.side).map(outcome => outcome.playerId));
       const opponents = outcomes.filter(outcome => outcome.side !== own.side && !sameSide.has(outcome.playerId));
-      entries.push(Object.freeze({ format: row.format, completedAt: row.completedAt,
+      entries.push(Object.freeze({ ...(own.weight !== undefined ? { weight: own.weight } : {}), format: row.format, completedAt: row.completedAt,
         outcome: own.outcome === 1 ? "win" : own.outcome === 0.5 ? "draw" : "loss",
         opponents: Object.freeze(opponents.map(opponent => nameById.get(opponent.playerId) ?? "Unknown player").sort((a, b) => a.localeCompare(b))),
         beforeRating: row.beforeRating ?? INITIAL_RATING.rating, beforeDeviation: row.beforeDeviation ?? INITIAL_RATING.deviation,

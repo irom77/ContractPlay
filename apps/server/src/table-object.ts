@@ -558,9 +558,11 @@ export class TableObject extends DurableObject<Env> {
     const summary = summarizeRubber(state.rubber);
     if (!summary.winner || !summary.wonOn || state.rubber.hands.some(hand => hand.invalidated)) return [];
     const sessionId = `${state.id}:rubber:${summary.wonOn}`;
-    return state.rubberParticipants.map(({ player, side }) => ({
-      playerId: player, sessionId, format: "rubber", side, outcome: side === summary.winner ? 1 : 0, completedAt: state.turnSince
-    }));
+    return state.rubberParticipants.map(({ player, side }) => {
+      const tally = state.rubberWeights?.find(w => w.player === player);
+      return { ...(tally && tally.sum < tally.count ? { weight: tally.sum / tally.count } : {}),
+        playerId: player, sessionId, format: "rubber", side, outcome: side === summary.winner ? 1 : 0, completedAt: state.turnSince };
+    });
   }
 
   /** Retry each rubber independently; a successful write acknowledges only its own durable key. */

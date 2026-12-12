@@ -27,7 +27,7 @@ function playerTable(players: readonly PlayerLeaderboardRating[], ranked: boolea
             : historyState.status === "error" ? <p role="alert">Rating history is unavailable right now. Try again later.</p>
               : historyState.history?.entries.length ? <div className="player-rating-history"><table><thead><tr><th>Date</th><th>Format</th><th>Result</th><th>Opponents</th><th>Rating before</th><th>Rating after</th></tr></thead>
                 <tbody>{historyState.history.entries.map((entry, entryIndex) => <tr key={`${entry.completedAt}-${entryIndex}`}>
-                  <td>{new Date(entry.completedAt).toLocaleDateString()}</td><td>{entry.format}</td><td>{entry.outcome}</td>
+                  <td>{new Date(entry.completedAt).toLocaleDateString()}</td><td>{entry.format}</td><td>{entry.outcome}{entry.weight !== undefined && <small> · {Number((entry.weight * 100).toFixed(1))}% weight after assistance</small>}</td>
                   <td>{entry.opponents.join(", ") || "—"}</td><td>{entry.beforeRating.toFixed(0)} ± {entry.beforeDeviation.toFixed(0)}</td>
                   <td>{entry.afterRating.toFixed(0)} ± {entry.afterDeviation.toFixed(0)}</td>
                 </tr>)}</tbody></table></div> : <p className="quiet-copy">No rating history is available.</p>}

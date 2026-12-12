@@ -1,3 +1,4 @@
+import type { Decision } from "./assistance.js";
 import type { Aggression, BotTraits, Deal, GameAction, GameState, HandRecord, Rubber, Seat, SkillLevel } from "@contractplay/core";
 import { SEATS } from "@contractplay/core";
 import type { ClientMessage, RefusalReason, TableMode, TableScoring, TableStyle } from "@contractplay/protocol";
@@ -34,6 +35,9 @@ export type TableState = Readonly<{
   replay?: Readonly<{ dealId: string; record: HandRecord }>;
   /** A rubber table's rubber, from its first deal. A won rubber stays until the next deal starts a new one. */
   rubber?: Rubber;
+  decisions?: readonly Decision[];
+  hintSeen?: PlayerId | undefined;
+  rubberWeights?: readonly { player: PlayerId; sum: number; count: number }[];
   /** Unique human identities and partnership sides recorded from each deal in this rubber. */
   rubberParticipants?: readonly Readonly<{ player: PlayerId; side: "NS" | "EW" }>[];
   /** Human occupants of the currently dealt hand; merged into rubber history only when it completes. */

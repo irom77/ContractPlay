@@ -144,5 +144,6 @@ export function setHints(state: TableState, player: PlayerId, enabled: boolean):
   if (!seat) return refuse(state, "not-seated");
   const held = state.seats[seat];
   if (held.kind !== "human" || !!held.hints === enabled) return { state };
-  return { state: { ...state, seats: { ...state.seats, [seat]: { ...held, hints: enabled } } } };
+  const seen = !enabled && state.game && !held.standIn && deciderOf(state, state.game.currentActor) === seat;
+  return { state: { ...state, ...(seen ? { hintSeen: player } : {}), seats: { ...state.seats, [seat]: { ...held, hints: enabled } } } };
 }

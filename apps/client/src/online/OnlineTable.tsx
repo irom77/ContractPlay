@@ -442,6 +442,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
     const next = !hintsPreference.current;
     hintsPreference.current = next;
     setHintsOn(next);
+    if (next && view?.scoring === "rubber") setNotice({ text: "Two hinted choices per deal are free. Frequent Hints can reduce your rating weight." });
     if (status === "open" && view?.yourSeat) connection.current?.send({ type: "setHints", enabled: next });
     try { storage.setItem(HINTS_STORAGE_KEY, next ? "on" : "off"); } catch { /* Hints remain available for this visit. */ }
   };
@@ -686,7 +687,12 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
         onSelect: () => { if (!inputDisabled) { setWaiting(true); setQueued(undefined); takeBackSent.current = true; send({ type: "takeBack" }); } }
       },
       ...(live && !standIn ? [{ id: "auto-play", label: "Auto play this hand", disabled: status !== "open",
-        title: "A bot makes your calls and plays your cards until this hand ends, then you play again", onSelect: () => send({ type: "autoPlay" }) }] : []),
+        title: "A bot makes your calls and plays your cards until this hand ends, then you play again" + (view.scoring === "rubber" ? ". AutoPlay can reduce your rating weight above 5 HCP." : ""), onSelect: () => {
+          send({ type: "autoPlay" });
+          if (view.scoring === "rubber" && highCardPoints([...game.hands[yourSeat], ...[...game.completedTricks.flat(), ...game.currentTrick].filter(p => p.seat === yourSeat).map(p => p.card)]) > 5) {
+            setNotice({ text: "Above 5 HCP, an AutoPlay choice gives this deal zero rating weight." });
+          }
+        } }] : []),
       ...(live && isHost ? [{ id: "cancel", label: "Cancel this hand", tone: "danger" as const, disabled: status !== "open",
         title: "Abandon the hand for everyone, unscored, and return to seating", onSelect: () => send({ type: "cancelHand" }) }] : []),
       { id: "leave", label: "Leave the table", tone: "danger", disabled: status !== "open" || leaving,
@@ -751,7 +757,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
                 {hintsOn && actingSeat && game.phase === "auction" ? <strong className="hand-points" aria-label={`${highCardPoints(game.hands[game.currentActor])} high-card points`}>{highCardPoints(game.hands[game.currentActor])} HCP</strong> : null}
                 {visibleBidHint && game.phase === "auction" ? <p role="status"><strong>Suggested: {compactCallLabel(visibleBidHint.bid)}</strong> {visibleBidHint.reason}</p> : null}
                 {visiblePlayHint && game.phase === "play" ? <p role="status">{visiblePlayHint.reason}</p> : null}
-                <button className="secondary-button hint-toggle" type="button" role="switch" aria-checked={hintsOn} title={hintsOn ? "Hide hints" : "Show hints: your points and suggested bids and cards"} onClick={toggleHints}>Hints<span className="hint-switch" aria-hidden="true" /></button>
+                <button className="secondary-button hint-toggle" type="button" role="switch" aria-checked={hintsOn} title={(hintsOn ? "Hide hints" : "Show hints: your points and suggested bids and cards") + (view.scoring === "rubber" ? ". Frequent Hints can reduce your rating weight." : "")} onClick={toggleHints}>Hints<span className="hint-switch" aria-hidden="true" /></button>
               </div> : null}
               {standIn ? <DraggableBanner className="online-resume" storageKey={resumeBannerKey} label={mine.autoPlay ? "Auto play is on" : "A bot is playing for you"}>
                 <span>{mine.autoPlay ? "Auto play: a bot plays for you until this hand ends." : "A bot is playing for you."}</span>

@@ -1,5 +1,11 @@
 # Human Player Rating Details Implementation Plan
 
+## 2026-12-12 update
+
+Track meaningful choices at the table, including the human controlling dummy. Keep per-player totals across scored deals and write reduced weights into session evidence. Older rows default to full weight. Scale the Glicko-2 change in rating, deviation and volatility after each session. Display the weight in public history without publishing private decision logs. Explain the thresholds in both information badges.
+
+Use account-scoped saved hands for personal replay trends. Compare consecutive valid attempts with matching cards, dealer, mode and seat. Rescore the earlier contract at the later vulnerability and report IMPs from the player’s side. Keep the shared replay archive anonymous.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
 **Goal:** Let visitors expand a leaderboard player to understand Glicko-2 and inspect the public session results behind their rating.

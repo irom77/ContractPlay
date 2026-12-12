@@ -64,3 +64,16 @@ describe("player session ratings", () => {
     expect(() => updatePlayerRatings(new Map([["a", { ...prior(1500), deviation: 0 }]]), [])).toThrow(/rating/i);
   });
 });
+
+it("scales gains, losses and uncertainty individually, excluding zero weight from ranked counts", () => {
+  const run = (weight: number) => updatePlayerRatings(new Map(), [
+    { ...result("a", "NS", 1), weight }, { ...result("b", "EW", 0), weight }
+  ]);
+  const full = run(1);
+  for (const [i, row] of run(.5).entries()) {
+    expect(row.rating).toBeCloseTo((1500 + full[i]!.rating) / 2);
+    expect(row.deviation).toBeCloseTo((350 + full[i]!.deviation) / 2);
+  }
+  expect(run(0)[0]).toMatchObject({ rating: 1500, deviation: 350, sessionsPlayed: 0 });
+  expect(() => run(1.1)).toThrow();
+});
