@@ -432,7 +432,7 @@ export const soloScreens: readonly PreviewScreen[] = [
     build: () => solo(soloGame(2), { userSeat: "south" })
   },
   {
-    id: "solo-declaring", title: "Solo: declaring against bots", detail: "You are North, declarer in 4♠; you play both your hand and dummy South while the bots defend.",
+    id: "solo-declaring", title: "Solo: declaring against bots", detail: "As North in 4♠, click East’s gold-outlined 8♠ for the bot explanation. Open Last trick to ask about either defender’s card.",
     build: () => solo(soloGame(8, moment(["north", "south"], 2)), { userSeat: "north" })
   },
   {
@@ -572,15 +572,15 @@ const laterScreens: readonly PreviewScreen[] = [
     build: () => ({ ...lobbyPreview(), release: "available" })
   },
   {
-    id: "agreement-ask", title: "Ask about the opening lead", detail: "As North, click East’s highlighted card, then ask West about East’s lead. Close the dialog to move on.",
+    id: "agreement-ask", title: "Ask about the opening lead", detail: "Click East’s gold-outlined K♦ and confirm to ask West privately. Try preview 45 to reply or 46 to read a sample answer.",
     build: () => agreementPreview("ask")
   },
   {
-    id: "agreement-reply", title: "Explain partner’s carding", detail: "As West, reply privately about your partnership’s agreements. The reply stays in this preview.",
+    id: "agreement-reply", title: "Explain partner’s carding", detail: "As West, explain your lead agreements after East leads the K♦. Your reply stays in this preview.",
     build: () => agreementPreview("reply")
   },
   {
-    id: "agreement-answered", title: "Read the private explanation", detail: "As declarer, read a sample reply from West before playing from dummy.",
+    id: "agreement-answered", title: "Read the private explanation", detail: "Read West’s sample reply, then close it and click East’s K♦ to reopen it.",
     build: () => agreementPreview("answered")
   }
 ];
