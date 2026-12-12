@@ -55,6 +55,8 @@
 
 ## Status
 
+Select **ContractPlay** to read recent release highlights. The **What’s new** badge clears once you open About on this device. The web lobby also checks for updates when you return to the tab and every 15 minutes while visible.
+
 **Recent hands → Repeated hands** appears when you have played the same deal twice in the same seat, mode and dealer position. It compares your side’s score with the preceding attempt in IMPs at the newer vulnerability. See the last 30 days, all repeats, roles and assistance labels. Older hands may have unknown assistance. These comparisons are private and have no direct effect on ratings.
 
 **Human rating adjustments** apply individually to online rubber results. The first two hinted decisions per deal are free. With more than two, each phase (bidding or play) with Hints on for at least 80% of meaningful choices reduces the deal’s weight by 25 percentage points. An AutoPlay decision gives the deal zero weight unless you started with 5 HCP or less. Forced cards and bid explanations are free. Your average weight across scored deals scales gains, losses and changes in uncertainty. A zero-weight rubber adds no rated session. Open ⓘ on the Human leaderboard for the rules.
@@ -189,6 +191,8 @@ Use files you are entitled to: your own club's games or downloads a site offers 
 A typical club PBN carries the deals only. It still plays as a board set, but without a field comparison unless you select it together with the matching USEBIO results file. LIN files can be imported for their deal, auction, and play, but they do not carry a full traveller.
 
 ## Project guidance
+
+About displays the first bullet from each of the six latest dated releases in `CHANGES.md`. Lead each release with a short summary for players.
 
 - [AGENTS.md](AGENTS.md) contains shared project instructions.
 - [CLAUDE.md](CLAUDE.md) and [GEMINI.md](GEMINI.md) mirror those instructions.

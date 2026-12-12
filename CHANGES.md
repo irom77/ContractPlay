@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.17 - 2026-12-12
+
+- Look for What’s new beside ContractPlay to see recent changes. If a newer web version is available, you can refresh when you’re ready without signing out.
+
 ## 0.1.16 - 2026-12-12
 
 - Admins can correct a report’s title and description in the Feedback inbox. Contact details, screenshots and game diagnostics stay intact.

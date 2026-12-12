@@ -963,3 +963,10 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
 .admin-row .admin-badge { margin-left: 6px; }
 .admin-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .admin-row input[type="email"] { flex: 1 1 220px; min-height: 34px; }
+
+.release-badge { background: var(--gold); color: #102e25; padding: 4px 7px; border-radius: 12px; font-size: 11px; letter-spacing: normal; }
+.about-dialog.release-dialog { width: min(440px, 100%); max-height: 92vh; overflow-y: auto; }
+.release-notes { text-align: left; max-height: 42vh; overflow-y: auto; padding-right: 8px; line-height: 1.45; }
+.release-notes h3 { margin: 8px 0; }
+.release-notes article { border-top: 1px solid var(--line); padding: 10px 0; }
+.release-notes strong { font-size: 12px; color: var(--gold); }

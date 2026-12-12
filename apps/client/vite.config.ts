@@ -17,7 +17,12 @@ const bridgeDdsNodeImport = {
 
 export default defineConfig({
   base: "./",
-  plugins: [bridgeDdsNodeImport, react()],
+  plugins: [bridgeDdsNodeImport, react(), {
+    name: "release-version",
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: "version.json", source: JSON.stringify(clientPackage.version) });
+    }
+  }],
   define: { __CONTRACTPLAY_VERSION__: JSON.stringify(clientPackage.version) },
   worker: { plugins: () => [bridgeDdsNodeImport] },
   build: {
