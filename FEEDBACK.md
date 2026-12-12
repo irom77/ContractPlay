@@ -1,0 +1,15 @@
+# Resolved player feedback
+
+Record a resolution here before deleting a report from the private inbox. Add the newest entry first. Use the first eight characters of the report ID to match a report without copying its contents. Group duplicates and list each ID once.
+
+For a fix, link the plan or commit and use the date the fix landed. For an explanation, record the decision and date. Keep pending work in the inbox or a plan. Omit contact details, quotes, screenshots, deals and diagnostics.
+
+| Resolved | Report IDs | What changed | Commit |
+| --- | --- | --- | --- |
+| 2026-12-12 | `a5c9b93b` | [Online Hints badges reflect each human player’s own setting.](docs/superpowers/plans/2026-12-12-feedback-no-hints.md) | [04f7de0](https://github.com/irom77/ContractPlay/commit/04f7de07e68682f9a0af1f9d3471941a17db57fc) |
+| 2026-12-12 | `5e3f18a7` | [Clicking empty table space dismisses Last trick.](docs/superpowers/plans/2026-12-12-feedback-last-trick.md) | [9593f99](https://github.com/irom77/ContractPlay/commit/9593f99f9ac8e972fa1e15cf09cdaa94edc0e07c) |
+| 2026-12-09 | `0485754c` | [The solo menu uses consistent lobby wording.](docs/superpowers/plans/2026-12-09-feedback-online-tables-label.md) | [fe3391f](https://github.com/irom77/ContractPlay/commit/fe3391f533d9d2d223734b29998bcf6430e174ca) |
+| 2026-12-09 | `e8e4044e` | [Players can replay a hand from its result.](docs/superpowers/plans/2026-12-08-feedback-add-replay.md) | [52784a9](https://github.com/irom77/ContractPlay/commit/52784a9bfaead43c57a6f0cbfe20b80a99e5ee9c) |
+| 2026-12-06 | `83d58cae` | [Hints recommend a natural response after a 1NT overcall.](docs/superpowers/plans/2026-12-06-feedback-wrong-bid.md) | [d2ccb35](https://github.com/irom77/ContractPlay/commit/d2ccb356eb0243063ccde609a709bbbe0574ad00) |
+| 2026-12-06 | `93ea0aef`, `96c6c49a` | [High-card point totals are readable in the gold badges.](docs/superpowers/plans/2026-12-06-feedback-hcp-badges.md) | [8d6469a](https://github.com/irom77/ContractPlay/commit/8d6469aa3dca8fd07fc87a60ac09c7a57cd54123) |
+| 2026-12-06 | `1d8f86b0` | [A strong opener can continue bidding after a takeout double.](docs/superpowers/plans/2026-12-06-feedback-five-spade-fit.md) | [6131abe](https://github.com/irom77/ContractPlay/commit/6131abeffbdf4678ff8b473bdcf851c9369a6791) |
