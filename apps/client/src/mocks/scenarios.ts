@@ -153,7 +153,7 @@ const others = (seat: Seat) => SEATS.filter((s) => s !== seat);
 
 const onlineScreens: readonly PreviewScreen[] = [
   {
-    id: "lobby", title: "Lobby", detail: "Signed in as Alex with Change name; Open tables (one mid-hand, and Beginners welcome, which you host from West, with open seats, conservative bots, and Careful Cora named at East, so it offers Rename beside Join) above the Play panel (Me and bots, or With other people, each with bot skill, bidding style and bot aggressiveness) and the duplicate session form (marked Experimental), all collapsed to their headers until clicked; below them the Human leaderboard panel lists individual ratings above the Bot leaderboard, and both are open. Renaming yourself or the table here changes only the preview.",
+    id: "lobby", title: "Lobby", detail: "Signed in as Alex with Change name; Open tables (one mid-hand, and Beginners welcome, which you host from West, with open seats, conservative bots, and Careful Cora named at East, so it offers Rename beside Join) above the Play panel (Me and bots, or With other people, each with bot skill, bidding style and bot aggressiveness) and the duplicate session form (marked Experimental), all collapsed to their headers until clicked; below them the Human leaderboard panel lists individual ratings above the Bot leaderboard, and both are open. Click ⓘ beside Human leaderboard to see when Hints and AutoPlay reduce rating changes. Renaming yourself or the table here changes only the preview.",
     build: () => {
       const playing = dealt(table("Friday club", { north: "Maria", east: "Sam", south: "Jo", west: "Priya" }));
       const open = { ...table("Beginners welcome", { west: "Alex" }, [], { east: "cora" }), aggression: "conservative" as const };
@@ -280,8 +280,8 @@ function soloAct(game: GameState, action: GameAction): GameState {
 }
 
 /** The solo hand after `calls` calls, then played on until `stop` holds. */
-function soloGame(calls: number, stop: (game: GameState) => boolean = () => true, vulnerability: GameState["vulnerability"] = "None"): GameState {
-  let game = AUCTION.slice(0, calls).reduce((current, [seat, call]) => soloAct(current, { type: "bid", seat, bid: call }),
+function soloGame(calls: number, stop: (game: GameState) => boolean = () => true, vulnerability: GameState["vulnerability"] = "None", auction = AUCTION): GameState {
+  let game = auction.slice(0, calls).reduce((current, [seat, call]) => soloAct(current, { type: "bid", seat, bid: call }),
     createGameState({ deal: DEAL, dealer: "north", vulnerability }));
   while (!stop(game)) {
     if (game.phase !== "play") throw new Error("The preview hand ended before reaching its moment.");
@@ -316,6 +316,24 @@ const savedHand = (): SavedHand => {
   const game = soloGame(8, (finished) => finished.phase === "complete");
   return { id: "preview-saved", name: handName(game.initialDeal.north), game, savedAt: new Date(AT).toISOString() };
 };
+
+function repeatedHands(): SavedHand[] {
+  const madeGame = savedHand();
+  // Pass over South’s invitation on two attempts, keeping the card play identical.
+  const partScore = soloGame(6, game => game.phase === "complete", "None",
+    [...AUCTION.slice(0, 4), ["north", "pass"], ["east", "pass"]]);
+  const now = Date.now();
+  return ([
+    [1, madeGame.game, "Unaided"],
+    [5, madeGame.game, "Hints"],
+    [12, partScore, "Unaided"],
+    [40, madeGame.game, "AutoPlay"],
+    [45, partScore, "Hints"]
+  ] as const).map(([days, game, assistance]) => ({
+    ...madeGame, id: `preview-repeat-${days}`, game, assistance, playerSeat: "north",
+    savedAt: new Date(now - days * 86400000).toISOString()
+  }));
+}
 
 /**
  * A record built up over weeks: fourteen hands with Bold Bea (half against Careful Cora and Wild Wes, half against
@@ -436,8 +454,8 @@ export const soloScreens: readonly PreviewScreen[] = [
     build: () => solo(soloGame(8, moment(["north", "south"], 2)), { userSeat: "north", dialog: "settings" })
   },
   {
-    id: "solo-hands", title: "Solo: recent hands", detail: "Recent hands from the game menu: review or export a finished hand, see your results with each named partner and against each named opponent, or import a PBN deal.",
-    build: () => ({ ...solo(soloGame(8, moment(["north", "south"], 2)), { userSeat: "north", dialog: "hands" }), partnerResults: partnerHistory() })
+    id: "solo-hands", title: "Solo: recent hands", detail: "Expand Repeated hands to compare five attempts with and without assistance. You can also review or export a finished hand, see your results with each named partner and against each named opponent, or import a PBN deal.",
+    build: () => ({ ...solo(soloGame(8, moment(["north", "south"], 2)), { userSeat: "north", dialog: "hands" }, { completedHands: repeatedHands() }), partnerResults: partnerHistory() })
   },
   {
     id: "solo-result", title: "Solo: hand result with scorecard", detail: "4♠ made: the whole deal face-up with each seat's calls, and the scorecard: They (East–West) have 60 below from 2♥, We (North–South) add 120 to win game 1, and the breakdown explains the hand.",

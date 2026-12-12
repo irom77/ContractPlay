@@ -27,6 +27,10 @@ const expectations: Record<string, () => Promise<void> | void> = {
     expect(screen.queryByRole("link", { name: "Bot leaderboard" })).toBeNull();
     expect(screen.getByRole("button", { name: "Change name" })).toBeTruthy();
     const user = userEvent.setup();
+    const info = screen.getByLabelText("About human ratings");
+    await user.click(info);
+    expect(info.closest("details")?.open).toBe(true);
+    expect(screen.getByText(/Hints and AutoPlay can reduce/).textContent).toContain("5 HCP or less");
     await user.click(tables);
     expect(screen.getByText("SAYC · Rubber bridge · Conservative bots")).toBeTruthy();
     expect(screen.getByText("Careful Cora")).toBeTruthy();
@@ -238,9 +242,12 @@ const expectations: Record<string, () => Promise<void> | void> = {
     expect(within(dialog).getByRole("checkbox", { name: "Play forced cards automatically" })).toBeTruthy();
     expect((within(dialog).getByRole("combobox", { name: "Cards" }) as HTMLSelectElement).value).toBe("fan");
   },
-  "solo-hands": () => {
+  "solo-hands": async () => {
     const dialog = screen.getByRole("dialog", { name: "Recent hands" });
-    expect(within(dialog).getByRole("button", { name: /^Review SAKJ74_HK83_CQ92_DA6, played / })).toBeTruthy();
+    expect(within(dialog).getAllByRole("button", { name: /^Review SAKJ74_HK83_CQ92_DA6, played / })).toHaveLength(5);
+    await userEvent.click(within(dialog).getByText("Repeated hands · 4 comparisons"));
+    expect(within(dialog).getByRole("img", { name: "IMP changes above and below zero" })).toBeTruthy();
+    expect(within(dialog).getAllByText(/2 improved · 1 unchanged · 1 worse/)).toHaveLength(2);
     expect(within(dialog).getByText("Import a PBN deal")).toBeTruthy();
     const partners = within(dialog).getAllByRole("listitem").filter((item) => item.closest("[aria-label='Your partners']")).map((item) => item.textContent);
     expect(partners).toEqual([

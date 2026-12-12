@@ -4,6 +4,7 @@
 
 - Open **Recent hands → Repeated hands** to see how your side did compared with your previous attempt, including a trend chart and assistance labels.
 - The Human leaderboard ⓘ explains how Hints and AutoPlay affect rated rubbers. Two hinted choices per deal are free. AutoPlay is exempt on hands worth 5 HCP or less. Rating history shows reduced session weights.
+- Preview five attempts at the same deal in mock 25 and check the Human leaderboard ⓘ in mock 1.
 
 ## 0.1.14 - 2026-12-12
 
