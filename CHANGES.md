@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.18 - 2026-12-12
+
+- As declarer, open the game menu on your turn or dummy’s to ask about defensive leads and carding. The defender’s partner replies privately. Bots explain their methods immediately.
+
 ## 0.1.17 - 2026-12-12
 
 - Look for What’s new beside ContractPlay to see recent changes. If a newer web version is available, you can refresh when you’re ready without signing out.

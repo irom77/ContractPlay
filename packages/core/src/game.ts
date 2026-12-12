@@ -248,7 +248,7 @@ export function tricksWonBySide(state: Pick<GameState, "contract" | "completedTr
 }
 
 /** The seat a claim made on this turn is recorded under: declarer when declarer or dummy is to act, else the actor. */
-export function claimSeatFor(state: GameState): Seat | undefined {
+export function claimSeatFor(state: Pick<GameState, "phase" | "contract" | "currentActor">): Seat | undefined {
   if (state.phase !== "play" || !state.contract) return undefined;
   const declarer = state.contract.declarer;
   const dummy = SEATS[(seatIndex(declarer) + 2) % 4]!;
@@ -333,4 +333,12 @@ export function playContextFor(state: GameState, seat: Seat = state.currentActor
     ...(visibleSeat ? { visibleHand: state.hands[visibleSeat] } : {}),
     played: state.completedTricks.flatMap((trick) => trick.map((play) => play.card))
   };
+}
+
+/** Law 20F2. Only declarer may ask, including when playing dummy. */
+export function explainableDefenders(game: Pick<GameState, "phase" | "contract" | "currentActor" | "completedTricks" | "currentTrick">): Seat[] {
+  const declarer = game.contract?.declarer;
+  if (!declarer || claimSeatFor(game) !== declarer) return [];
+  return SEATS.filter(seat => partnership(seat) !== partnership(declarer) &&
+    (game.completedTricks.length > 0 || game.currentTrick.some(play => play.seat === seat)));
 }

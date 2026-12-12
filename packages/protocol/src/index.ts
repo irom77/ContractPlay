@@ -32,6 +32,9 @@ export type LobbyTable = TableSummary & { youHost?: true };
 /** GameState without history or the original deal; hands the viewer may not see are empty arrays. */
 export type PublicGame = Pick<GameState, "phase" | "mode" | "highCardPoints" | "dealer" | "vulnerability" | "currentActor" | "auction" | "contract" | "hands" | "currentTrick" | "completedTricks" | "score" | "trickLeader" | "claim">;
 
+export const BOT_AGREEMENTS = "No fixed lead or signal agreements. Bots choose leads by hand and playing style. Their spots do not promise attitude, count or suit preference.";
+export type AgreementRequest = { asker: Seat; defender: Seat; responder: Seat; answer?: string };
+
 export type TableView = TableSummary & {
   /** The connection has a server-enforced read-only role and cannot take a seat or act. */
   observer?: true;
@@ -50,6 +53,7 @@ export type TableView = TableSummary & {
   nextHand?: { ready: Seat[]; waitingOn: Seat[] };
   game?: PublicGame;
   revealed?: Deal;
+  agreement?: AgreementRequest;
   /**
    * A claim waiting for answers: `seat` is the claiming side's seat (declarer for the declaring side), `waitingOn`
    * the seats yet to accept. `madeAt` identifies the claim: send it as `claimId` with `answerClaim`.
@@ -86,6 +90,8 @@ export type ClientMessage =
   | { type: "invalidateHand" }
   /** The host renames the table; `name` is cleaned and 1–MAX_TABLE_NAME characters. */
   | { type: "rename"; name: string }
+  | { type: "askAgreement"; revision: number; defender: Seat }
+  | { type: "answerAgreement"; revision: number; answer: string }
   | { type: "claim"; tricks: number } | { type: "answerClaim"; accept: boolean; claimId: number } | { type: "withdrawClaim" };
 
 export type CustomBot = { id: string; name: string; skill: SkillLevel; traits: BotTraits };
@@ -176,6 +182,14 @@ export function parseClientMessage(raw: string): ClientMessage | undefined {
     case "claim": {
       const tricks = count(data.tricks);
       return tricks !== undefined && tricks <= 13 ? { type: "claim", tricks } : undefined;
+    }
+    case "askAgreement": {
+      const revision = count(data.revision), defender = seatOf(data.defender);
+      return revision !== undefined && defender ? { type: "askAgreement", revision, defender } : undefined;
+    }
+    case "answerAgreement": {
+      const revision = count(data.revision), answer = cleanName(data.answer, 300);
+      return revision !== undefined && answer ? { type: "answerAgreement", revision, answer } : undefined;
     }
     case "answerClaim": {
       const claimId = count(data.claimId);

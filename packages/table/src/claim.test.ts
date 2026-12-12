@@ -208,3 +208,40 @@ describe("claims", () => {
     expect(send(humanDefenders(), "east", answer(t, true)).refused).toBe("not-allowed");
   });
 });
+
+describe("lead and carding disclosures", () => {
+  const ask = (t: TableState, defender: "east" | "west" = "west") =>
+    ({ type: "askAgreement" as const, revision: t.revision, defender });
+
+  it("routes the opening lead question from declarer playing dummy to leader’s partner only", () => {
+    const start = humanDefenders();
+    for (const player of ["east", "west", "north", "observer"]) {
+      expect(send(start, player, ask(start)).refused).toBeTruthy();
+    }
+    expect(send(start, "south", ask(start, "east")).refused).toBeTruthy();
+    const pending = sendOk(start, "south", ask(start));
+    expect(pending.game).toBe(start.game);
+    expect(viewFor(pending, "east").agreement?.defender).toBe("west");
+    expect(viewFor(pending, "west").agreement).toBeUndefined();
+    const reply = { type: "answerAgreement" as const, revision: pending.revision, answer: "High encourages" };
+    expect(send(pending, "west", reply).refused).toBeTruthy();
+    const answered = sendOk(pending, "east", reply);
+    expect(viewFor(answered, "south").agreement?.answer).toBe(reply.answer);
+    expect(viewFor(answered, "west").agreement).toBeUndefined();
+    expect(viewFor(answered, undefined).agreement).toBeUndefined();
+    expect(dummyPlays(answered).agreement).toBeUndefined();
+    const next = dummyPlays(pending);
+    expect(send(next, "east", reply).refused).toBeTruthy();
+    expect(send(next, "south", ask(next)).refused).toBeTruthy();
+    const declarerTurn = playNext(next, "east");
+    expect(sendOk(declarerTurn, "south", ask(declarerTurn, "east")).agreement?.responder).toBe("west");
+  });
+
+  it("answers immediately for a bot partner and disallows questions during claims", () => {
+    const start = tableInPlay({ north: "human", east: "bot", south: "human", west: "human" });
+    expect(send(start, "north", ask(start)).refused).toBeTruthy();
+    expect(sendOk(start, "south", ask(start)).agreement?.answer).toContain("No fixed");
+    const pending = sendOk(start, "south", { type: "claim", tricks: 0 });
+    expect(send(pending, "south", ask(pending)).refused).toBeTruthy();
+  });
+});

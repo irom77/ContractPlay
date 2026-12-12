@@ -105,6 +105,10 @@ Solo also has a cast of twelve named bots, one for each skill level and temperam
 
 Hints are off by default. Suggestions are the Expert bot's choice in the selected bidding style, based on standard technique and not on seeing all four hands, so they can be wrong. Call meanings cover common SAYC and 2/1 situations and fall back to a plain natural description elsewhere. If a host supplies a solver, card hints show its legal recommendations instead.
 
+## Leads and carding
+
+When playing your hand or dummy as declarer, choose **Ask about leads and carding** in the game menu. Online, select a defender who has played. Their partner replies privately about agreements, including signals and discards. You may close and reopen the question until you play. Bots answer automatically. Under [Law 20F2](https://www.worldbridge.org/wp-content/uploads/2020/02/2017LawsofDuplicateBridge-gender_neutral_1.pdf#page=28), defenders cannot consult partner during play.
+
 ## Online tables
 
 Online tables let four people, with bots filling any empty seats, play one table together. They are live at https://contractplay.niuk.workers.dev. To try them locally, run `pnpm server:dev` and open http://localhost:8787.

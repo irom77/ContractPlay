@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { cardId, emptyRubber, forcedCard, partnership, summarizeRubber, type Bid, type GameAction, type PlayContext, type Seat, type TrickCard } from "@contractplay/core";
+import { cardId, emptyRubber, explainableDefenders, forcedCard, partnership, summarizeRubber, type Bid, type GameAction, type PlayContext, type Seat, type TrickCard } from "@contractplay/core";
 import { loadSoloData, saveSoloData, type OwnCharacter, type SavedHand, type StorageLike } from "@contractplay/persistence";
 import type { PublicGame, RefusalReason, SeatInfo, TableView as TableViewData } from "@contractplay/protocol";
 import { explainBid, highCardPoints, suggestBid, suggestPlay } from "@contractplay/bots";
@@ -17,6 +17,7 @@ import { queuedPlay, queueStillValid, type QueuedCard } from "../table/queuedCar
 import { bottomSeatFor } from "../table/bottomSeat.js";
 import { TableView } from "../table/TableView.js";
 import { useDealAnimation } from "../table/DealAnimation.js";
+import { Agreements } from "../table/Agreements.js";
 import { ClaimPanel } from "../table/ClaimPanel.js";
 import { DraggableBanner } from "../table/DraggableBanner.js";
 import { handsOnCard, playerSideNames, Scorecard } from "../table/Scorecard.js";
@@ -309,7 +310,11 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
   const [queued, setQueued] = useState<QueuedCard | undefined>(initialQueued);
   // The hand and action count of the last view: a lower count in the same hand is a take-back, by anyone.
   const lastActions = useRef<{ handNumber: number; count: number } | undefined>(undefined);
-  // The revision the claim picker was opened at; it closes when the table moves on.
+  // Tie open panels to the current revision so they close when play moves on.
+  const [askingAt, setAskingAt] = useState<number>();
+  const [dismissedAt, setDismissedAt] = useState<number>();
+  const asking = !!view && (askingAt === view.revision || (!!view.agreement && dismissedAt !== view.revision &&
+    (!view.agreement.answer || view.agreement.asker === view.yourSeat)));
   const [claimPickedAt, setClaimPickedAt] = useState<number>();
   // The hand during or after which the viewer opened the seating screen from the game menu; a new deal brings the table back.
   const [seatingAt, setSeatingAt] = useState<number>();
@@ -475,7 +480,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
     const game = view?.game;
     if (!forcedPlayOn || !game || !view.yourSeat || game.phase !== "play" || view.claim || waiting || status !== "open" || holdingNow) return;
     // Not while the claim picker is open: the player is deciding whether to play on at all.
-    if (view.revision === takenBackTo || view.revision === claimPickedAt) return;
+    if (asking || view.revision === takenBackTo || view.revision === claimPickedAt) return;
     const mine = view.seats[view.yourSeat];
     if ((mine.kind === "human" && mine.standIn !== undefined) || deciderOf(game, view.seats) !== view.yourSeat) return;
     const card = forcedCard(game);
@@ -486,7 +491,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
       connection.current?.send({ type: "act", handNumber: view.handNumber, revision: view.revision, action: { type: "play", seat: game.currentActor, card } });
     }, FORCED_PLAY_MS);
     return () => clearTimeout(timer);
-  }, [view, waiting, status, holdingNow, forcedPlayOn, takenBackTo, claimPickedAt]);
+  }, [view, waiting, status, holdingNow, forcedPlayOn, takenBackTo, claimPickedAt, asking]);
 
   useEffect(() => {
     if (view && queued && !activeQueued) setQueued(undefined);
@@ -499,7 +504,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
     if (!activeQueued || !game || !view.yourSeat || game.phase !== "play" || waiting || status !== "open" || holdingNow) return;
     const mine = view.seats[view.yourSeat];
     if ((mine.kind === "human" && mine.standIn !== undefined) || deciderOf(game, view.seats) !== view.yourSeat) return;
-    if (view.revision === claimPickedAt || (forcedPlayOn && view.revision !== takenBackTo && forcedCard(game))) return;
+    if (asking || view.revision === claimPickedAt || (forcedPlayOn && view.revision !== takenBackTo && forcedCard(game))) return;
     const card = queuedPlay(game, activeQueued, game.currentActor);
     if (!card) return;
     const timer = setTimeout(() => {
@@ -508,7 +513,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
       connection.current?.send({ type: "act", handNumber: view.handNumber, revision: view.revision, action: { type: "play", seat: game.currentActor, card } });
     }, FORCED_PLAY_MS);
     return () => clearTimeout(timer);
-  }, [view, waiting, status, holdingNow, forcedPlayOn, takenBackTo, activeQueued, claimPickedAt]);
+  }, [view, waiting, status, holdingNow, forcedPlayOn, takenBackTo, activeQueued, claimPickedAt, asking]);
 
   useEffect(() => {
     setExplainedCall((shown) => shown && (shown.handNumber !== view?.handNumber || shown.auctionLength !== view?.game?.auction.length) ? undefined : shown);
@@ -657,23 +662,28 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
     // The claimer is whoever decides for the claiming side's seat; the opponents asked to answer are in `waitingOn`.
     const isClaimer = !!pendingClaim && cardDecider(game, view.seats, pendingClaim.seat) === yourSeat;
     const answeringClaim = !!pendingClaim && !standIn && pendingClaim.waitingOn.includes(yourSeat);
-    const sendClaimMessage = (message: Outgoing) => {
+    const sendTableMessage = (message: Outgoing) => {
       if (inputDisabled) return;
       setWaiting(true);
       send(message);
     };
     const claimPanel = answeringClaim ? <ClaimPanel mode="answer" text={pendingClaimText(pendingClaim, remaining, false)}
-      onAccept={() => sendClaimMessage({ type: "answerClaim", accept: true, claimId: pendingClaim.madeAt })}
-      onReject={() => sendClaimMessage({ type: "answerClaim", accept: false, claimId: pendingClaim.madeAt })} />
+      onAccept={() => sendTableMessage({ type: "answerClaim", accept: true, claimId: pendingClaim.madeAt })}
+      onReject={() => sendTableMessage({ type: "answerClaim", accept: false, claimId: pendingClaim.madeAt })} />
       : pendingClaim ? <ClaimPanel mode="pending"
         text={`${pendingClaimText(pendingClaim, remaining, isClaimer)}. Waiting for ${pendingClaim.waitingOn.map((seat) => seatNames[seat]).join(", ")}`}
-        {...(isClaimer ? { onWithdraw: () => sendClaimMessage({ type: "withdrawClaim" }) } : {})} />
+        {...(isClaimer ? { onWithdraw: () => sendTableMessage({ type: "withdrawClaim" }) } : {})} />
       : pickingClaim ? <ClaimPanel key={view.revision} mode="pick" remaining={remaining} onCancel={() => setClaimPickedAt(undefined)}
-        onClaim={(tricks) => { setClaimPickedAt(undefined); sendClaimMessage({ type: "claim", tricks }); }} />
+        onClaim={(tricks) => { setClaimPickedAt(undefined); sendTableMessage({ type: "claim", tricks }); }} />
       : null;
+    const defenders = actingSeat && !pendingClaim ? explainableDefenders(game) : [];
+    const replying = !standIn && view.agreement?.responder === yourSeat && !view.agreement.answer;
+    const canAsk = defenders.length > 0 && !pickingClaim;
     const menuItems: GameMenuItem[] = [
       { id: "lobby", label: "Back to lobby", onSelect: onLeave, title: "Keep your seat and return to the lobby" },
       { id: "player-leaderboard", label: "Human leaderboard", onSelect: () => { location.hash = "#/players"; } },
+      ...(canAsk || replying ? [{ id: "agreements", label: replying ? "Explain leads and carding" : "Ask about leads and carding",
+        disabled: inputDisabled, onSelect: () => setAskingAt(view.revision) }] : []),
       ...(canClaim && !pickingClaim ? [{ id: "claim", label: "Claim", disabled: inputDisabled,
         title: "Claim some or all of the remaining tricks", onSelect: () => setClaimPickedAt(view.revision) }] : []),
       ...rubberItem,
@@ -752,6 +762,10 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
             tools={<><GameMenu items={menuItems} defaultOpen={menuOpen} /><span className="table-tools-icons"><FullscreenButton fullscreen={fullscreen} onToggle={toggleFullscreen} /><ReloadButton /></span></>}
             overlay={<>
               {view.session ? <p className="session-progress" role="status">{sessionLabel(view.session)}</p> : null}
+              {asking && (canAsk || replying) ? <Agreements key={view.revision} defenders={defenders} request={view.agreement}
+                disabled={inputDisabled} onClose={() => { setAskingAt(undefined); setDismissedAt(view.revision); }}
+                {...(replying ? { onAnswer: answer => sendTableMessage({ type: "answerAgreement", revision: view.revision, answer }) }
+                  : { onAsk: defender => sendTableMessage({ type: "askAgreement", revision: view.revision, defender }) })} /> : null}
               {claimPanel}
               {live && !claimPanel ? <div className="hint-controls">
                 {hintsOn && actingSeat && game.phase === "auction" ? <strong className="hand-points" aria-label={`${highCardPoints(game.hands[game.currentActor])} high-card points`}>{highCardPoints(game.hands[game.currentActor])} HCP</strong> : null}

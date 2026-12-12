@@ -96,6 +96,8 @@ export function viewFor(state: TableState, player: PlayerId | undefined, session
     ...(yourSeat && mine && betweenHands(state) ? { assistance: auto ? hints ? "Both" : "AutoPlay" : hints ? "Hints" : "Unaided" } : {}),
     canDeal: canDeal(state, player) && (!state.sessionId || (session !== undefined && !session.complete && !session.waitingForTables && session.completedBoards === state.handNumber)),
     ...(game ? { game } : {}),
+    ...(yourSeat && state.agreement && (yourSeat === state.agreement.asker || yourSeat === state.agreement.responder)
+      ? { agreement: state.agreement } : {}),
     ...(pending ? { claim: { seat: pending.seat, tricks: pending.tricks, waitingOn, madeAt: pending.madeAt } } : {}),
     ...(state.claimRejected ? { claimRejected: { ...state.claimRejected } } : {}),
     ...(session ? { session } : {}),

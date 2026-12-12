@@ -1,8 +1,10 @@
+import { explainableDefenders, SEATS, cleanName } from "@contractplay/core";
+import { BOT_AGREEMENTS } from "@contractplay/protocol";
+import { accept, refuse, seatOf, type Outcome, type TableEvent, type TableState } from "./state.js";
 import { answerClaim, claim, withdrawClaim } from "./claim.js";
-import { act, applyBotEvent, cancelHand, dealHand, invalidateHand, takeBack } from "./hand.js";
+import { act, applyBotEvent, cancelHand, dealHand, deciderOf, invalidateHand, takeBack } from "./hand.js";
 import { autoPlay, connect, disconnect, handToBot, resume, setHints, tick } from "./presence.js";
 import { clearSeat, leave, rename, setBot, sit } from "./seats.js";
-import type { Outcome, TableEvent, TableState } from "./state.js";
 
 /**
  * Applies one event.
@@ -33,6 +35,27 @@ export function reduce(state: TableState, event: TableEvent, random: () => numbe
     case "takeBack": return takeBack(state, player, at);
     case "cancelHand": return cancelHand(state, player, at);
     case "invalidateHand": return invalidateHand(state, player);
+    case "askAgreement":
+    case "answerAgreement": {
+      const seat = seatOf(state, player);
+      const info = seat && state.seats[seat];
+      const game = state.game;
+      if (!seat || info?.kind !== "human" || info.standIn || !game || state.pendingClaim ||
+          message.revision !== state.revision) return refuse(state, "not-allowed");
+      const request = state.agreement;
+      if (message.type === "answerAgreement") {
+        const answer = cleanName(message.answer, 300);
+        if (!answer || !request || request.answer || seat !== request.responder) return refuse(state, "not-allowed");
+        return accept(state, { agreement: { ...request, answer } });
+      }
+      const { defender } = message;
+      if (!explainableDefenders(game).includes(defender) || deciderOf(state, game.currentActor) !== seat ||
+          (request && (!request.answer || request.defender === defender))) return refuse(state, "not-allowed");
+      const responder = SEATS[(SEATS.indexOf(defender) + 2) % 4]!;
+      const partner = state.seats[responder];
+      const automated = partner.kind === "bot" || (partner.kind === "human" && partner.standIn);
+      return accept(state, { agreement: { asker: seat, defender, responder, ...(automated ? { answer: BOT_AGREEMENTS } : {}) } });
+    }
     case "claim": return claim(state, player, message.tricks, at);
     case "answerClaim": return answerClaim(state, player, message.accept, message.claimId, at);
     case "withdrawClaim": return withdrawClaim(state, player, at);

@@ -1,3 +1,4 @@
+import { Agreements } from "./table/Agreements.js";
 import { AboutDialog, ContractPlayBrand } from "./ContractPlayBrand.js";
 import { RepeatProgress } from "./RepeatProgress.js";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -5,7 +6,7 @@ import {
   applyAction,
   cardId,
   contractText as contractPbnText,
-  claimSeatFor,
+  claimSeatFor, explainableDefenders,
   createGameState,
   deal,
   emptyRubber,
@@ -498,6 +499,9 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   // The user may claim on their own play turn (as declarer, on dummy's turn too); not while bots finish or in review.
   const claimSeat = canShowHand && game?.phase === "play" ? claimSeatFor(game) : undefined;
   const soloClaimPending = !!soloClaim && soloClaim.game === game && claimSeat !== undefined;
+  const [askingAt, setAskingAt] = useState<GameState>();
+  const defenders = game && canShowHand && playAgainstBots && !soloClaimPending ? explainableDefenders(game) : [];
+  const asking = defenders.length > 0 && askingAt === game;
   const pickingClaim = !!game && claimPickedAt === game && claimSeat !== undefined && !soloClaimPending;
 
   // The robots on the other side answer a claim with the exact check, and accept only a proven one.
@@ -531,7 +535,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   }
 
   // A card the user must play (the only legal one) is played for them after a short pause.
-  const forced = !frozen && canShowHand && forcedPlayOn && !temporaryTrick && !soloClaimPending && !pickingClaim && game !== takenBackTo && game ? forcedCard(game) : undefined;
+  const forced = !frozen && canShowHand && forcedPlayOn && !temporaryTrick && !soloClaimPending && !asking && !pickingClaim && game !== takenBackTo && game ? forcedCard(game) : undefined;
   useEffect(() => {
     if (!forced || !game) return;
     const turnState = game;
@@ -553,7 +557,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   }, [queued, activeQueued]);
 
   // The queued card is played like a forced one, after the same pause; when a card is forced it is that card, so only one plays.
-  const queuedNow = !frozen && game && canShowHand && !temporaryTrick && !forced && !pickingClaim ? queuedPlay(game, activeQueued, game.currentActor) : undefined;
+  const queuedNow = !frozen && game && canShowHand && !temporaryTrick && !forced && !asking && !pickingClaim ? queuedPlay(game, activeQueued, game.currentActor) : undefined;
   useEffect(() => {
     if (!queuedNow || !game) return;
     const turnState = game;
@@ -1175,6 +1179,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     ...(benchmarkPractice && onExitBenchmarkPractice ? [{ id: "benchmark-return", label: "Return to benchmark replay", onSelect: onExitBenchmarkPractice }] : []),
     ...(online ? [{ id: "online", label: "Back to lobby", title: "Go to the online lobby; this hand is kept for later", onSelect: goOnline }] : []),
     ...(online ? [{ id: "player-leaderboard", label: "Human leaderboard", title: "View online human player ratings", onSelect: () => { location.hash = "#/players"; } }] : []),
+    ...(defenders.length && !pickingClaim ? [{ id: "agreements", label: "Ask about leads and carding", onSelect: () => setAskingAt(game) }] : []),
     ...(claimSeat !== undefined && !soloClaimPending && !pickingClaim ? [{ id: "claim", label: "Claim", title: "Claim some or all of the remaining tricks", onSelect: () => setClaimPickedAt(game) }] : []),
     { id: "take-back", label: "Take back", disabled: !game || game.history.cursor === 0, title: "Undo the last call or card to choose again", onSelect: takeBack },
     ...(handLive && !botsFinishing ? [{ id: "auto-play", label: "Auto play this hand",
@@ -1293,6 +1298,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       <button className="secondary-button hint-toggle" type="button" role="switch" aria-checked={hintsOn} title={hintsOn ? "Hide hints" : "Show hints: your points and suggested bids and cards"} onClick={toggleHints}>Hints<span className="hint-switch" aria-hidden="true" /></button>
     </div> : null}
 
+    {asking ? <Agreements defenders={defenders} onClose={() => setAskingAt(undefined)} /> : null}
     {pickingClaim && game ? <ClaimPanel mode="pick" remaining={remainingTricks(game)} onClaim={claim} onCancel={() => setClaimPickedAt(undefined)} />
       : soloClaimPending && soloClaim ? <ClaimPanel mode="pending" text={`${pendingClaimText(soloClaim, remainingTricks(soloClaim.game), true)}. Checking…`} onWithdraw={() => setSoloClaim(undefined)} />
       : null}

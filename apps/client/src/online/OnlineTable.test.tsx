@@ -768,9 +768,35 @@ describe("OnlineTable play", () => {
     expect(service.sent).toEqual([{ type: "resume" }]);
   });
 
-  describe("claims", () => {
+  describe("claims and agreements", () => {
     const menuItem = (name: string) => within(screen.getByRole("group", { name: "Game menu", hidden: true })).queryByRole("button", { name, hidden: true }) as HTMLButtonElement | null;
     const humanDefenders = { north: human("Bob"), east: human("Ann"), south: bot, west: human("Cy") };
+    it("asks the opening leader’s partner and shows the private answer", async () => {
+      const user = userEvent.setup();
+      const service = setup();
+      const game = playCards(oneNoTrump(), 1);
+      service.push(inHand(game, ["north", "south"], { revision: 13, seats: humanDefenders }));
+      await user.click(screen.getByLabelText("Game menu", { selector: "summary" }));
+      await user.click(menuItem("Ask about leads and carding")!);
+      await user.click(screen.getByRole("button", { name: /Ask West about East/ }));
+      expect(service.sent).toEqual([{ type: "askAgreement", revision: 13, defender: "east" }]);
+      service.push(inHand(game, ["north", "south"], { revision: 15, seats: humanDefenders,
+        agreement: { asker: "north", defender: "east", responder: "west", answer: "High encourages" } }));
+      expect(screen.getByText(/High encourages/)).toBeTruthy();
+      await user.click(screen.getByRole("button", { name: "Close" }));
+      expect(screen.queryByText(/High encourages/)).toBeNull();
+    });
+
+    it("lets the requested defender explain their agreements", async () => {
+      const user = userEvent.setup();
+      const service = setup();
+      service.push(inHand(playCards(oneNoTrump(), 1), ["west", "south"], { revision: 14, yourSeat: "west", seats: humanDefenders,
+        agreement: { asker: "north", defender: "east", responder: "west" } }));
+      await user.type(screen.getByLabelText("Partnership agreements"), "Low encourages");
+      await user.click(screen.getByRole("button", { name: "Reply privately" }));
+      expect(service.sent).toEqual([{ type: "answerAgreement", revision: 14, answer: "Low encourages" }]);
+    });
+
 
     it("offers Claim on the viewer's turn and sends a claim for all remaining tricks", async () => {
       const user = userEvent.setup();

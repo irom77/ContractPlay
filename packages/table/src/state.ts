@@ -1,7 +1,7 @@
 import type { Decision } from "./assistance.js";
 import type { Aggression, BotTraits, Deal, GameAction, GameState, HandRecord, Rubber, Seat, SkillLevel } from "@contractplay/core";
 import { SEATS } from "@contractplay/core";
-import type { ClientMessage, RefusalReason, TableMode, TableScoring, TableStyle } from "@contractplay/protocol";
+import type { AgreementRequest, ClientMessage, RefusalReason, TableMode, TableScoring, TableStyle } from "@contractplay/protocol";
 
 export type PlayerId = string;
 export type SeatState =
@@ -53,7 +53,9 @@ export type TableState = Readonly<{
   awaySince: Readonly<Record<PlayerId, number>>;
   /** Display names learned on connect; a seated player with no known name is shown as "Player". */
   names: Readonly<Record<PlayerId, string>>;
-  /** The staleness token for `act`, bumped by game and seat changes only; presence changes keep it, so it is not a change counter. */
+  /** Private disclosure for this turn. A new action or change of controller clears it. */
+  agreement?: AgreementRequest;
+  /** Staleness token for actions and disclosures. Presence changes keep it. */
   revision: number; handNumber: number;
   game?: GameState; totals: { ns: number; ew: number };
   turnSince: number; lastHumanAt: number; trickJustCompleted: boolean;
@@ -109,7 +111,7 @@ export const refuse = (state: TableState, refused: RefusalReason): Outcome => ({
 
 /** Applies a change and bumps the revision by one. */
 export const accept = (state: TableState, patch: Partial<Record<keyof TableState, unknown>>): Outcome =>
-  ({ state: { ...state, ...patch, revision: state.revision + 1 } as TableState });
+  ({ state: { ...state, agreement: undefined, ...patch, revision: state.revision + 1 } as TableState });
 
 /** The seat a player occupies, if any. */
 export function seatOf(state: TableState, player: PlayerId | undefined): Seat | undefined {
