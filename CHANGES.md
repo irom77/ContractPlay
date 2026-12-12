@@ -1,5 +1,11 @@
 # Changes
 
+## 0.1.10 - 2026-12-11
+
+- Hints now explain that you must respond to partner’s uncontested strong 2♣ opening. Third-hand hints explain why to play high without incorrectly claiming touching honors or the cheapest winning card.
+
+## Unreleased
+
 - Saved MiniBridge hands now carry a dedicated `[MiniBridge "Yes"]` tag in individual and bulk PBN exports. Online MiniBridge hands now retain their contract choice in Recent hands.
 
 - Advanced and Expert bots now play low from holdings such as ♦KQ64 when partner leads the ♦A. Play hints follow the same rule.
@@ -7,8 +13,6 @@
 - Use **Back to lobby** for the solo game's menu action that returns to the online lobby.
 
 - **Export all saved hands together.** Recent hands now has **Export all hands as PBN**, combining every hand saved on this device/account into one multi-board PBN file. Each board retains PBN metadata and adds its saved hand ID, display name, and save time. Hand history is no longer capped at 25 solo plus 25 online hands.
-
-## Unreleased
 
 - **Bidding and lead hints.** Stayman explanations now recognize the strong 2♣–2♦–2NT sequence. Over a direct 2NT opening, partners use Puppet Stayman only when both use Expert conventions. Mixed pairs use ordinary Stayman. Bots avoid showing a longer opening suit on a reverse when the suit is actually shorter or equal. Opening-lead hints distinguish trump aces, singletons and fourth-highest leads.
 

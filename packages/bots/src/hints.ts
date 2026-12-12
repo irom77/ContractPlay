@@ -118,6 +118,7 @@ function explainPass(view: AuctionView): string {
   const myCalls = prior.filter(({ seat }) => seat === view.me);
   if (ours.length === 1 && ours[0]!.seat === partner && !theirs.length && myCalls.every(({ bid }) => bid === "pass") && prior.at(-1)?.bid === "pass") {
     const opening = ours[0]!;
+    if (opening.level === 2 && opening.strain === "clubs") return "Partner’s strong 2♣ opening is forcing. You must respond, even with a weak hand.";
     if (opening.level === 1 && isSuit(opening.strain)) return "Fewer than 6 points: too weak to respond to the opening bid.";
     if (opening.strain === "notrump") return "No interest in game opposite the notrump opening, and no long major to show.";
     return `No interest in going past ${label(opening)}.`;
@@ -531,7 +532,11 @@ export function explainPlay(context: PlayContext, card: Card): string {
     if (card.suit === context.trump) return wins && !partnerWinning ? `You have no ${ledSuit}: ruff to win the trick.` : `You have no ${ledSuit}, and only trumps left to play.`;
     return partnerWinning ? `You have no ${ledSuit} and partner is winning: throw a low card you don't need.` : `You have no ${ledSuit} and can't win the trick: throw a low card you don't need.`;
   }
-  if (partnerWinning) return lowest ? "Partner is already winning the trick, so play low." : "Partner is winning: play the top of your touching honours to show what you hold.";
+  if (partnerWinning && lowest) return "Partner is already winning the trick, so play low.";
+  if (wins && context.currentTrick.length === 2) {
+    return "Third hand high: play high to make it harder for the last player to win.";
+  }
+  if (partnerWinning) return "Partner is winning, so you can let partner take the trick.";
   if (wins) {
     const lead = context.currentTrick[0]!.card;
     if (context.currentTrick.length === 1 && rankValue(lead.rank) >= rankValue("J")) return "Cover an honour with an honour.";

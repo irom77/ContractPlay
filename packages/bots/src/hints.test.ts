@@ -39,6 +39,11 @@ describe("highCardPoints", () => {
 });
 
 describe("explainBid", () => {
+  it("warns against passing a forcing strong 2C opening", () => {
+    expect(meaning(["2C", "P", "P"])).toContain("must respond");
+    expect(meaning(["2D", "P", "P"])).toContain("No interest");
+  });
+
   it("describes opening bids", () => {
     expect(meaning(["1S"])).toContain("12–21 points with at least five spades");
     expect(meaning(["P", "1C"])).toContain("at least three clubs");
@@ -181,6 +186,15 @@ describe("play hints", () => {
     const hint = await suggestPlay(context("west", hand("spades:K", "spades:Q", "spades:4", "hearts:8", "hearts:3"), []));
     expect(cardId(hint.card)).toBe(cardId({ suit: "spades", rank: "K" }));
     expect(hint.reason).toContain("top of touching honours");
+  });
+
+  it.each(["3", "5"])("explains third hand high after ♥4 and ♥%s", async (rank) => {
+    const hint = await suggestPlay(context("south", hand("hearts:A", "hearts:Q", "hearts:2"), [
+      ["north", "hearts:4"], ["east", "hearts:" + rank]
+    ]));
+    expect(hint.card.rank).toBe("A");
+    expect(hint.reason).toContain("Third hand high");
+    expect(hint.reason).not.toMatch(/touching|cheapest/);
   });
 
   it("plays low when partner is winning the trick", async () => {
