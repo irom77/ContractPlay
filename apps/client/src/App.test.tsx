@@ -254,7 +254,12 @@ describe("bridge table", () => {
     fireEvent.click(lastTrick);
     expect(currentTrick.querySelectorAll(".trick-card")).toHaveLength(4);
     expect(screen.getByRole("button", { name: "Hide last trick" }).getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(screen.getByRole("button", { name: "Hide last trick" }));
+    fireEvent.click(currentTrick.querySelector(".trick-card")!);
+    expect(currentTrick.querySelectorAll(".trick-card")).toHaveLength(4);
+    const felt = currentTrick.closest(".table-surface")!;
+    fireEvent.click(felt);
+    expect(lastTrick.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(felt);
     expect(currentTrick.querySelectorAll(".trick-card")).toHaveLength(1);
   });
 

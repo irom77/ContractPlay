@@ -427,6 +427,7 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
 /* ---------- Centre of the table ---------- */
 .trick-area, .last-trick-spot { --h: calc(19 * var(--u)); --dx: calc(11 * var(--u)); --dy: calc(8 * var(--u)); }
 .trick-area { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
+.trick-area[data-reviewing="true"] .trick-card { pointer-events: auto; }
 .trick-card { position: absolute; top: 50%; left: 50%; }
 .trick-pos-top { transform: translate(-50%, calc(-50% - var(--dy))); }
 .trick-pos-bottom { transform: translate(-50%, calc(-50% + var(--dy))); }

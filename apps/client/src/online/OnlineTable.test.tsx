@@ -627,6 +627,11 @@ describe("OnlineTable play", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Last trick" }));
     expect(trick()).toHaveLength(4);
+    fireEvent.click(trick()[0]!.closest(".table-surface")!);
+    expect(trick()).toHaveLength(1);
+    expect(service.sent).toEqual([]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Last trick" }));
     fireEvent.click(screen.getByRole("button", { name: "Hide last trick" }));
     expect(trick()).toHaveLength(1);
   });

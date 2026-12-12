@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.11 - 2026-12-12
+
+- Click or tap empty table space to close Last trick and return to the current trick in solo and online games.
+
 ## 0.1.10 - 2026-12-11
 
 - Hints now explain that you must respond to partner’s uncontested strong 2♣ opening. Third-hand hints explain why to play high without incorrectly claiming touching honors or the cheapest winning card.
