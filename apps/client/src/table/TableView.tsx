@@ -52,6 +52,7 @@ export type TableViewProps = {
   queueSeats?: readonly Seat[] | undefined;
   /** The card queued to play, raised and outlined; clicking it again un-queues it. */
   queuedCard?: { seat: Seat; card: Card } | undefined;
+  onCancelQueue?(): void;
   onQueue?(seat: Seat, card: Card): void;
   /** Keep playable cards disabled, for example while a completed trick is still on the table. */
   cardsDisabled?: boolean;
@@ -101,7 +102,7 @@ const MIN_PANEL_WIDTH = 320;
 /** The bridge table: status, seats with their calls and dummy, the trick, the bid picker, and the hand zone. */
 export function TableView({
   game, bottomSeat, actingSeat, agreementCards, displayedTrick, showCalls, onToggleCalls, lastTrickOpen, onToggleLastTrick, showBottomHand, fixedSeatHands = false, showBacksAtBottom = false, exposedSeat,
-  queueSeats, queuedCard, onQueue, cardsDisabled = false, bidsDisabled = false, onChooseContract, showMiniBridgeDummy = false, statusText, ariaLabel, boardLabel, botSeats, seatLabel, onBid, onPlay, hintedBid, hintedCards, explainCall, confirmCalls, matchScore, revealedHands, dealing = false, tools, toolsNote, overlay, handLayout = defaultHandLayout, biddingHistoryOrder = "newest"
+  queueSeats, queuedCard, onQueue, onCancelQueue, cardsDisabled = false, bidsDisabled = false, onChooseContract, showMiniBridgeDummy = false, statusText, ariaLabel, boardLabel, botSeats, seatLabel, onBid, onPlay, hintedBid, hintedCards, explainCall, confirmCalls, matchScore, revealedHands, dealing = false, tools, toolsNote, overlay, handLayout = defaultHandLayout, biddingHistoryOrder = "newest"
 }: TableViewProps): React.JSX.Element {
   const auctionListRef = useRef<HTMLOListElement>(null);
   const bidPickerRef = useRef<HTMLDivElement>(null);
@@ -194,12 +195,14 @@ export function TableView({
   const canQueue = (seat: Seat) => phase === "play" && !!onQueue && !!queueSeats?.includes(seat);
   const queueButton = (seat: Seat, card: Card, className: string, style?: CSSProperties) => {
     const queued = isQueued(seat, card);
-    return <button type="button" className={`${className} ${queued ? "queued-card" : ""}`} key={cardId(card)} style={style} aria-label={`${queued ? "Unqueue" : "Queue"} ${cardLabel(card)}`} title={queued ? "Queued: plays when your turn comes. Click to cancel" : "Queue this card to play when your turn comes"} onClick={() => onQueue?.(seat, card)}>{cardFace(card)}</button>;
+    return <button type="button" data-queue-card="" className={`${className} ${queued ? "queued-card" : ""}`} key={cardId(card)} style={style} aria-label={`${queued ? "Unqueue" : "Queue"} ${cardLabel(card)}`} title={queued ? "Queued: plays when your turn comes. Click to cancel" : "Queue this card to play when your turn comes"} onClick={() => onQueue?.(seat, card)}>{cardFace(card)}</button>;
   };
   const tableCard = (card: Card, className: string, label: string, style?: CSSProperties) => <span className={`${className} ${isRedSuit(card.suit) ? "red-card" : ""}`} key={cardId(card)} style={style} role="img" aria-label={label}>{cardFace(card)}</span>;
 
   return (
-    <section className={`table-panel hand-layout-${handLayout}${dealing ? " dealing" : ""}`} aria-label={ariaLabel}>
+    <section className={`table-panel hand-layout-${handLayout}${dealing ? " dealing" : ""}`} aria-label={ariaLabel} onClickCapture={(event) => {
+      if (queuedCard && event.target instanceof Element && !event.target.closest("[data-queue-card]")) onCancelQueue?.();
+    }}>
       <div ref={surfaceRef} onClick={(event) => {
         if (lastTrickOpen && event.target === event.currentTarget) onToggleLastTrick();
       }} className={`table-surface ${revealed ? "hands-revealed" : ""} ${phase === "play" && showCalls ? "calls-shown" : ""} ${sideDummy ? `dummy-on-${sideDummy}` : ""} ${handOnTop ? "hand-on-top" : ""}`} style={sideDummySpan ? { "--dummy-span": sideDummySpan } as CSSProperties : undefined}>

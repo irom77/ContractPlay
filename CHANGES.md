@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.20 - 2026-12-12
+
+- Accidentally queued a card? Tap empty table space to cancel it, even during the brief pause as your turn starts. This works in solo and online play.
+
 ## 0.1.19 - 2026-12-12
 
 - Click a defender’s gold-outlined card in the current or last trick to ask about leads and signals. Confirm before asking a human partner. Bots answer immediately.

@@ -1343,6 +1343,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
           cardsDisabled={!!temporaryTrick || pickingClaim || soloClaimPending}
           queueSeats={canAct ? [] : queueOwnerSeats}
           queuedCard={activeQueued}
+          onCancelQueue={() => setQueued(undefined)}
           onQueue={(seat, card) => setQueued((current) => current?.seat === seat && cardId(current.card) === cardId(card) ? undefined : { handKey: currentHandId, seat, card })}
           statusText={statusText}
           boardLabel={!isReviewing && boardSet ? boardLabel(boardSet) : undefined}

@@ -1422,6 +1422,21 @@ describe("OnlineTable connection", () => {
         expect(service.sent).toEqual([{ type: "act", handNumber: 1, revision: 13, action: { type: "play", seat: "north", card } }]);
       });
 
+      it("cancels a queued play during the pause at the start of the turn", () => {
+        vi.useFakeTimers();
+        const service = setupQueue();
+        const start = oneNoTrump();
+        const northToPlay = playCards(start, 3);
+        const card = legalCards(northToPlay.hands.north, northToPlay.currentTrick[0]!.card.suit)[0]!;
+        service.push(live(start, { revision: 10 }));
+        fireEvent.click(screen.getByRole("button", { name: `Queue ${cardLabel(card)}` }));
+        service.push(live(northToPlay, { revision: 13, game: publicGame(northToPlay, ["north", "south"]) }));
+        act(() => { vi.advanceTimersByTime(250); });
+        fireEvent.click(document.querySelector(".table-surface")!);
+        act(() => { vi.advanceTimersByTime(500); });
+        expect(service.sent).toEqual([]);
+      });
+
       it("sends a queued card that is also the forced card only once", () => {
         vi.useFakeTimers();
         const service = setup(); // Forced play stays on.

@@ -753,6 +753,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
             bidsDisabled={inputDisabled}
             queueSeats={actingSeat ? [] : queueOwners}
             queuedCard={activeQueued}
+            onCancelQueue={() => setQueued(undefined)}
             onQueue={(seat, card) => setQueued((current) => current?.seat === seat && cardId(current.card) === cardId(card) ? undefined : { handKey: String(view.handNumber), seat, card })}
             statusText={statusText}
             ariaLabel={`Bridge table ${view.name}`}

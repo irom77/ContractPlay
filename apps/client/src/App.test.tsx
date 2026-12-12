@@ -1376,6 +1376,20 @@ describe("bridge table", () => {
       expect(southPlays()).toEqual([{ type: "play", seat: "south", card }]);
     });
 
+    it("cancels a queued card when the player taps the table before their turn", async () => {
+      vi.useFakeTimers();
+      const game = southThirdToPlay();
+      const card = game.hands.south.find((candidate) => candidate.suit === game.currentTrick[0]!.card.suit)!;
+      renderAsSouthAgainstBots(game);
+      fireEvent.click(screen.getByRole("button", { name: `Queue ${cardText(card)}` }));
+      expect(screen.getByText(`Queued: ${cardText(card)}`)).toBeTruthy();
+      fireEvent.click(document.querySelector(".table-surface")!);
+      expect(screen.queryByText(/^Queued:/)).toBeNull();
+      await untilSouthToPlay();
+      await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+      expect(southPlays()).toHaveLength(0);
+    });
+
     it("drops a queued card that is illegal on the user's turn and leaves the user's cards to play", async () => {
       vi.useFakeTimers();
       const game = southThirdToPlay();
