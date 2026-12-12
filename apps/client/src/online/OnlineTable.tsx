@@ -288,6 +288,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
   const [hintsOn, setHintsOn] = useState(() => {
     try { return storage.getItem(HINTS_STORAGE_KEY) === "on"; } catch { return false; }
   });
+  const hintsPreference = useRef(hintsOn);
   const [bidHint, setBidHint] = useState<{ view: TableViewData; bid: Bid; reason: string }>();
   const [playHint, setPlayHint] = useState<{ view: TableViewData; cardIds: ReadonlySet<string>; reason: string }>();
   // True from asking to leave the seat until the service confirms it (a view without a seat) or refuses.
@@ -338,8 +339,19 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
     : null;
 
   useEffect(() => {
+    let syncedSeat: Seat | undefined;
     const handlers = {
       onView: (next: TableViewData) => {
+        // Publish the saved preference once on seating or reconnect, never echo broadcasts.
+        const mine = next.yourSeat && next.seats[next.yourSeat];
+        if (!mine || mine.kind !== "human" || mine.standIn) {
+          syncedSeat = undefined;
+        } else if (next.yourSeat !== syncedSeat) {
+          syncedSeat = next.yourSeat;
+          if (!!mine.hints !== hintsPreference.current) {
+            connection.current?.send({ type: "setHints", enabled: hintsPreference.current });
+          }
+        }
         setReceived((previous) => receive(previous, next));
         setWaiting(false);
         // A take-back by anyone clears the queue: the card was picked for a position that no longer exists.
@@ -359,7 +371,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
       onStatus: (next: ConnectionStatus) => {
         setStatus(next);
         // Dropped on any break in the connection: the table may have moved on while this client was away.
-        if (next !== "open") setQueued(undefined);
+        if (next !== "open") { syncedSeat = undefined; setQueued(undefined); }
       }
     };
     const current = observer
@@ -426,11 +438,13 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
     if (leaving && view && !view.yourSeat) onLeave();
   }, [leaving, view, onLeave]);
 
-  const toggleHints = () => setHintsOn((current) => {
-    const next = !current;
+  const toggleHints = () => {
+    const next = !hintsPreference.current;
+    hintsPreference.current = next;
+    setHintsOn(next);
+    if (status === "open" && view?.yourSeat) connection.current?.send({ type: "setHints", enabled: next });
     try { storage.setItem(HINTS_STORAGE_KEY, next ? "on" : "off"); } catch { /* Hints remain available for this visit. */ }
-    return next;
-  });
+  };
 
   useEffect(() => {
     if (!view?.game || !view.yourSeat || !hintsOn || !isLive(view.game)) return;
@@ -715,7 +729,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
             statusText={statusText}
             ariaLabel={`Bridge table ${view.name}`}
             botSeats={botSeatsOf(view.seats)}
-            seatLabel={(seat) => <SeatTag hintsOn={hintsOn && seat === yourSeat} info={view.seats[seat]} isHost={view.host === seat}
+            seatLabel={(seat) => <SeatTag hintsOn={seat === yourSeat ? hintsOn : undefined} info={view.seats[seat]} isHost={view.host === seat}
               onHandToBot={canHandToBot(seat) ? () => send({ type: "handToBot", seat }) : undefined} seat={seat} />}
             onBid={(bid) => act({ type: "bid", seat: game.currentActor, bid })}
             onChooseContract={(choice) => act({ type: "chooseContract", seat: game.currentActor, ...choice })}
@@ -797,7 +811,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
             statusText={game.phase === "complete" ? "Hand complete" : "Passed out"}
             ariaLabel={`Bridge table ${view.name}, hand result`}
             botSeats={botSeatsOf(view.seats)}
-            seatLabel={(seat) => <SeatTag hintsOn={hintsOn && seat === yourSeat} info={view.seats[seat]} isHost={view.host === seat} onHandToBot={undefined} seat={seat} />}
+            seatLabel={(seat) => <SeatTag hintsOn={seat === yourSeat ? hintsOn : undefined} info={view.seats[seat]} isHost={view.host === seat} onHandToBot={undefined} seat={seat} />}
             matchScore={score}
             tools={<><GameMenu items={resultMenu} /><span className="table-tools-icons"><FullscreenButton fullscreen={fullscreen} onToggle={toggleFullscreen} /><ReloadButton /></span></>}
             overlay={<>
@@ -838,12 +852,12 @@ function botSeatsOf(seats: Readonly<Record<Seat, SeatInfo>>): Seat[] {
   return seatOrder.filter((seat) => { const info = seats[seat]; return info.kind === "bot" || (info.kind === "human" && info.standIn !== undefined); });
 }
 
-function SeatTag({ seat, info, isHost, onHandToBot, hintsOn = false }: { seat: Seat; info: SeatInfo; isHost: boolean; onHandToBot: (() => void) | undefined; hintsOn?: boolean }) {
+function SeatTag({ seat, info, isHost, onHandToBot, hintsOn }: { seat: Seat; info: SeatInfo; isHost: boolean; onHandToBot: (() => void) | undefined; hintsOn?: boolean | undefined }) {
   if (info.kind === "empty") return null;
   const name = info.kind === "bot" ? botName(info) : info.standIn !== undefined ? `bot playing for ${info.name}` : info.name;
   return <span className="online-seat-label">
     <span className="online-seat-name" title={name}>{name}</span>
-    {hintsOn && info.kind === "human" && info.standIn === undefined ? <span className="solo-hints-indicator" aria-label="Hints active" title="Hints active">HINTS</span> : null}
+    {info.kind === "human" && info.standIn === undefined && (hintsOn ?? info.hints) ? <span className="solo-hints-indicator" aria-label="Hints active" title="Hints active">HINTS</span> : null}
     {info.kind === "human" && info.autoPlay ? <span className="online-badge">auto play</span> : null}
     {info.kind === "human" && info.away ? <span className="online-badge">away</span> : null}
     {isHost ? <span className="online-badge">host</span> : null}

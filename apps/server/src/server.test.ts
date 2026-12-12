@@ -353,6 +353,24 @@ describe("connections", () => {
     expect(view.seats.north).toMatchObject({ kind: "human", name: "Alice", away: false });
   });
 
+  it("broadcasts each seated player's hint setting without advancing play", async () => {
+    const id = await newTableId();
+    const { client: alice } = await Client.join(id, SECRET_A, "Alice");
+    alice.send({ type: "sit", seat: "north" });
+    await alice.viewAfter(0);
+    const { client: bob } = await Client.join(id, SECRET_B, "Bob");
+    bob.send({ type: "sit", seat: "east" });
+    const seated = await bob.until((view) => view.yourSeat === "east");
+    alice.send({ type: "setHints", enabled: true });
+    expect(await bob.next()).toMatchObject({ type: "view", view: { revision: seated.revision, seats: { north: { hints: true } } } });
+    bob.send({ type: "setHints", enabled: true });
+    const both = await alice.until(({ seats }) => seats.east.kind === "human" && !!seats.east.hints);
+    expect(both.seats.north).toHaveProperty("hints", true);
+    alice.send({ type: "setHints", enabled: false });
+    const remaining = await bob.until(({ seats }) => seats.north.kind === "human" && !seats.north.hints);
+    expect(remaining.seats.east).toHaveProperty("hints", true);
+  });
+
   it("lets the host rename the table for everyone at it and in the lobby, and refuses anyone else", async () => {
     const id = await newTableId(true, "Old name");
     const { client: alice } = await Client.join(id, SECRET_A, "Alice");

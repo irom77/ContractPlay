@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.13 - 2026-12-12
+
+- Everyone at an online table can now see which players have Hints on. Each player controls their own badge. Suggestions stay private and bots never show a badge.
+
 ## 0.1.12 - 2026-12-12
 
 - Turning on Hints now marks only your own seat in solo and online games. Other players and bots no longer get your HINTS badge.

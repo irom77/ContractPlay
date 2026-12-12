@@ -9,7 +9,7 @@ export type SeatState =
   | { kind: "bot"; skill: SkillLevel; character?: string; custom?: { id: string; name: string; traits: BotTraits; owner: PlayerId } }
   | { kind: "human"; player: PlayerId; name: string; since: number; standIn?: SkillLevel;
       /** The stand-in was asked for by the player (Auto play) and lasts only until the hand ends. */
-      autoPlay?: true };
+      autoPlay?: true; hints?: boolean };
 
 export type TableState = Readonly<{
   id: string; name: string; style: TableStyle; mode?: TableMode; listed: boolean;
@@ -148,7 +148,7 @@ export function withoutAutoPlay(seats: TableState["seats"]): TableState["seats"]
   if (!SEATS.some((seat) => { const s = seats[seat]; return s.kind === "human" && s.autoPlay; })) return seats;
   return Object.fromEntries(SEATS.map((seat) => {
     const s = seats[seat];
-    return [seat, s.kind === "human" && s.autoPlay ? { kind: "human", player: s.player, name: s.name, since: s.since } : s];
+    return [seat, s.kind === "human" && s.autoPlay ? { kind: "human", player: s.player, name: s.name, since: s.since, ...(s.hints ? { hints: true } : {}) } : s];
   })) as TableState["seats"];
 }
 

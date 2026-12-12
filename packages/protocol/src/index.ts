@@ -2,7 +2,7 @@ import { botCharacter, cleanName, isBotTraits, isOwnCharacterId, MAX_CHARACTER_N
 export { cleanName } from "@contractplay/core";
 import type { Aggression, BotTraits, Card, Deal, GameAction, GameState, HandRecord, Rubber, Seat, SkillLevel, Suit, TravellerRow } from "@contractplay/core";
 
-export const PROTOCOL_VERSION = 11;
+export const PROTOCOL_VERSION = 12;
 export const MAX_MESSAGE_BYTES = 4096;
 export const MAX_PLAYER_NAME = 20;
 export const MAX_TABLE_NAME = 40;
@@ -21,7 +21,7 @@ export type SeatInfo =
   | { kind: "bot"; skill: SkillLevel; character?: string; custom?: { id?: string; name: string; traits: BotTraits } }
   | { kind: "human"; name: string; away: boolean; standIn?: SkillLevel;
     /** The player asked a bot to play their cards for the rest of this hand; they get the seat back when it ends. */
-    autoPlay?: true };
+    autoPlay?: true; hints?: true };
 
 /** `aggression`: how every bot and stand-in at the table bids and plays; missing from servers that predate it, and then Normal. */
 export type TableSummary = { id: string; benchmark?: true; name: string; style: TableStyle; mode?: TableMode; scoring: TableScoring; aggression?: Aggression; seats: Record<Seat, SeatInfo>; handInProgress: boolean };
@@ -79,6 +79,7 @@ export type ClientMessage =
   | { type: "clearSeat"; seat: Seat }
   | { type: "deal" }
   | { type: "act"; handNumber: number; revision: number; action: GameAction }
+  | { type: "setHints"; enabled: boolean }
   | { type: "handToBot"; seat: Seat } | { type: "resume" } | { type: "autoPlay" }
   | { type: "takeBack" } | { type: "cancelHand" }
   | { type: "invalidateHand" }
@@ -162,6 +163,7 @@ export function parseClientMessage(raw: string): ClientMessage | undefined {
       const character = typeof data.character === "string" ? botCharacter(data.character) : undefined;
       return character ? { type: "setBot", seat, skill: character.skill, character: character.id } : undefined;
     }
+    case "setHints": return typeof data.enabled === "boolean" ? { type: "setHints", enabled: data.enabled } : undefined;
     case "leave": case "refresh": case "resume": case "autoPlay": case "takeBack": case "cancelHand": case "invalidateHand": case "withdrawClaim": return { type: data.type };
     case "deal": {
       return { type: "deal" };

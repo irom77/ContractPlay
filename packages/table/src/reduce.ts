@@ -1,6 +1,6 @@
 import { answerClaim, claim, withdrawClaim } from "./claim.js";
 import { act, applyBotEvent, cancelHand, dealHand, invalidateHand, takeBack } from "./hand.js";
-import { autoPlay, connect, disconnect, handToBot, resume, tick } from "./presence.js";
+import { autoPlay, connect, disconnect, handToBot, resume, setHints, tick } from "./presence.js";
 import { clearSeat, leave, rename, setBot, sit } from "./seats.js";
 import type { Outcome, TableEvent, TableState } from "./state.js";
 
@@ -29,6 +29,7 @@ export function reduce(state: TableState, event: TableEvent, random: () => numbe
     case "handToBot": return handToBot(state, player, message.seat, at);
     case "resume": return resume(state, player);
     case "autoPlay": return autoPlay(state, player);
+    case "setHints": return setHints(state, player, message.enabled);
     case "takeBack": return takeBack(state, player, at);
     case "cancelHand": return cancelHand(state, player, at);
     case "invalidateHand": return invalidateHand(state, player);

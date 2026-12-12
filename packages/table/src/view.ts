@@ -7,6 +7,7 @@ import { betweenHands, scoringOf, seatOf, type PlayerId, type SeatState, type Ta
 
 const seatInfo = (state: TableState, s: SeatState, viewer?: PlayerId): SeatInfo => {
   if (s.kind === "human") return { kind: "human", name: s.name, away: state.awaySince[s.player] !== undefined,
+    ...(viewer !== undefined && s.hints && !s.standIn ? { hints: true as const } : {}),
     ...(s.standIn ? { standIn: s.standIn } : {}), ...(s.autoPlay ? { autoPlay: true as const } : {}) };
   if (s.kind === "bot" && s.custom) return { kind: "bot", skill: s.skill, custom: { name: s.custom.name, traits: s.custom.traits,
     ...(s.custom.owner === viewer ? { id: s.custom.id } : {}) } };

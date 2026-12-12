@@ -14,7 +14,7 @@ import {
 type Human = Extract<SeatState, { kind: "human" }>;
 
 const withoutStandIn = (seat: Human): Human =>
-  ({ kind: "human", player: seat.player, name: seat.name, since: seat.since });
+  ({ kind: "human", player: seat.player, name: seat.name, since: seat.since, ...(seat.hints ? { hints: true } : {}) });
 
 /**
  * A new connection: counts it, records the name, clears away and any stand-in put in while the player was away
@@ -136,4 +136,13 @@ export function tick(state: TableState, at: number): Outcome {
 export function nextWake(state: TableState): number | undefined {
   const times = [botWake(state), hostDeadline(state), expiryDeadline(state)].filter((t): t is number => t !== undefined);
   return times.length === 0 ? undefined : Math.min(...times);
+}
+
+/** A display preference cannot invalidate another player's pending action. */
+export function setHints(state: TableState, player: PlayerId, enabled: boolean): Outcome {
+  const seat = seatOf(state, player);
+  if (!seat) return refuse(state, "not-seated");
+  const held = state.seats[seat];
+  if (held.kind !== "human" || !!held.hints === enabled) return { state };
+  return { state: { ...state, seats: { ...state.seats, [seat]: { ...held, hints: enabled } } } };
 }

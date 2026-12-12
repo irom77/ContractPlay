@@ -291,6 +291,25 @@ describe("OnlineTable seating", () => {
     expect(screen.queryAllByRole("img", { name: / of (spades|hearts|diamonds|clubs)$/ })).toHaveLength(0);
   });
 
+  it("shows another player's hints independently and publishes only the local toggle", async () => {
+    const user = userEvent.setup();
+    const service = setup();
+    const game = publicGame(newGame(), ["north"]);
+    const seats = { ...seatedNorth, east: { ...human("Alice"), hints: true as const } };
+    const active = tableView({ handInProgress: true, handNumber: 1, yourSeat: "north", seats, game });
+    service.push(active);
+    expect(screen.getByLabelText("Hints active").closest(".seat-east")).toBeTruthy();
+    expect(service.sent).toEqual([]);
+    const toggle = screen.getByRole("switch", { name: "Hints" });
+    await user.click(toggle);
+    expect(screen.getAllByLabelText("Hints active")).toHaveLength(2);
+    await user.click(toggle);
+    expect(screen.getByLabelText("Hints active").closest(".seat-east")).toBeTruthy();
+    service.push({ ...active, seats: { ...seats, east: human("Alice") } });
+    expect(screen.queryByLabelText("Hints active")).toBeNull();
+    expect(service.sent).toEqual([{ type: "setHints", enabled: true }, { type: "setHints", enabled: false }]);
+  });
+
   it("explains calls with hints off, and shows points and a suggested call when hints are enabled", async () => {
     const user = userEvent.setup();
     const service = setup();
@@ -323,6 +342,7 @@ describe("OnlineTable seating", () => {
     service.unmount();
     const reloaded = setup({ storage: service.storage });
     reloaded.push(tableView({ handInProgress: true, handNumber: 1, revision: 13, yourSeat: "north", seats: seatedNorth, game: publicGame(afterCall, ["north"]) }));
+    expect(reloaded.sent).toContainEqual({ type: "setHints", enabled: true });
     expect(screen.getByRole("switch", { name: "Hints" }).getAttribute("aria-checked")).toBe("true");
     reloaded.unmount();
   });

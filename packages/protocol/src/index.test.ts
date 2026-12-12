@@ -33,6 +33,10 @@ const valid: ClientMessage[] = [
 const parse = (v: unknown) => parseClientMessage(JSON.stringify(v));
 
 describe("parseClientMessage", () => {
+  it("accepts only boolean hint settings and discards any target seat", () => {
+    expect(parse({ type: "setHints", enabled: true, seat: "west" })).toEqual({ type: "setHints", enabled: true });
+    expect(parse({ type: "setHints", enabled: "false" })).toBeUndefined();
+  });
   it("accepts only an explicit observer hello role", () => {
     expect(parse({ type: "hello", version: PROTOCOL_VERSION, observer: true, name: "Watching" }))
       .toEqual({ type: "hello", version: PROTOCOL_VERSION, observer: true, name: "Watching" });

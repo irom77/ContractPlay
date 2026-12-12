@@ -302,3 +302,19 @@ describe("tick", () => {
     expect(nextWake(t)).toBe(1500);
   });
 });
+
+it("shares independent hints flags across players without changing the play revision", () => {
+  const start = northDeclares(connectedFour());
+  const enable = { type: "setHints", enabled: true } as const;
+  expect(send(start, "visitor", enable).refused).toBe("not-seated");
+  const north = sendOk(start, "p0", enable);
+  const both = sendOk(north, "p1", enable);
+  expect(viewFor(both, "p2").seats).toMatchObject({ north: { hints: true }, east: { hints: true } });
+  const east = sendOk(both, "p0", { type: "setHints", enabled: false });
+  expect(viewFor(east, "p3").seats.north).not.toHaveProperty("hints");
+  expect(viewFor(east, "p0").seats.east).toHaveProperty("hints", true);
+  expect(east.revision).toBe(start.revision);
+  const auto = sendOk(east, "p1", { type: "autoPlay" });
+  expect(viewFor(auto, "p0").seats.east).not.toHaveProperty("hints");
+  expect(viewFor(sendOk(auto, "p1", { type: "resume" }), "p0").seats.east).toHaveProperty("hints", true);
+});
