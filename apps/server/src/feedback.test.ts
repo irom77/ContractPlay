@@ -107,13 +107,14 @@ describe("feedback report intake", () => {
 });
 
 describe("feedback admin access", () => {
-  it("requires admin access for listing, detail, and deletion", async () => {
+  it("requires admin access for listing, detail, editing, and deletion", async () => {
     const created = await submit(report());
     const { id } = await created.json() as { id: string };
     const path = `/api/admin/feedback/${id}`;
     for (const init of [{}, { token: memberToken }]) {
       expect((await call("/api/admin/feedback", {}, init)).status).toBe(init.token ? 403 : 401);
       expect((await call(path, {}, init)).status).toBe(init.token ? 403 : 401);
+      expect((await call(path, { method: "PATCH", body: JSON.stringify(report()) }, init)).status).toBe(init.token ? 403 : 401);
       expect((await call(path, { method: "DELETE" }, init)).status).toBe(init.token ? 403 : 401);
     }
   });
@@ -122,6 +123,22 @@ describe("feedback admin access", () => {
     expect((await call("/api/admin/feedback/nope", {}, { token: adminToken })).status).toBe(400);
     expect((await call("/api/admin/feedback/00000000-0000-4000-8000-000000000000", {}, { token: adminToken })).status).toBe(404);
     expect((await call("/api/admin/feedback/00000000-0000-4000-8000-000000000000", { method: "DELETE" }, { token: adminToken })).status).toBe(404);
+  });
+
+  it("validates edits and updates only the report text", async () => {
+    const { id } = await (await submit(report({ contactEmail: "player@example.test" }))).json() as { id: string };
+    const path = `/api/admin/feedback/${id}`;
+    const admin = { token: adminToken };
+    const before = await (await call(path, {}, admin)).json() as object;
+    const patch = (body: unknown) => call(path, { method: "PATCH", body: JSON.stringify(body) }, admin);
+    expect((await patch(report({ title: " " }))).status).toBe(400);
+    expect((await patch(report({ description: "a".repeat(5001) }))).status).toBe(400);
+    const edited = { title: "Auction froze", description: "After a pass." };
+    const response = await patch({ ...edited, title: " Auction froze ", contactEmail: null, screenshot: null });
+    expect(await response.json()).toEqual(edited);
+    expect(await (await call(path, {}, admin)).json()).toEqual({ ...before, ...edited });
+    await call(path, { method: "DELETE" }, admin);
+    expect((await patch(edited)).status).toBe(404);
   });
 
   it("deletes a report only for an admin", async () => {

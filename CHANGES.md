@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.16 - 2026-12-12
+
+- Admins can correct a report’s title and description in the Feedback inbox. Contact details, screenshots and game diagnostics stay intact.
+
 ## 0.1.15 - 2026-12-12
 
 - Open **Recent hands → Repeated hands** to see how your side did compared with your previous attempt, including a trend chart and assistance labels.

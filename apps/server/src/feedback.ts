@@ -31,11 +31,18 @@ type FeedbackReport = {
   createdAt: number;
 };
 
+function parseText(value: unknown) {
+  if (!isRecord(value)
+    || typeof value.title !== "string" || value.title.trim().length < 1 || value.title.trim().length > MAX_TITLE
+    || typeof value.description !== "string" || value.description.trim().length < 1 || value.description.length > MAX_DESCRIPTION) return undefined;
+  return { title: value.title.trim(), description: value.description.trim() };
+}
+
 function parseReport(value: unknown): Omit<FeedbackReport, "id" | "createdAt"> | undefined {
   if (!isRecord(value) || (value.kind !== "bug" && value.kind !== "enhancement" && value.kind !== "bridge_issue")
-    || typeof value.title !== "string" || value.title.trim().length < 1 || value.title.trim().length > MAX_TITLE
-    || typeof value.description !== "string" || value.description.trim().length < 1 || value.description.length > MAX_DESCRIPTION
     || !isRecord(value.diagnostics)) return undefined;
+  const text = parseText(value);
+  if (!text) return undefined;
   const diagnostics = Object.fromEntries(Object.entries(value.diagnostics).filter(([key]) => DIAGNOSTIC_KEYS.has(key)));
   const diagnosticsJson = JSON.stringify(diagnostics);
   if (new TextEncoder().encode(diagnosticsJson).length > MAX_DIAGNOSTICS_BYTES) return undefined;
@@ -51,7 +58,7 @@ function parseReport(value: unknown): Omit<FeedbackReport, "id" | "createdAt"> |
     if (trimmedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) return undefined;
     contactEmail = trimmedEmail || null;
   }
-  return { kind: value.kind, contactEmail, title: value.title.trim(), description: value.description.trim(), diagnostics: diagnosticsJson, screenshot };
+  return { kind: value.kind, contactEmail, ...text, diagnostics: diagnosticsJson, screenshot };
 }
 
 async function submit(request: Request, env: Env): Promise<Response> {
@@ -92,6 +99,16 @@ async function admin(request: Request, env: Env, path: string): Promise<Response
       Omit<FeedbackReport, "diagnostics"> & { diagnostics: string }
     >();
     return stored ? json({ ...stored, diagnostics: JSON.parse(stored.diagnostics) }) : missing();
+  }
+  if (request.method === "PATCH") {
+    const raw = await readLimited(request, 32 * 1024);
+    let body: unknown;
+    try { body = JSON.parse(raw ?? ""); } catch { return json({ error: "bad-request" }, 400); }
+    const text = parseText(body);
+    if (!text) return json({ error: "bad-request" }, 400);
+    const result = await env.DB.prepare("UPDATE feedback_reports SET title = ?, description = ? WHERE id = ?")
+      .bind(text.title, text.description, id).run();
+    return result.meta.changes > 0 ? json(text) : missing();
   }
   if (request.method === "DELETE") {
     const result = await env.DB.prepare("DELETE FROM feedback_reports WHERE id = ?").bind(id).run();

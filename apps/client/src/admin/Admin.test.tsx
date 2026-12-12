@@ -73,6 +73,35 @@ describe("Admin", () => {
     expect(await screen.findByText("No feedback yet.")).toBeTruthy();
   });
 
+  it("cancels edits, keeps failed drafts and updates both inbox and details on retry", async () => {
+    const report = { id: "1", title: "Typo", description: "Details", createdAt: 1, kind: "bug" };
+    const edits = { title: "Correction", description: "Details corrected" };
+    let attempts = 0;
+    vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+      if (init?.method === "PATCH") {
+        expect(JSON.parse(String(init.body))).toEqual(edits);
+        return ++attempts === 1 ? new Response(null, { status: 500 }) : Response.json(edits);
+      }
+      return Response.json(input.toString().endsWith("/1") ? report : { reports: [report] });
+    }));
+    render(<FeedbackAdmin baseUrl="" onDenied={() => {}} />);
+    await userEvent.click(await screen.findByText("Typo"));
+    await userEvent.click(await screen.findByText("Edit report"));
+    await userEvent.clear(screen.getByLabelText("Title"));
+    await userEvent.click(screen.getByText("Cancel"));
+    await userEvent.click(screen.getByText("Edit report"));
+    expect(screen.getByDisplayValue("Typo")).toBeTruthy();
+    await userEvent.clear(screen.getByLabelText("Title"));
+    await userEvent.type(screen.getByLabelText("Title"), edits.title);
+    await userEvent.type(screen.getByLabelText("Description"), " corrected");
+    await userEvent.click(screen.getByText("Save changes"));
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(screen.getByDisplayValue(edits.description)).toBeTruthy();
+    await userEvent.click(screen.getByText("Save changes"));
+    expect(await screen.findByText(edits.description)).toBeTruthy();
+    expect(screen.getAllByText(edits.title)).toHaveLength(2);
+  });
+
   it("labels bridge decision reports as bidding or play issues", async () => {
     const id = "10000000-0000-4000-8000-000000000002";
     vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) => {

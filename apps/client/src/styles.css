@@ -164,6 +164,8 @@ h2, h3 { font-family: Georgia, serif; font-weight: 500; }
 .feedback-dialog h2, .feedback-success { text-align: center; }
 .feedback-disclosure { line-height: 1.45; }
 .feedback-form { display: grid; gap: 12px; width: 100%; }
+.feedback-edit { display: grid; gap: 12px; margin-block: 12px; }
+.feedback-edit-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .feedback-field { display: grid; gap: 5px; color: var(--ink); font-size: 14px; font-weight: 650; }
 .feedback-field input, .feedback-field select, .feedback-field textarea { width: 100%; min-height: 40px; border: 1px solid var(--line); border-radius: 7px; padding: 8px 10px; background: #0d2722; color: var(--ink); font: inherit; }
 .feedback-field textarea { resize: vertical; }

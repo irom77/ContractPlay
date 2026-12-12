@@ -4,7 +4,9 @@
 
 **Goal:** Let solo and online players submit bug reports and enhancement requests with a screenshot and reproducible game diagnostics to a private admin inbox.
 
-**Architecture:** The client captures the visible table and composes privacy-safe diagnostics. A public, size-limited, rate-limited Worker endpoint stores validated reports and screenshots in D1; all listing, detail, and deletion APIs require an admin. The existing `/admin` tabs gain a Feedback section.
+**Architecture:** The client captures the visible table and composes privacy-safe diagnostics. A public, size-limited, rate-limited Worker endpoint stores validated reports and screenshots in D1; all listing, detail, editing, and deletion APIs require an admin. The existing `/admin` tabs gain a Feedback section.
+
+Admins can edit a report’s title and description through PATCH /api/admin/feedback/:id. The server applies the submission text limits and preserves all other fields.
 
 **Tech Stack:** React, TypeScript, Vite, `html-to-image`, Cloudflare Workers, D1, Vitest.
 
