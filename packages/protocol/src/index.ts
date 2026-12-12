@@ -33,7 +33,7 @@ export type LobbyTable = TableSummary & { youHost?: true };
 export type PublicGame = Pick<GameState, "phase" | "mode" | "highCardPoints" | "dealer" | "vulnerability" | "currentActor" | "auction" | "contract" | "hands" | "currentTrick" | "completedTricks" | "score" | "trickLeader" | "claim">;
 
 export const BOT_AGREEMENTS = "No fixed lead or signal agreements. Bots choose leads by hand and playing style. Their spots do not promise attitude, count or suit preference.";
-export type AgreementRequest = { asker: Seat; defender: Seat; responder: Seat; answer?: string };
+export type AgreementRequest = { asker: Seat; defender: Seat; responder: Seat; card?: Card; answer?: string };
 
 export type TableView = TableSummary & {
   /** The connection has a server-enforced read-only role and cannot take a seat or act. */
@@ -90,7 +90,7 @@ export type ClientMessage =
   | { type: "invalidateHand" }
   /** The host renames the table; `name` is cleaned and 1–MAX_TABLE_NAME characters. */
   | { type: "rename"; name: string }
-  | { type: "askAgreement"; revision: number; defender: Seat }
+  | { type: "askAgreement"; revision: number; defender: Seat; card?: Card }
   | { type: "answerAgreement"; revision: number; answer: string }
   | { type: "claim"; tricks: number } | { type: "answerClaim"; accept: boolean; claimId: number } | { type: "withdrawClaim" };
 
@@ -185,7 +185,9 @@ export function parseClientMessage(raw: string): ClientMessage | undefined {
     }
     case "askAgreement": {
       const revision = count(data.revision), defender = seatOf(data.defender);
-      return revision !== undefined && defender ? { type: "askAgreement", revision, defender } : undefined;
+      const card = parseCard(data.card);
+      if (data.card !== undefined && !card) return undefined;
+      return revision !== undefined && defender ? { type: "askAgreement", revision, defender, ...(card && { card }) } : undefined;
     }
     case "answerAgreement": {
       const revision = count(data.revision), answer = cleanName(data.answer, 300);

@@ -432,6 +432,8 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
 .trick-area, .last-trick-spot { --h: calc(19 * var(--u)); --dx: calc(11 * var(--u)); --dy: calc(8 * var(--u)); }
 .trick-area { position: absolute; z-index: 2; inset: 0; pointer-events: none; }
 .trick-area[data-reviewing="true"] .trick-card { pointer-events: auto; }
+.trick-card.ask-card { pointer-events: auto; cursor: pointer; outline: 2px solid #e9bd61; outline-offset: 1px; }
+.trick-card.ask-card:is(:hover, :focus-visible) { outline: 3px solid #ffe193; z-index: 1; }
 .trick-card { position: absolute; top: 50%; left: 50%; }
 .trick-pos-top { transform: translate(-50%, calc(-50% - var(--dy))); }
 .trick-pos-bottom { transform: translate(-50%, calc(-50% + var(--dy))); }

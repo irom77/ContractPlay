@@ -5,6 +5,7 @@ import { MAX_MESSAGE_BYTES, PROTOCOL_VERSION, cleanName, parseClientMessage, typ
 const secret = "a".repeat(32);
 const valid: ClientMessage[] = [
   { type: "askAgreement", revision: 5, defender: "west" },
+  { type: "askAgreement", revision: 5, defender: "west", card: { suit: "hearts", rank: "T" } },
   { type: "answerAgreement", revision: 6, answer: "Low encourages" },
   { type: "hello", version: PROTOCOL_VERSION, secret, name: "Ann" },
   { type: "hello", version: PROTOCOL_VERSION, name: "Ann" },

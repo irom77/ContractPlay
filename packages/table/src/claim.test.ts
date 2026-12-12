@@ -213,6 +213,13 @@ describe("lead and carding disclosures", () => {
   const ask = (t: TableState, defender: "east" | "west" = "west") =>
     ({ type: "askAgreement" as const, revision: t.revision, defender });
 
+  it("only forwards a card actually played by the named defender", () => {
+    const start = humanDefenders();
+    const card = start.game!.currentTrick[0]!.card;
+    expect(send(start, "south", { ...ask(start), card: start.game!.hands.west[0]! }).refused).toBeTruthy();
+    expect(sendOk(start, "south", { ...ask(start), card }).agreement?.card).toEqual(card);
+  });
+
   it("routes the opening lead question from declarer playing dummy to leader’s partner only", () => {
     const start = humanDefenders();
     for (const player of ["east", "west", "north", "observer"]) {

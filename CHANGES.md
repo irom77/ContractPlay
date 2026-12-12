@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.19 - 2026-12-12
+
+- Click a defender’s gold-outlined card in the current or last trick to ask about leads and signals. Confirm before asking a human partner. Bots answer immediately.
+
 ## 0.1.18 - 2026-12-12
 
 - As declarer, open the game menu on your turn or dummy’s to ask about defensive leads and carding. The defender’s partner replies privately. Bots explain their methods immediately.

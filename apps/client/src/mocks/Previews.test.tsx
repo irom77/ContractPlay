@@ -198,10 +198,16 @@ const expectations: Record<string, () => Promise<void> | void> = {
     expect(bidRows.slice(0, 5).map((bid) => bid.getAttribute("aria-label"))).toEqual(["1 notrump", "1 spades", "1 hearts", "1 diamonds", "1 clubs"]);
     expect(screen.getByRole("list", { name: "Auction calls" }).querySelectorAll("li")).toHaveLength(2);
   },
-  "solo-declaring": () => {
+  "solo-declaring": async () => {
     expect(screen.getByRole("region", { name: "South's dummy hand" })).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /^Play / }).some((card) => !(card as HTMLButtonElement).disabled)).toBe(true);
     expect(document.querySelector(".status-pill")!.textContent).not.toMatch(/^Bot/);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Last trick" }));
+    const eligible = screen.getAllByRole("button", { name: /^Ask about leads and carding,/ });
+    expect(eligible).toHaveLength(2);
+    await user.click(eligible[0]!);
+    expect(screen.getByText(/No fixed lead or signal agreements/)).toBeTruthy();
   },
   "solo-bot-declares": () => {
     // South plays for their bot partner: North's declaring hand at the bottom, South's own across the table as dummy.
@@ -444,7 +450,7 @@ const expectations: Record<string, () => Promise<void> | void> = {
   },
   "agreement-ask": async () => {
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: "Ask about leads and carding" }));
+    await user.click(screen.getByRole("button", { name: /Ask about leads and carding.*East played/ }));
     await user.click(screen.getByRole("button", { name: /Ask West about East/ }));
     expect(screen.getByText(/Waiting for a private reply/)).toBeTruthy();
   },

@@ -35,6 +35,7 @@ export type TableViewProps = {
   bottomSeat: Seat;
   /** Seats whose cards the viewer may play now (own seat and/or dummy); empty when not their turn. */
   actingSeat?: Seat | undefined;
+  agreementCards?: { defenders: Seat[]; select(play: TrickCard): void } | undefined;
   displayedTrick: readonly TrickCard[];
   showCalls: boolean; onToggleCalls(): void;
   /** Whether the last completed trick is laid out on the table, and the last-trick button that toggles it. */
@@ -99,7 +100,7 @@ const tableWatermark = <svg className="table-watermark" viewBox="0 0 240 240" ar
 const MIN_PANEL_WIDTH = 320;
 /** The bridge table: status, seats with their calls and dummy, the trick, the bid picker, and the hand zone. */
 export function TableView({
-  game, bottomSeat, actingSeat, displayedTrick, showCalls, onToggleCalls, lastTrickOpen, onToggleLastTrick, showBottomHand, fixedSeatHands = false, showBacksAtBottom = false, exposedSeat,
+  game, bottomSeat, actingSeat, agreementCards, displayedTrick, showCalls, onToggleCalls, lastTrickOpen, onToggleLastTrick, showBottomHand, fixedSeatHands = false, showBacksAtBottom = false, exposedSeat,
   queueSeats, queuedCard, onQueue, cardsDisabled = false, bidsDisabled = false, onChooseContract, showMiniBridgeDummy = false, statusText, ariaLabel, boardLabel, botSeats, seatLabel, onBid, onPlay, hintedBid, hintedCards, explainCall, confirmCalls, matchScore, revealedHands, dealing = false, tools, toolsNote, overlay, handLayout = defaultHandLayout, biddingHistoryOrder = "newest"
 }: TableViewProps): React.JSX.Element {
   const auctionListRef = useRef<HTMLOListElement>(null);
@@ -284,7 +285,15 @@ export function TableView({
         })}
 
         <div className="trick-area" data-reviewing={lastTrickOpen} role="region" aria-label="Current trick">
-          {displayedTrick.map(({ seat, card }) => tableCard(card, `trick-card trick-card-position-${seat} trick-pos-${positionOf(seat)}`, `${seatNames[seat]} played ${cardLabel(card)}`))}
+          {displayedTrick.map(({ seat, card }) => {
+            const classes = `trick-card trick-card-position-${seat} trick-pos-${positionOf(seat)}`;
+            const label = `${seatNames[seat]} played ${cardLabel(card)}`;
+            if (!agreementCards?.defenders.includes(seat)) return tableCard(card, classes, label);
+            return <button type="button" key={cardId(card)} data-agreement-card={cardId(card)}
+              className={`${classes} ask-card ${isRedSuit(card.suit) ? "red-card" : ""}`}
+              title="Ask about leads and carding" aria-label={`Ask about leads and carding, ${label}`}
+              onClick={() => agreementCards.select({ seat, card })}>{cardFace(card)}</button>;
+          })}
         </div>
 
         {/* The last trick lies beside the card of the seat that won it, as a won trick is gathered in front of its winner; once

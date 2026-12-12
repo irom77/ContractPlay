@@ -1,4 +1,4 @@
-import { explainableDefenders, SEATS, cleanName } from "@contractplay/core";
+import { cardId, explainableDefenders, SEATS, cleanName } from "@contractplay/core";
 import { BOT_AGREEMENTS } from "@contractplay/protocol";
 import { accept, refuse, seatOf, type Outcome, type TableEvent, type TableState } from "./state.js";
 import { answerClaim, claim, withdrawClaim } from "./claim.js";
@@ -48,13 +48,17 @@ export function reduce(state: TableState, event: TableEvent, random: () => numbe
         if (!answer || !request || request.answer || seat !== request.responder) return refuse(state, "not-allowed");
         return accept(state, { agreement: { ...request, answer } });
       }
-      const { defender } = message;
+      const { defender, card } = message;
+      if (card && ![...game.currentTrick, ...(game.completedTricks.at(-1) ?? [])].some(
+        play => play.seat === defender && cardId(play.card) === cardId(card)
+      )) return refuse(state, "not-allowed");
+      const repeated = request?.defender === defender && (!card || (request.card && cardId(request.card) === cardId(card)));
       if (!explainableDefenders(game).includes(defender) || deciderOf(state, game.currentActor) !== seat ||
-          (request && (!request.answer || request.defender === defender))) return refuse(state, "not-allowed");
+          (request && !request.answer) || repeated) return refuse(state, "not-allowed");
       const responder = SEATS[(SEATS.indexOf(defender) + 2) % 4]!;
       const partner = state.seats[responder];
       const automated = partner.kind === "bot" || (partner.kind === "human" && partner.standIn);
-      return accept(state, { agreement: { asker: seat, defender, responder, ...(automated ? { answer: BOT_AGREEMENTS } : {}) } });
+      return accept(state, { agreement: { asker: seat, defender, responder, ...(card && { card }), ...(automated ? { answer: BOT_AGREEMENTS } : {}) } });
     }
     case "claim": return claim(state, player, message.tricks, at);
     case "answerClaim": return answerClaim(state, player, message.accept, message.claimId, at);

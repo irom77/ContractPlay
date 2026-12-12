@@ -47,7 +47,7 @@
 
 <p align="center">
   <img src="docs/screenshots/bidding.png" alt="Solo bidding against bots: partner's 1♠ and East's pass around the bidding box, with South's hand fanned across the bottom" width="49%" />
-  <img src="docs/screenshots/play.png" alt="Card play: the contract and trick count in the status card, dummy across the table, the current trick, and the last trick beside the winner's place" width="49%" />
+  <img src="docs/screenshots/play.png" alt="Card play: the contract and trick count in the status card, dummy across the table, a highlighted defender’s card in the current trick, and the last trick beside the winner's place" width="49%" />
 </p>
 <p align="center">
   <img src="docs/screenshots/hints.png" alt="Hints switched on: a HINTS badge beside your seat, high-card points, the suggested bid with its reason, and partner's opening bid explained" width="49%" />
@@ -108,7 +108,7 @@ Hints are off by default. Suggestions are the Expert bot's choice in the selecte
 
 ## Leads and carding
 
-When playing your hand or dummy as declarer, choose **Ask about leads and carding** in the game menu. Online, select a defender who has played. Their partner replies privately about agreements, including signals and discards. You may close and reopen the question until you play. Bots answer automatically. Under [Law 20F2](https://www.worldbridge.org/wp-content/uploads/2020/02/2017LawsofDuplicateBridge-gender_neutral_1.pdf#page=28), defenders cannot consult partner during play.
+When playing your hand or dummy as declarer, click a gold-outlined card in the current or last trick. Confirm to ask about that play, or use **Ask about leads and carding** in the game menu for a general question. Their partner replies privately about agreements, including signals and discards. You may close and reopen the question until you play. Bots answer automatically. Under [Law 20F2](https://www.worldbridge.org/wp-content/uploads/2020/02/2017LawsofDuplicateBridge-gender_neutral_1.pdf#page=28), defenders cannot consult partner during play.
 
 ## Online tables
 

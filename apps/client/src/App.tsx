@@ -499,9 +499,9 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   // The user may claim on their own play turn (as declarer, on dummy's turn too); not while bots finish or in review.
   const claimSeat = canShowHand && game?.phase === "play" ? claimSeatFor(game) : undefined;
   const soloClaimPending = !!soloClaim && soloClaim.game === game && claimSeat !== undefined;
-  const [askingAt, setAskingAt] = useState<GameState>();
+  const [askingAt, setAskingAt] = useState<{ game: GameState; play?: TrickCard }>();
   const defenders = game && canShowHand && playAgainstBots && !soloClaimPending ? explainableDefenders(game) : [];
-  const asking = defenders.length > 0 && askingAt === game;
+  const asking = defenders.length > 0 && !!game && askingAt?.game === game;
   const pickingClaim = !!game && claimPickedAt === game && claimSeat !== undefined && !soloClaimPending;
 
   // The robots on the other side answer a claim with the exact check, and accept only a proven one.
@@ -1179,7 +1179,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     ...(benchmarkPractice && onExitBenchmarkPractice ? [{ id: "benchmark-return", label: "Return to benchmark replay", onSelect: onExitBenchmarkPractice }] : []),
     ...(online ? [{ id: "online", label: "Back to lobby", title: "Go to the online lobby; this hand is kept for later", onSelect: goOnline }] : []),
     ...(online ? [{ id: "player-leaderboard", label: "Human leaderboard", title: "View online human player ratings", onSelect: () => { location.hash = "#/players"; } }] : []),
-    ...(defenders.length && !pickingClaim ? [{ id: "agreements", label: "Ask about leads and carding", onSelect: () => setAskingAt(game) }] : []),
+    ...(defenders.length && !pickingClaim ? [{ id: "agreements", label: "Ask about leads and carding", onSelect: () => game && setAskingAt({ game }) }] : []),
     ...(claimSeat !== undefined && !soloClaimPending && !pickingClaim ? [{ id: "claim", label: "Claim", title: "Claim some or all of the remaining tricks", onSelect: () => setClaimPickedAt(game) }] : []),
     { id: "take-back", label: "Take back", disabled: !game || game.history.cursor === 0, title: "Undo the last call or card to choose again", onSelect: takeBack },
     ...(handLive && !botsFinishing ? [{ id: "auto-play", label: "Auto play this hand",
@@ -1298,7 +1298,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       <button className="secondary-button hint-toggle" type="button" role="switch" aria-checked={hintsOn} title={hintsOn ? "Hide hints" : "Show hints: your points and suggested bids and cards"} onClick={toggleHints}>Hints<span className="hint-switch" aria-hidden="true" /></button>
     </div> : null}
 
-    {asking ? <Agreements defenders={defenders} onClose={() => setAskingAt(undefined)} /> : null}
+    {asking ? <Agreements selected={askingAt?.play} defenders={defenders} onClose={() => setAskingAt(undefined)} /> : null}
     {pickingClaim && game ? <ClaimPanel mode="pick" remaining={remainingTricks(game)} onClaim={claim} onCancel={() => setClaimPickedAt(undefined)} />
       : soloClaimPending && soloClaim ? <ClaimPanel mode="pending" text={`${pendingClaimText(soloClaim, remainingTricks(soloClaim.game), true)}. Checking…`} onWithdraw={() => setSoloClaim(undefined)} />
       : null}
@@ -1331,6 +1331,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
           }}
           actingSeat={canAct ? actor : undefined}
           displayedTrick={displayedTrick}
+          agreementCards={game && defenders.length && !pickingClaim ? { defenders, select: play => setAskingAt({ game, play }) } : undefined}
           showCalls={showCalls}
           onToggleCalls={() => setAuctionShown((shown) => !shown)}
           lastTrickOpen={lastTrickOpen}

@@ -592,7 +592,7 @@ describe("OnlineTable play", () => {
     expect(screen.getByRole("img", { name: "South, dummy" })).toBeTruthy();
     // Every hand sits at its seat on the felt, so no empty bottom strip shrinks the table.
     expect(document.querySelector(".hand-zone")).toBeNull();
-    expect(screen.getByRole("region", { name: "Current trick" }).querySelectorAll('[role="img"]')).toHaveLength(1);
+    expect(screen.getByRole("region", { name: "Current trick" }).querySelectorAll(".trick-card")).toHaveLength(1);
     const dummyCard = within(screen.getByRole("region", { name: "South's dummy hand" })).getAllByRole("button", { name: /^Play / })[0]!;
     await user.click(dummyCard);
     expect(service.sent.at(-1)).toMatchObject({ type: "act", action: { type: "play", seat: "south" } });
@@ -600,7 +600,7 @@ describe("OnlineTable play", () => {
     const declarerTurn = playCards(oneNoTrump(), 3);
     service.push(tableView({ handInProgress: true, handNumber: 1, revision: 13, yourSeat: "south", seats, game: publicGame(declarerTurn, ["north", "south"]) }));
     expect(screen.getByRole("img", { name: "South, dummy" })).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Current trick" }).querySelectorAll('[role="img"]')).toHaveLength(3);
+    expect(screen.getByRole("region", { name: "Current trick" }).querySelectorAll(".trick-card")).toHaveLength(3);
     const declarerHand = within(screen.getByRole("region", { name: "North's hand" }));
     const declarerCard = declarerHand.getAllByRole("button", { name: /^Play / })[0]!;
     expect((declarerCard as HTMLButtonElement).disabled).toBe(false);
@@ -630,7 +630,7 @@ describe("OnlineTable play", () => {
     const service = setup();
     const three = playCards(oneNoTrump(), 3);
     service.push(inHand(three, ["north", "south"]));
-    const trick = () => within(screen.getByRole("region", { name: "Current trick" })).queryAllByRole("img");
+    const trick = () => screen.getByRole("region", { name: "Current trick" }).querySelectorAll(".trick-card");
     expect(trick()).toHaveLength(3);
     service.push(inHand(playOne(three), ["north", "south"], { revision: 13 }));
     expect(trick()).toHaveLength(4);
@@ -643,7 +643,7 @@ describe("OnlineTable play", () => {
   it("reviews the last completed trick during an in-progress trick", () => {
     const service = setup();
     service.push(inHand(playCards(oneNoTrump(), 5), ["north", "south"]));
-    const trick = () => within(screen.getByRole("region", { name: "Current trick" })).queryAllByRole("img");
+    const trick = () => screen.getByRole("region", { name: "Current trick" }).querySelectorAll(".trick-card");
     expect(trick()).toHaveLength(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Last trick" }));
@@ -699,9 +699,9 @@ describe("OnlineTable play", () => {
     const three = playCards(oneNoTrump(), 3);
     service.push(inHand(three, ["north", "south"]));
     service.push(inHand(playOne(three), ["north", "south"], { revision: 13 }));
-    expect(within(screen.getByRole("region", { name: "Current trick" })).queryAllByRole("img")).toHaveLength(4);
+    expect(screen.getByRole("region", { name: "Current trick" }).querySelectorAll(".trick-card")).toHaveLength(4);
     service.push(inHand(newGame(), ["north"], { handNumber: 2, revision: 20 }));
-    expect(within(screen.getByRole("region", { name: "Current trick" })).queryAllByRole("img")).toHaveLength(0);
+    expect(screen.getByRole("region", { name: "Current trick" }).querySelectorAll(".trick-card")).toHaveLength(0);
     expect((screen.getByRole("button", { name: "Pass" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
@@ -771,6 +771,17 @@ describe("OnlineTable play", () => {
   describe("claims and agreements", () => {
     const menuItem = (name: string) => within(screen.getByRole("group", { name: "Game menu", hidden: true })).queryByRole("button", { name, hidden: true }) as HTMLButtonElement | null;
     const humanDefenders = { north: human("Bob"), east: human("Ann"), south: bot, west: human("Cy") };
+    it("confirms a highlighted lead before sending its card", async () => {
+      const user = userEvent.setup();
+      const service = setup();
+      const game = playCards(oneNoTrump(), 1);
+      service.push(inHand(game, ["north", "south"], { revision: 13, seats: humanDefenders }));
+      await user.click(screen.getByRole("button", { name: /Ask about leads and carding.*East played/ }));
+      expect(service.sent).toEqual([]);
+      await user.click(screen.getByRole("button", { name: /Ask West about East/ }));
+      expect(service.sent).toEqual([{ type: "askAgreement", revision: 13, defender: "east", card: game.currentTrick[0]!.card }]);
+    });
+
     it("asks the opening leader’s partner and shows the private answer", async () => {
       const user = userEvent.setup();
       const service = setup();

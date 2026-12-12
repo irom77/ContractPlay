@@ -513,11 +513,11 @@ function agreementPreview(stage: "ask" | "reply" | "answered"): PreviewData {
   const who = player(viewer);
   let state = playing;
   if (stage !== "ask") state = run(state, { type: "message", player: player("north"), at: AT,
-    message: { type: "askAgreement", defender: "east", revision: state.revision } });
+    message: { type: "askAgreement", defender: "east", card: playing.game!.currentTrick[0]!.card, revision: state.revision } });
   if (stage === "answered") state = run(state, { type: "message", player: player("west"), at: AT,
     message: { type: "answerAgreement", answer: "We lead the top of a sequence. High encourages, and high then low shows an even count.", revision: state.revision } });
   return {
-    kind: "table", viewerName: people[viewer], view: viewFor(state, who), menuOpen: stage === "ask",
+    kind: "table", viewerName: people[viewer], view: viewFor(state, who),
     respond(message) {
       if (message.type === "askAgreement" || message.type === "answerAgreement") {
         state = run(state, { type: "message", player: who, at: AT, message });
@@ -572,7 +572,7 @@ const laterScreens: readonly PreviewScreen[] = [
     build: () => ({ ...lobbyPreview(), release: "available" })
   },
   {
-    id: "agreement-ask", title: "Ask about the opening lead", detail: "As North, choose Ask about leads and carding, then ask West about East’s lead. Close the dialog to move on.",
+    id: "agreement-ask", title: "Ask about the opening lead", detail: "As North, click East’s highlighted card, then ask West about East’s lead. Close the dialog to move on.",
     build: () => agreementPreview("ask")
   },
   {

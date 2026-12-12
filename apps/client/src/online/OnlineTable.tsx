@@ -311,9 +311,9 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
   // The hand and action count of the last view: a lower count in the same hand is a take-back, by anyone.
   const lastActions = useRef<{ handNumber: number; count: number } | undefined>(undefined);
   // Tie open panels to the current revision so they close when play moves on.
-  const [askingAt, setAskingAt] = useState<number>();
+  const [askingAt, setAskingAt] = useState<{ revision: number; play?: TrickCard }>();
   const [dismissedAt, setDismissedAt] = useState<number>();
-  const asking = !!view && (askingAt === view.revision || (!!view.agreement && dismissedAt !== view.revision &&
+  const asking = !!view && (askingAt?.revision === view.revision || (!!view.agreement && dismissedAt !== view.revision &&
     (!view.agreement.answer || view.agreement.asker === view.yourSeat)));
   const [claimPickedAt, setClaimPickedAt] = useState<number>();
   // The hand during or after which the viewer opened the seating screen from the game menu; a new deal brings the table back.
@@ -679,11 +679,22 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
     const defenders = actingSeat && !pendingClaim ? explainableDefenders(game) : [];
     const replying = !standIn && view.agreement?.responder === yourSeat && !view.agreement.answer;
     const canAsk = defenders.length > 0 && !pickingClaim;
+    const selected = askingAt?.revision === view.revision ? askingAt.play : undefined;
+    const selectCard = (play: TrickCard) => {
+      const previous = view.agreement;
+      if (previous?.card && cardId(previous.card) === cardId(play.card)) {
+        setAskingAt({ revision: view.revision });
+      } else if (botSeatsOf(view.seats).includes(partnerOf(play.seat))) {
+        sendTableMessage({ type: "askAgreement", revision: view.revision, defender: play.seat, card: play.card });
+      } else {
+        setAskingAt({ revision: view.revision, play });
+      }
+    };
     const menuItems: GameMenuItem[] = [
       { id: "lobby", label: "Back to lobby", onSelect: onLeave, title: "Keep your seat and return to the lobby" },
       { id: "player-leaderboard", label: "Human leaderboard", onSelect: () => { location.hash = "#/players"; } },
       ...(canAsk || replying ? [{ id: "agreements", label: replying ? "Explain leads and carding" : "Ask about leads and carding",
-        disabled: inputDisabled, onSelect: () => setAskingAt(view.revision) }] : []),
+        disabled: inputDisabled, onSelect: () => setAskingAt({ revision: view.revision }) }] : []),
       ...(canClaim && !pickingClaim ? [{ id: "claim", label: "Claim", disabled: inputDisabled,
         title: "Claim some or all of the remaining tricks", onSelect: () => setClaimPickedAt(view.revision) }] : []),
       ...rubberItem,
@@ -730,6 +741,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
             actingSeat={actingSeat}
             dealing={dealing}
             displayedTrick={displayedTrick}
+            agreementCards={canAsk && !inputDisabled && (!view.agreement || view.agreement.answer) ? { defenders, select: selectCard } : undefined}
             showCalls={game.phase !== "play" || auctionShown}
             onToggleCalls={() => setAuctionShown((shown) => !shown)}
             lastTrickOpen={lastTrickOpen}
@@ -762,10 +774,10 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
             tools={<><GameMenu items={menuItems} defaultOpen={menuOpen} /><span className="table-tools-icons"><FullscreenButton fullscreen={fullscreen} onToggle={toggleFullscreen} /><ReloadButton /></span></>}
             overlay={<>
               {view.session ? <p className="session-progress" role="status">{sessionLabel(view.session)}</p> : null}
-              {asking && (canAsk || replying) ? <Agreements key={view.revision} defenders={defenders} request={view.agreement}
+              {asking && (canAsk || replying) ? <Agreements key={view.revision} defenders={defenders} selected={selected} request={selected ? undefined : view.agreement}
                 disabled={inputDisabled} onClose={() => { setAskingAt(undefined); setDismissedAt(view.revision); }}
                 {...(replying ? { onAnswer: answer => sendTableMessage({ type: "answerAgreement", revision: view.revision, answer }) }
-                  : { onAsk: defender => sendTableMessage({ type: "askAgreement", revision: view.revision, defender }) })} /> : null}
+                  : { onAsk: defender => sendTableMessage({ type: "askAgreement", revision: view.revision, defender, ...(selected && { card: selected.card }) }) })} /> : null}
               {claimPanel}
               {live && !claimPanel ? <div className="hint-controls">
                 {hintsOn && actingSeat && game.phase === "auction" ? <strong className="hand-points" aria-label={`${highCardPoints(game.hands[game.currentActor])} high-card points`}>{highCardPoints(game.hands[game.currentActor])} HCP</strong> : null}
