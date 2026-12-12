@@ -1,3 +1,4 @@
+import { ContractPlayBrand } from "../ContractPlayBrand.js";
 import { useState } from "react";
 import type { RubberHand, RubberSummary, Seat, SkillLevel } from "@contractplay/core";
 import { MAX_TABLE_NAME } from "@contractplay/protocol";
@@ -82,7 +83,7 @@ export function SeatingPanel({ view, own, totals, rubberSummary, rubberHand, sco
     <main className="app-shell">
       <section className="empty-table lobby online-seating" aria-label={`Table ${view.name}`}>
         <div className="start-bar">
-          <span className="brand"><span className="brand-mark">C</span>ContractPlay</span>
+          <ContractPlayBrand />
           <span className="table-tools-row">
             {onBackToTable ? <button className="primary-button" type="button" onClick={onBackToTable}>Back to the table</button> : null}
             <GameMenu items={[{ id: "settings", label: "Settings", onSelect: onOpenSettings }]} />

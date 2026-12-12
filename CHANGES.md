@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.14 - 2026-12-12
+
+- Click the ContractPlay title to open About and see the app version.
+
 ## 0.1.13 - 2026-12-12
 
 - Everyone at an online table can now see which players have Hints on. Each player controls their own badge. Suggestions stay private and bots never show a badge.

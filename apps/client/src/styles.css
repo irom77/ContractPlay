@@ -154,6 +154,7 @@ h2, h3 { font-family: Georgia, serif; font-weight: 500; }
 
 /* ---------- About ---------- */
 .about-backdrop { position: absolute; z-index: 20; inset: 0; display: grid; place-items: center; padding: 16px; background: rgba(4, 18, 14, .6); }
+.brand-backdrop { position: fixed; }
 .about-dialog { display: grid; justify-items: center; gap: 8px; width: min(340px, 100%); border: 1px solid var(--line); border-radius: 12px; padding: 26px 24px 22px; background: var(--panel); box-shadow: 0 14px 36px #061815cc; text-align: center; }
 .about-dialog h2 { margin: 6px 0 0; font-size: 24px; }
 .about-dialog p { margin: 0; color: #cfdbd1; font-size: 14px; }
@@ -187,6 +188,7 @@ h2, h3 { font-family: Georgia, serif; font-weight: 500; }
 .start-bar { position: absolute; top: 14px; right: 16px; left: 16px; display: flex; align-items: center; justify-content: space-between; }
 /* Back to the table on the seating screen: gold, but the size of the top bar's other buttons. */
 .start-bar .primary-button { min-height: max(32px, calc(5.4 * var(--u))); padding: 0 max(10px, calc(1.6 * var(--u))); font-size: var(--text-m); white-space: nowrap; }
+button.brand { border: 0; padding: 0; background: transparent; color: inherit; cursor: pointer; }
 .brand { display: inline-flex; align-items: center; gap: 9px; font-size: 16px; font-weight: 700; letter-spacing: -.03em; }
 .brand-mark { display: grid; width: 28px; height: 28px; place-items: center; border-radius: 9px 9px 9px 3px; background: var(--gold); color: var(--deep); font-family: Georgia, serif; font-size: 17px; }
 .empty-table .setup-controls { justify-content: center; width: min(560px, 100%); }

@@ -523,6 +523,16 @@ describe("bridge table", () => {
     expect(screen.getByText(`Version ${__CONTRACTPLAY_VERSION__}`)).toBeTruthy();
   });
 
+  it("opens About from the ContractPlay title before dealing", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: "ContractPlay" }));
+    const about = screen.getByRole("dialog", { name: "ContractPlay" });
+    expect(within(about).getByText(`Version ${__CONTRACTPLAY_VERSION__}`)).toBeTruthy();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("opens an About dialog with the app version from the table menu", async () => {
     const user = userEvent.setup();
     render(<App />);

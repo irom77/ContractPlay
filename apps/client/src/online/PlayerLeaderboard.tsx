@@ -1,3 +1,4 @@
+import { ContractPlayBrand } from "../ContractPlayBrand.js";
 import { Fragment, useEffect, useState } from "react";
 import { ReloadButton } from "../table/ReloadButton.js";
 import { LeaderboardRatingInfo } from "./LeaderboardRatingInfo.js";
@@ -69,7 +70,7 @@ export function PlayerLeaderboard({ baseUrl }: { baseUrl: string }) {
   const ranked = ratings?.filter(player => player.eligible) ?? [];
   const provisional = ratings?.filter(player => !player.eligible) ?? [];
   return <main className="app-shell"><section className="empty-table lobby" aria-label="Human player leaderboard">
-    <div className="start-bar"><span className="brand"><span className="brand-mark">C</span>ContractPlay</span>
+    <div className="start-bar"><ContractPlayBrand />
       <span className="table-tools-row"><a className="secondary-button" href="/#/online">Back to lobby</a><ReloadButton /></span></div>
     <section className="lobby-panel player-leaderboard-panel"><div className="section-heading"><h1>Human leaderboard</h1><LeaderboardRatingInfo /></div>
       <p className="quiet-copy">One rating across completed authenticated sessions. Each rubber contributes one result; only server-recorded play counts.</p>

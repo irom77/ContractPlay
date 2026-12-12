@@ -1,3 +1,4 @@
+import { ContractPlayBrand } from "../ContractPlayBrand.js";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { loadSoloData, type OwnCharacter, type StorageLike } from "@contractplay/persistence";
 import type { Aggression } from "@contractplay/core";
@@ -102,7 +103,7 @@ export function Lobby({ baseUrl, storage, onOpenTable, onPlaySolo, onRecentHands
     return () => { active = false; };
   }, [storage, auth]);
 
-  if (!accountResolved) return <main className="app-shell"><section className="empty-table lobby" aria-label="Loading account"><span className="brand"><span className="brand-mark">C</span>ContractPlay</span></section></main>;
+  if (!accountResolved) return <main className="app-shell"><section className="empty-table lobby" aria-label="Loading account"><ContractPlayBrand /></section></main>;
   if (!account) return <EmailGate identity={identity} requestLink={auth.requestMagicLink} />;
   return <>
     {historyError ? <p className="error-message" role="status">Online history could not sync. Your local hands are still available; reopen Recent hands to retry.</p> : null}
@@ -129,7 +130,7 @@ export function EmailGate({ identity, onBack, initialEmail = "", initialSent = f
     finally { setPending(false); }
   }
   return <main className="app-shell"><section className="empty-table lobby" aria-label="Email sign-in">
-    <div className="start-bar"><span className="brand"><span className="brand-mark">C</span>ContractPlay</span></div>
+    <div className="start-bar"><ContractPlayBrand /></div>
     <form className="lobby-panel" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
       {sent ? <p role="status">Check your email for a sign-in link. New players get theirs once an admin approves them.</p> : <>
         <label>Email<input type="email" aria-label="Email" value={email} required autoFocus onChange={(event) => setEmail(event.target.value)} /></label>
@@ -250,7 +251,7 @@ export function NameGate({ storage, initialName = "", onSaved, secondary, onSign
   return (
     <main className="app-shell">
       <section className="empty-table lobby" aria-label="Choose a name">
-        <div className="start-bar"><span className="brand"><span className="brand-mark">C</span>ContractPlay</span></div>
+        <div className="start-bar"><ContractPlayBrand /></div>
         <form className="lobby-panel" onSubmit={(event) => { event.preventDefault(); submit(); }}>
           <label>Your name<input aria-label="Your name" value={nameDraft} maxLength={20} autoFocus onChange={(event) => setNameDraft(event.target.value)} /></label>
           <button className="primary-button" type="submit" disabled={nameDraft.trim() === ""}>Continue</button>
@@ -482,7 +483,7 @@ function LobbyTables({ resultsSynced, expandedPanels, identity, baseUrl, storage
     <main className="app-shell">
       <section className="empty-table lobby" aria-label="Online tables">
         <div className="start-bar">
-          <span className="brand"><span className="brand-mark">C</span>ContractPlay</span>
+          <ContractPlayBrand />
           <span className="table-tools-row">
             <AccountName name={account.displayName} onRename={onRename} /><button className="secondary-button" type="button" onClick={onSignOut}>Sign out</button>
             <button className="secondary-button" type="button" onClick={onRecentHands}>Recent hands</button>

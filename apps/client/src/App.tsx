@@ -1,3 +1,4 @@
+import { AboutDialog, ContractPlayBrand } from "./ContractPlayBrand.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   applyAction,
@@ -1087,15 +1088,11 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   const menuDialog = dialog === "feedback" && feedbackDiagnostics && serviceUrl()
     ? <FeedbackDialog baseUrl={serviceUrl()!} diagnostics={feedbackDiagnostics}
       {...(feedbackScreenshot ? { screenshot: feedbackScreenshot } : {})} onClose={closeFeedback} />
+    : dialog === "about" ? <AboutDialog onClose={() => setDialog(undefined)} />
     : dialog ? <div className="about-backdrop" onClick={() => setDialog(undefined)}>
-    <section className={`about-dialog ${dialog === "about" ? "" : "menu-dialog"}`} role="dialog" aria-modal="true" aria-label={dialogTitles[dialog]} onClick={(event) => event.stopPropagation()}>
-      {dialog === "about" ? <span className="brand-mark" aria-hidden="true">C</span> : null}
+    <section className="about-dialog menu-dialog" role="dialog" aria-modal="true" aria-label={dialogTitles[dialog]} onClick={(event) => event.stopPropagation()}>
       {/* Recent hands keeps its own heading, with the count of saved hands. */}
       {dialog === "hands" ? null : <h2>{dialogTitles[dialog]}</h2>}
-      {dialog === "about" ? <>
-        <p className="about-version">Version {__CONTRACTPLAY_VERSION__}</p>
-        <p>Play, learn, and review contract bridge.</p>
-      </> : null}
       {dialog === "settings" ? <>
         <p className="quiet-copy">Scoring, dealer, and vulnerability apply from the next deal.</p>
         <section className="menu-settings" aria-label="Next deal settings">{dealSettings}</section>
@@ -1113,7 +1110,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     return (
       <main className="app-shell">
         <section className="empty-table" aria-label="New deal">
-          <div className="start-bar"><span className="brand"><span className="brand-mark">C</span>ContractPlay</span><span className="table-tools-row">{version}{fullscreenButton}</span></div>
+          <div className="start-bar"><ContractPlayBrand /><span className="table-tools-row">{version}{fullscreenButton}</span></div>
           <div className="setup-controls">{dealSettings}</div>
           <button className="primary-button" disabled={replayPending} onClick={startHand}>Start a new hand</button>
           {online ? <button className="secondary-button" type="button" onClick={goOnline}>Lobby</button> : null}
