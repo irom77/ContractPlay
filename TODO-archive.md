@@ -223,6 +223,7 @@ These seven items were removed from the active roadmap without verifying complet
 - [x] Advance partner's takeout double by strength at every level (jump with 9–11, cue-bid with 12+), and act over opponents' preempts and 1NT openings with takeout doubles, penalty doubles, and natural overcalls.
 - [x] Extend the game-with-known-values check to contested auctions (combined 25+ shown points place a major game, 3NT with stoppers, a minor game, or a penalty double); simulated deals with 27+ HCP stopping in a partscore fell from about 2.7% to about 1%.
 - [x] Make the rule classes read auctions relative to the opening bid themselves; `createBot` no longer strips leading passes.
+- [x] Show recent release highlights in About and flag new versions between games.
 
 ## Platform delivery
 
@@ -278,6 +279,7 @@ These seven items were removed from the active roadmap without verifying complet
 - [x] Name saved hands after the player's dealt cards (`SKT9_HKQJ32_CA2_D543`) instead of random two-word names.
 - [x] Reach the device's recent hands (solo and online alike) from the lobby and the online game menu, and from the solo start screen when no hand is in progress.
 - [x] Add a development-only `/admin` page to list and remove listed or unlisted online tables; its open access must be replaced with RBAC before public production use.
+- [x] Let declarer ask about defensive lead and carding agreements during play.
 
 ## Scoring
 
@@ -301,3 +303,4 @@ These seven items were removed from the active roadmap without verifying complet
 - [x] Write exported PBN as PBN 2.1 lays it out, so other programs read it: no blank lines between tags or sections, and the Play section has one trick per line with each card in its seat's column. Import already reads both layouts.
 - [x] Replay a previously played random deal from Recent hands; its completed result is compared with earlier attempts at the same deal in a matchpoint traveller.
 - [x] Keep multiple imported board sets in Recent hands with saved progress, resume, restart, delete, a bounded local library, and portable JSON backup export/import.
+- [x] Compare consecutive same-seat attempts in Recent hands and account for assistance in Human rubber ratings.
