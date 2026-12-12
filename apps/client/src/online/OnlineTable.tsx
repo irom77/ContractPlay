@@ -715,7 +715,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
             statusText={statusText}
             ariaLabel={`Bridge table ${view.name}`}
             botSeats={botSeatsOf(view.seats)}
-            seatLabel={(seat) => <SeatTag hintsOn={hintsOn} info={view.seats[seat]} isHost={view.host === seat}
+            seatLabel={(seat) => <SeatTag hintsOn={hintsOn && seat === yourSeat} info={view.seats[seat]} isHost={view.host === seat}
               onHandToBot={canHandToBot(seat) ? () => send({ type: "handToBot", seat }) : undefined} seat={seat} />}
             onBid={(bid) => act({ type: "bid", seat: game.currentActor, bid })}
             onChooseContract={(choice) => act({ type: "chooseContract", seat: game.currentActor, ...choice })}
@@ -797,7 +797,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
             statusText={game.phase === "complete" ? "Hand complete" : "Passed out"}
             ariaLabel={`Bridge table ${view.name}, hand result`}
             botSeats={botSeatsOf(view.seats)}
-            seatLabel={(seat) => <SeatTag hintsOn={hintsOn} info={view.seats[seat]} isHost={view.host === seat} onHandToBot={undefined} seat={seat} />}
+            seatLabel={(seat) => <SeatTag hintsOn={hintsOn && seat === yourSeat} info={view.seats[seat]} isHost={view.host === seat} onHandToBot={undefined} seat={seat} />}
             matchScore={score}
             tools={<><GameMenu items={resultMenu} /><span className="table-tools-icons"><FullscreenButton fullscreen={fullscreen} onToggle={toggleFullscreen} /><ReloadButton /></span></>}
             overlay={<>
@@ -843,7 +843,7 @@ function SeatTag({ seat, info, isHost, onHandToBot, hintsOn = false }: { seat: S
   const name = info.kind === "bot" ? botName(info) : info.standIn !== undefined ? `bot playing for ${info.name}` : info.name;
   return <span className="online-seat-label">
     <span className="online-seat-name" title={name}>{name}</span>
-    {hintsOn ? <span className="solo-hints-indicator" aria-label="Hints active" title="Hints active">HINTS</span> : null}
+    {hintsOn && info.kind === "human" && info.standIn === undefined ? <span className="solo-hints-indicator" aria-label="Hints active" title="Hints active">HINTS</span> : null}
     {info.kind === "human" && info.autoPlay ? <span className="online-badge">auto play</span> : null}
     {info.kind === "human" && info.away ? <span className="online-badge">away</span> : null}
     {isHost ? <span className="online-badge">host</span> : null}

@@ -67,7 +67,7 @@ const expectations: Record<string, () => Promise<void> | void> = {
   "auction-hints": () => {
     expect(screen.getByText("Your call")).toBeTruthy();
     expect(screen.getByRole("switch", { name: "Hints" }).getAttribute("aria-checked")).toBe("true");
-    expect(document.querySelectorAll(".solo-hints-indicator[aria-label='Hints active']")).toHaveLength(4);
+    expect(screen.getByLabelText("Hints active").closest(".seat-south")).toBeTruthy();
   },
   declaring: () => {
     expect(screen.getByRole("region", { name: "South's dummy hand" })).toBeTruthy();

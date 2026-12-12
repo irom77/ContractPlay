@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.12 - 2026-12-12
+
+- Turning on Hints now marks only your own seat in solo and online games. Other players and bots no longer get your HINTS badge.
+
 ## 0.1.11 - 2026-12-12
 
 - Click or tap empty table space to close Last trick and return to the current trick in solo and online games.

@@ -1307,7 +1307,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
             const character = playAgainstBots ? castCharacterAt(cast, seat, userSeat, ownCharacters) : undefined;
             return <>
               {character ? <span className="online-seat-label bot-name-tag" title={`${character.name}: ${character.blurb}`}><span className="online-seat-name">{character.name}</span></span> : null}
-              {hintsOn ? <span className="solo-hints-indicator" aria-label="Hints active" title="Hints active">HINTS</span> : null}
+              {hintsOn && seat === userSeat ? <span className="solo-hints-indicator" aria-label="Hints active" title="Hints active">HINTS</span> : null}
             </>;
           }}
           actingSeat={canAct ? actor : undefined}

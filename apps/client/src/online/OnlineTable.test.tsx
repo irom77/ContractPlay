@@ -307,8 +307,9 @@ describe("OnlineTable seating", () => {
     expect(document.querySelector(".call-meaning")?.textContent).toContain("Opening bid");
     await user.click(screen.getByRole("button", { name: "Explain North's 1 clubs" }));
     expect(document.querySelector(".call-meaning")).toBeNull();
-    service.push(tableView({ handInProgress: true, handNumber: 1, revision: 12, yourSeat: "north", seats: seatedNorth, game: publicGame(game, ["north"]) }));
+    service.push(tableView({ handInProgress: true, handNumber: 1, revision: 12, yourSeat: "north", seats: { ...seatedNorth, east: human("Alice") }, game: publicGame(game, ["north"]) }));
     await user.click(toggle);
+    expect(screen.getByLabelText("Hints active").closest(".seat-north")).toBeTruthy();
 
     await screen.findByText(/Suggested:/);
     expect(document.querySelectorAll(".hinted-bid")).toHaveLength(1);

@@ -923,7 +923,7 @@ describe("bridge table", () => {
 
     await user.click(hints);
 
-    expect(container.querySelectorAll(".solo-hints-indicator")).toHaveLength(4);
+    expect(container.querySelectorAll(".solo-hints-indicator")).toHaveLength(1);
 
     const points = game.hands.south.reduce((total, card) => total + ({ A: 4, K: 3, Q: 2, J: 1 }[card.rank as string] ?? 0), 0);
     expect(container.querySelector(".hand-points")?.textContent).toBe(`${points} HCP`);
