@@ -10,7 +10,7 @@ The core rules, PBN package, and solo client are in place, and the solo app road
 
 ## Hand records and replays
 
-- [ ] [Replay completed hands with Expert bots](docs/superpowers/plans/2026-12-14-expert-replay.md) under the original contract, with card-by-card controls and a trick comparison.
+- [ ] Optional follow-up (undecided) — let Expert bots re-bid the same deal to look for a better contract before playing it.
 
 - [ ] Review the effect of assistance weights on live rubber results, including late AutoPlay use. Separate bidding from play only when a reliable comparison is available.
 

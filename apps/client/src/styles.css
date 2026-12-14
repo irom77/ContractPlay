@@ -988,3 +988,4 @@ dialog.agreements textarea { width: 100%; resize: vertical; font: inherit; }
   .expert-summary { flex-basis: 100%; gap: 4px 8px; }
   .expert-controls button { padding: 7px; }
 }
+.expert-dialog .table-status { max-width: none; }

@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.21 - 2026-12-14
+
+- Choose **Replay with Expert bots** after a hand to watch Experts play the same contract. Step through the cards or let them play automatically, then compare declarer’s tricks with the original result.
+
 ## 0.1.20 - 2026-12-12
 
 - Accidentally queued a card? Tap empty table space to cancel it, even during the brief pause as your turn starts. This works in solo and online play.

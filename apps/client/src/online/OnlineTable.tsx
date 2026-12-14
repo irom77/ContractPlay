@@ -1,3 +1,4 @@
+import { ExpertReplayButton } from "../table/ExpertReplay.js";
 import { useEffect, useRef, useState } from "react";
 import { cardId, emptyRubber, explainableDefenders, forcedCard, partnership, summarizeRubber, type Bid, type GameAction, type PlayContext, type Seat, type TrickCard } from "@contractplay/core";
 import { loadSoloData, saveSoloData, type OwnCharacter, type SavedHand, type StorageLike } from "@contractplay/persistence";
@@ -808,11 +809,14 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
     const resultClosed = closedResult === view.handNumber;
     // Once a rubber is won: deal a new one, or go back to the lobby. Close puts the card away to see the hands.
     // Seating is in the game menu.
+    const resultSeat = yourSeat ? bottomSeatFor(game, yourSeat, !!game.contract && cardDecider(game, view.seats, game.contract.declarer) === yourSeat) : "south";
+    const replayGame = game.phase === "complete" ? savedHandFrom(view, "preview", "")?.game : undefined;
     const resultActions = <>
       {view.invalidation?.eligible ? <InvalidationControl state={view.invalidation} onVote={() => send({ type: "invalidateHand" })} /> : null}
       <DealButton view={view} newRubber={!!rubberSummary?.winner} send={send} />
       {rubberSummary?.winner ? <button className="secondary-button" type="button" onClick={onLeave}>Back to lobby</button> : null}
       {rubberSummary?.winner && yourSeat ? <button className="secondary-button" type="button" disabled={status !== "open" || leaving} onClick={() => { setLeaving(true); send({ type: "leave" }); }}>Leave the table</button> : null}
+      {replayGame && <ExpertReplayButton key={view.handNumber} game={replayGame} bottomSeat={resultSeat} />}
       {rubberSummary ? <button className="secondary-button" type="button" onClick={() => setClosedResult(view.handNumber)}>Close</button> : null}
     </>;
     const resultMenu: GameMenuItem[] = [
@@ -832,7 +836,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
             game={game}
             handLayout={handLayout}
             biddingHistoryOrder={biddingHistoryOrder}
-            bottomSeat={yourSeat ? bottomSeatFor(game, yourSeat, !!game.contract && cardDecider(game, view.seats, game.contract.declarer) === yourSeat) : "south"}
+            bottomSeat={resultSeat}
             displayedTrick={[]}
             showCalls={false}
             onToggleCalls={() => undefined}

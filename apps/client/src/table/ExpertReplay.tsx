@@ -70,10 +70,10 @@ export function ExpertReplay({ game, bottomSeat, biddingStyle, onBack }: Props &
   const comparison = diff === 0 ? "the same number of tricks" :
     `${Math.abs(diff)} ${diff > 0 ? "more" : "fewer"} trick${Math.abs(diff) === 1 ? "" : "s"}`;
 
-  return <dialog ref={dialog} className="expert-dialog" aria-label="Expert replay" onCancel={onBack}>
+  return <dialog ref={dialog} className="expert-dialog" aria-label="Expert replay" onCancel={event => { event.preventDefault(); event.currentTarget.close(); onBack(); }}>
     <div className="app-shell">
       {frame ? <div className="game-layout online-table play-layout">
-        <TableView game={frame} bottomSeat={bottomSeat} fixedSeatHands showBottomHand={false} botSeats={seats}
+        <TableView game={frame} handLayout="line" bottomSeat={bottomSeat} fixedSeatHands showBottomHand={false} botSeats={seats}
           displayedTrick={last || !frame.currentTrick.length ? frame.completedTricks.at(-1) ?? [] : frame.currentTrick}
           showCalls={calls} onToggleCalls={() => { setRunning(false); setCalls(!calls); }}
           lastTrickOpen={last} onToggleLastTrick={() => { setRunning(false); setLast(!last); }}

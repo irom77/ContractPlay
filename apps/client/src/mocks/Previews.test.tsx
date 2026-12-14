@@ -555,3 +555,19 @@ describe("UI previews", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Next screen" })).toBeTruthy());
   });
 });
+
+it.each(["result", "solo-result"])("returns from Expert playback to the unchanged %s", async id => {
+  const user = userEvent.setup();
+  const { rerender } = render(<Previews index={previewScreens.findIndex(s => s.id === id)} onIndex={() => {}} />);
+  const result = await screen.findByLabelText("Hand result");
+  const before = result.textContent;
+  const button = within(result).getByText("Replay with Expert bots");
+  await user.click(button);
+  await screen.findByText("Card 0 of 52", {}, { timeout: 5000 });
+  await user.click(screen.getByText("Back to result"));
+  expect(document.activeElement).toBe(button);
+  expect(result.textContent).toBe(before);
+  await user.click(button);
+  rerender(<Previews index={0} onIndex={() => {}} />);
+  expect(screen.queryByLabelText("Expert replay")).toBeNull();
+});

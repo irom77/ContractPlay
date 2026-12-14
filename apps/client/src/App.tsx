@@ -1,3 +1,4 @@
+import { ExpertReplayButton } from "./table/ExpertReplay.js";
 import { Agreements } from "./table/Agreements.js";
 import { AboutDialog, ContractPlayBrand } from "./ContractPlayBrand.js";
 import { RepeatProgress } from "./RepeatProgress.js";
@@ -1207,6 +1208,9 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
 
   // At the end of a rubber hand the scorecard offers the next deal, or once the rubber is won, another rubber or the
   // online tables; Close puts it away to look at the cards (Scores in the menu brings it back).
+  const expertReplay = !isReviewing && phase === "complete"
+    ? <ExpertReplayButton key={currentHandId} game={shownGame} bottomSeat={bottomSeat} biddingStyle={biddingStyle} />
+    : null;
   const scorecardActions = <>
     {(() => {
       const saved = soloData.completedHands.find((hand) => hand.id === currentHandId);
@@ -1221,6 +1225,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     })()}
     <button className="primary-button" type="button" autoFocus disabled={replayPending} onClick={startHand}>{rubberSummary.winner ? "Play another rubber" : "Next deal"}</button>
     {rubberSummary.winner && online ? <button className="secondary-button" type="button" onClick={goOnline}>Online tables</button> : null}
+    {expertReplay}
     <button className="secondary-button" type="button" onClick={() => setClosedScorecard(currentHandId)}>Close</button>
   </>;
   const duplicateScore = shownGame.score?.score ?? 0;
@@ -1251,7 +1256,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       {handOver && replayOriginal(shownRecord) ? <button className="secondary-button" type="button" onClick={() => viewOriginal(shownRecord)}>View original play</button> : null}
       {handOver && !isReviewing && soloData.completedHands.some((hand) => hand.id === currentHandId) && !soloData.completedHands.find((hand) => hand.id === currentHandId)?.pbnMetadata?.invalidated && !currentRecord?.invalidated
         ? <button className="secondary-button" type="button" onClick={() => setCurrentPbnMetadata((metadata) => ({ ...metadata, invalidated: true }))}>Invalidate hand</button> : null}
-      {replayButton}
+      {replayButton}{expertReplay}
       {nextButton}
     </>} /> : null;
   // A replayed rubber hand is still set against the deal's earlier results, above the scorecard.
@@ -1276,7 +1281,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
           const marked = saved?.pbnMetadata?.invalidated || saved?.pbnMetadata?.tags?.some((tag) => tag.name.toLowerCase() === "invalidated" && tag.value.toLowerCase() === "yes");
           return saved && !isReviewing && !marked ? <button className="secondary-button" type="button" onClick={() => setCurrentPbnMetadata((metadata) => ({ ...metadata, invalidated: true }))}>Invalidate hand</button> : null;
         })()}
-        {replayButton}{nextButton}{backButton}
+        {replayButton}{expertReplay}{nextButton}{backButton}
       </>}
     </section> : null}
     {phase === "passed-out" && !(inRubber && scorecardClosed) ? <section className={`score-panel ${inRubber ? "scorecard-panel" : ""}`} aria-label="Hand result">{originalTag}<h2>Passed out</h2>
