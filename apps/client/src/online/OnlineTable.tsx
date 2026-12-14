@@ -812,12 +812,16 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
     const resultSeat = yourSeat ? bottomSeatFor(game, yourSeat, !!game.contract && cardDecider(game, view.seats, game.contract.declarer) === yourSeat) : "south";
     const replayGame = game.phase === "complete" ? savedHandFrom(view, "preview", "")?.game : undefined;
     const resultActions = <>
+      <div className="hand-actions" role="group" aria-label="Hand actions">
+        <DealButton view={view} newRubber={!!rubberSummary?.winner} send={send} />
+        {replayGame && <ExpertReplayButton key={view.handNumber} game={replayGame} bottomSeat={resultSeat} biddingStyle={view.style} />}
+        {rubberSummary ? <button className="secondary-button" type="button" onClick={() => setClosedResult(view.handNumber)}>Close</button> : null}
+      </div>
+      {rubberSummary?.winner && <div className="hand-actions" role="group" aria-label="Table navigation">
+        <button className="secondary-button" type="button" onClick={onLeave}>Back to lobby</button>
+        {yourSeat ? <button className="secondary-button" type="button" disabled={status !== "open" || leaving} onClick={() => { setLeaving(true); send({ type: "leave" }); }}>Leave the table</button> : null}
+      </div>}
       {view.invalidation?.eligible ? <InvalidationControl state={view.invalidation} onVote={() => send({ type: "invalidateHand" })} /> : null}
-      <DealButton view={view} newRubber={!!rubberSummary?.winner} send={send} />
-      {rubberSummary?.winner ? <button className="secondary-button" type="button" onClick={onLeave}>Back to lobby</button> : null}
-      {rubberSummary?.winner && yourSeat ? <button className="secondary-button" type="button" disabled={status !== "open" || leaving} onClick={() => { setLeaving(true); send({ type: "leave" }); }}>Leave the table</button> : null}
-      {replayGame && <ExpertReplayButton key={view.handNumber} game={replayGame} bottomSeat={resultSeat} biddingStyle={view.style} />}
-      {rubberSummary ? <button className="secondary-button" type="button" onClick={() => setClosedResult(view.handNumber)}>Close</button> : null}
     </>;
     const resultMenu: GameMenuItem[] = [
       { id: "lobby", label: "Back to lobby", onSelect: onLeave, title: yourSeat ? "Keep your seat and return to the lobby" : "Return to the lobby" },

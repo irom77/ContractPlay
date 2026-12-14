@@ -1603,7 +1603,9 @@ it.each(["preparation", "playback"])("keeps Expert replay local and ends %s on t
   service.push(tableView({ ...table, handNumber: 1, revision: 70, game: publicGame(finished, []), revealed: finished.initialDeal }));
   const before = loadSoloData(storage);
   const sent = [...service.sent];
-  fireEvent.click(screen.getByText("Replay with Expert bots"));
+  const actions = within(screen.getByRole("group", { name: "Hand actions" }));
+  expect(actions.getByText("Deal")).toBeTruthy();
+  fireEvent.click(actions.getByText("Replay with Expert bots"));
   if (phase === "playback") {
     await screen.findByText("Card 0 of 52", {}, { timeout: 5000 });
     fireEvent.click(screen.getByText("Auto-play"));

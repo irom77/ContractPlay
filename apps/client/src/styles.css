@@ -574,13 +574,34 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
 .hands-revealed .scorecard-panel .pad-status, .hands-revealed .scorecard-panel .pad-result { grid-area: status; }
 .hands-revealed .scorecard-panel .pad-breakdown { grid-area: breakdown; }
 .hands-revealed .scorecard-panel .pad-actions { grid-area: actions; align-self: end; }
-/* A won rubber offers five ways on, too many for the narrow column: they take a row under the whole card. */
+.hands-revealed .scorecard-final .pad-above .pad-cell { min-height: 0; }
+.hands-revealed .scorecard-final .pad-cell { padding-block: 1px; }
+.hands-revealed .scorecard-final .pad-game-line { margin: 0; }
+/* At rubber end, share the width of both columns across two rows of controls. */
 .hands-revealed .scorecard-panel .scorecard-final { grid-template-rows: auto 1fr auto; grid-template-areas: "pad status" "pad breakdown" "actions actions"; }
-.hands-revealed .scorecard-panel .scorecard-final .pad-actions { align-self: start; }
-.hands-revealed .scorecard-panel .pad-actions > button { min-height: 0; padding: calc(.9 * var(--u)) calc(1.8 * var(--u)); }
+.hands-revealed .scorecard-final .hand-actions + .hand-actions { flex: 1 1 170px; }
+.hands-revealed .scorecard-final .invalidation-control { flex: 1 1 210px; }
+.hands-revealed .scorecard-final .pad-actions { align-items: center; }
+/* Keep the frequently used controls together, with table navigation and voting below. */
+.hands-revealed :is(.pad-actions, .result-actions) { gap: 5px; min-width: 0; }
+.hand-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; width: 100%; }
+.hand-actions > button { flex: 1 1 min-content; }
+.hand-actions > .expert-replay-button { flex-basis: 9em; }
+.hands-revealed :is(.pad-actions, .result-actions) button {
+  min-width: min-content; min-height: clamp(32px, 4.4 * var(--u), 44px); padding: 4px 7px;
+  font-size: clamp(11px, 1.6 * var(--u), 16px); line-height: 1.2; white-space: normal; text-wrap: balance;
+}
+.hands-revealed .invalidation-control { margin: 0; gap: 5px; }
+.hands-revealed .invalidation-control > span { font-size: clamp(10px, 1.4 * var(--u), 14px); }
+@media (max-height: 480px) {
+  .hands-revealed .scorecard-panel .scorecard { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); width: min(100%, 600px); }
+}
+@media (pointer: coarse) {
+  .hands-revealed :is(.pad-actions, .result-actions) button { min-height: 40px; }
+}
 /* Tall, narrow windows put the panel below the side hands, with room to stack the scorecard in one column. */
 @media (max-aspect-ratio: 4/5) {
-  .hands-revealed .scorecard-panel .scorecard { grid-template-columns: none; grid-template-rows: none; grid-template-areas: none; width: min(100%, calc(52 * var(--u))); }
+  .hands-revealed .scorecard-panel .scorecard { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: none; width: min(100%, 340px); }
   .hands-revealed .scorecard-panel .scorecard > * { grid-area: auto; }
 }
 .menu-dialog .scorecard { width: 100%; }

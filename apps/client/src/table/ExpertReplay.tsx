@@ -16,7 +16,7 @@ export function ExpertReplayButton(props: Props) {
     button.current?.focus();
   }
   return <>
-    <button ref={button} className="secondary-button" type="button" onClick={() => setSnapshot(props)}>Replay with Expert bots</button>
+    <button ref={button} className="secondary-button expert-replay-button" type="button" onClick={() => setSnapshot(props)}>Replay with Expert bots</button>
     {snapshot && createPortal(<ExpertReplay {...snapshot} onBack={back} />, document.body)}
   </>;
 }

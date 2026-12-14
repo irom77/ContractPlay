@@ -1212,6 +1212,12 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     ? <ExpertReplayButton key={currentHandId} game={shownGame} bottomSeat={bottomSeat} biddingStyle={biddingStyle} />
     : null;
   const scorecardActions = <>
+    <div className="hand-actions" role="group" aria-label="Hand actions">
+      <button className="primary-button" type="button" autoFocus disabled={replayPending} onClick={startHand}>{rubberSummary.winner ? "Play another rubber" : "Next deal"}</button>
+      {expertReplay}
+      <button className="secondary-button" type="button" onClick={() => setClosedScorecard(currentHandId)}>Close</button>
+    </div>
+    {rubberSummary.winner && online ? <button className="secondary-button" type="button" onClick={goOnline}>Online tables</button> : null}
     {(() => {
       const saved = soloData.completedHands.find((hand) => hand.id === currentHandId);
       const invalidated = !!saved?.pbnMetadata?.invalidated || !!saved?.pbnMetadata?.tags?.some((tag) => tag.name.toLowerCase() === "invalidated" && tag.value.toLowerCase() === "yes") ||
@@ -1223,10 +1229,6 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
         }}>Invalidate hand</button>
         : null;
     })()}
-    <button className="primary-button" type="button" autoFocus disabled={replayPending} onClick={startHand}>{rubberSummary.winner ? "Play another rubber" : "Next deal"}</button>
-    {rubberSummary.winner && online ? <button className="secondary-button" type="button" onClick={goOnline}>Online tables</button> : null}
-    {expertReplay}
-    <button className="secondary-button" type="button" onClick={() => setClosedScorecard(currentHandId)}>Close</button>
   </>;
   const duplicateScore = shownGame.score?.score ?? 0;
   // A board-set hand's result is set against the field; the original table's play is a review of its own, without one.

@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.23 - 2026-12-14
+
+- The scorecard groups Deal, Expert replay and Close together, with table navigation and voting below. Compact buttons leave more room for scores on tablets and phones.
+
 ## 0.1.22 - 2026-12-14
 
 - When an Expert replay ends, select **Auto-play** again to watch the same hand from the beginning.
