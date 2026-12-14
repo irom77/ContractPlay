@@ -6,7 +6,7 @@ For a fix, link the plan or commit and use the date the fix landed. For an expla
 
 | Resolved | Report IDs | What changed | Commit |
 | --- | --- | --- | --- |
-| 2026-12-14 | `94b7a952`, `b975a6a3` | [Compact scorecard controls group hand actions and separate navigation and voting.](docs/superpowers/plans/2026-12-14-feedback-result-buttons.md) | [0.1.23](CHANGES.md#0123---2026-12-14) |
+| 2026-12-14 | `94b7a952`, `b975a6a3` | [Compact scorecard controls group hand actions and separate navigation and voting.](docs/superpowers/plans/2026-12-14-feedback-result-buttons.md) | [281e7a3](https://github.com/irom77/ContractPlay/commit/281e7a372dcb7fd3fd24ee3cb985869cf36deb8e) |
 | 2026-12-12 | Direct report | Tapping empty table space cancels a queued card before it plays, including during the turn delay. | [0.1.20](CHANGES.md#0120---2026-12-12) |
 | 2026-12-12 | `a5c9b93b` | [Online Hints badges reflect each human player’s own setting.](docs/superpowers/plans/2026-12-12-feedback-no-hints.md) | [04f7de0](https://github.com/irom77/ContractPlay/commit/04f7de07e68682f9a0af1f9d3471941a17db57fc) |
 | 2026-12-12 | `5e3f18a7` | [Clicking empty table space dismisses Last trick.](docs/superpowers/plans/2026-12-12-feedback-last-trick.md) | [9593f99](https://github.com/irom77/ContractPlay/commit/9593f99f9ac8e972fa1e15cf09cdaa94edc0e07c) |
