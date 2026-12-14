@@ -976,3 +976,15 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
 dialog.agreements { color: inherit; margin: auto; gap: 14px; overflow-wrap: anywhere; }
 dialog.agreements::backdrop { background: #061815aa; }
 dialog.agreements textarea { width: 100%; resize: vertical; font: inherit; }
+
+.expert-dialog { width: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: inherit; }
+.expert-loading { margin: auto; }
+.expert-controls, .expert-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; }
+.expert-controls { flex: none; background: #0c2922; color: #fffaf0; padding: 8px 8px max(8px, env(safe-area-inset-bottom)); font-size: clamp(13px, 1.7vw, 17px); }
+.expert-summary strong { color: #f4c550; }
+.expert-controls button { padding: 8px 12px; font-size: inherit; }
+@media (max-width: 650px) {
+  .expert-controls { gap: 4px 6px; }
+  .expert-summary { flex-basis: 100%; gap: 4px 8px; }
+  .expert-controls button { padding: 7px; }
+}
