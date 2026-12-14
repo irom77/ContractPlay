@@ -1,6 +1,9 @@
-import { applyAction, createDeck, createGameState, deal, type GameAction, type GameState } from "@contractplay/core";
-import { expect, it } from "vitest";
+import * as bots from "@contractplay/bots";
+import { playContextFor, applyAction, createDeck, createGameState, deal, type GameAction, type GameState } from "@contractplay/core";
+import { expect, it, vi, afterEach } from "vitest";
 import { buildExpertReplay } from "./expertReplay.js";
+
+afterEach(() => { vi.restoreAllMocks(); });
 
 function act(game: GameState, action: GameAction) {
   const result = applyAction(game, action);
@@ -17,8 +20,15 @@ it.each(["auction", "minibridge"] as const)("plays through a claimed %s deal wit
       game = act(game, { type: "bid", seat: game.currentActor, bid });
   } else game = act(game, { type: "chooseContract", seat: game.currentActor, level: 3, strain: "notrump" });
   const original = act(game, { type: "claim", seat: game.currentActor, tricks: 3 });
+  const bot = bots.createBot({ skill: "expert", biddingStyle: "SAYC" });
+  const calls = vi.spyOn(bot, "chooseBid");
+  const plays = vi.spyOn(bot, "chooseCard");
+  const create = vi.spyOn(bots, "createBot").mockReturnValue(bot);
   const copy = structuredClone(original);
   const frames = await buildExpertReplay(original, new AbortController().signal);
+  expect(create).toHaveBeenCalledWith(expect.objectContaining({ skill: "expert", partnerSkill: "expert" }));
+  expect(calls).not.toHaveBeenCalled();
+  expect(plays.mock.calls).toEqual(frames.slice(0, 52).map(frame => [playContextFor(frame)]));
   expect(frames[0]).toEqual(game);
   expect(frames).toHaveLength(53);
   expect(frames[52]?.completedTricks).toHaveLength(13);

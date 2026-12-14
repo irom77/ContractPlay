@@ -1594,3 +1594,24 @@ it("uploads a completed account hand and uses its canonical archive response", a
     expect(loadSoloData(test.storage).completedHands[0]?.onlineHistory?.ownerPlayerId).toBe("account-player");
   } finally { vi.unstubAllGlobals(); }
 });
+
+it.each(["preparation", "playback"])("keeps Expert replay local and ends %s on the next deal", async phase => {
+  const storage = memoryStorage();
+  const service = setup({ storage });
+  const finished = playCards(oneNoTrump(), 52);
+  const table = { yourSeat: "north", seats: seatedNorth, style: "2/1" } as const;
+  service.push(tableView({ ...table, handNumber: 1, revision: 70, game: publicGame(finished, []), revealed: finished.initialDeal }));
+  const before = loadSoloData(storage);
+  const sent = [...service.sent];
+  fireEvent.click(screen.getByText("Replay with Expert bots"));
+  if (phase === "playback") {
+    await screen.findByText("Card 0 of 52", {}, { timeout: 5000 });
+    fireEvent.click(screen.getByText("Auto-play"));
+  }
+  expect(screen.getByLabelText("Expert replay")).toBeTruthy();
+  expect(service.sent).toEqual(sent);
+  expect(loadSoloData(storage)).toEqual(before);
+  service.push(tableView({ ...table, handNumber: 2, revision: 71, handInProgress: true, game: publicGame(newGame(), ["north"]) }));
+  expect(screen.queryByLabelText("Expert replay")).toBeNull();
+  expect(screen.queryByText("Replay with Expert bots")).toBeNull();
+});

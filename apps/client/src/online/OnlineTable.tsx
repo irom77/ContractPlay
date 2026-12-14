@@ -816,7 +816,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
       <DealButton view={view} newRubber={!!rubberSummary?.winner} send={send} />
       {rubberSummary?.winner ? <button className="secondary-button" type="button" onClick={onLeave}>Back to lobby</button> : null}
       {rubberSummary?.winner && yourSeat ? <button className="secondary-button" type="button" disabled={status !== "open" || leaving} onClick={() => { setLeaving(true); send({ type: "leave" }); }}>Leave the table</button> : null}
-      {replayGame && <ExpertReplayButton key={view.handNumber} game={replayGame} bottomSeat={resultSeat} />}
+      {replayGame && <ExpertReplayButton key={view.handNumber} game={replayGame} bottomSeat={resultSeat} biddingStyle={view.style} />}
       {rubberSummary ? <button className="secondary-button" type="button" onClick={() => setClosedResult(view.handNumber)}>Close</button> : null}
     </>;
     const resultMenu: GameMenuItem[] = [
