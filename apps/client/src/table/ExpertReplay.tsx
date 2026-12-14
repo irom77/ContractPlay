@@ -89,7 +89,7 @@ export function ExpertReplay({ game, bottomSeat, biddingStyle, onBack }: Props &
           </div>
           <span>Card {cursor} of 52</span>
           <button type="button" className="secondary-button" disabled={!cursor} onClick={() => move(cursor - 1)}>Prev</button>
-          <button type="button" className="primary-button" disabled={done} onClick={() => { setLast(false); setCalls(false); setRunning(!running); }}>{running ? "Pause" : "Auto-play"}</button>
+          <button type="button" className="primary-button" onClick={() => move(done ? 0 : cursor, !running)}>{running ? "Pause" : "Auto-play"}</button>
           <button type="button" className="secondary-button" disabled={done} onClick={() => move(cursor + 1)}>Next</button>
         </>}
         <button type="button" className="secondary-button" onClick={() => { dialog.current?.close?.(); onBack(); }}>Back to result</button>

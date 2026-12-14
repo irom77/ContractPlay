@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.22 - 2026-12-14
+
+- When an Expert replay ends, select **Auto-play** again to watch the same hand from the beginning.
+
 ## 0.1.21 - 2026-12-14
 
 - Choose **Replay with Expert bots** after a hand to watch Experts play the same contract. Step through the cards or let them play automatically, then compare declarer’s tricks with the original result.

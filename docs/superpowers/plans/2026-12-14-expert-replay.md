@@ -26,7 +26,7 @@
 
 ## Player flow
 
-Place the secondary button beside Close, wrapping below on narrow screens. Open a read-only table in the same orientation with all hands visible. Start paused at card 0 of 52. Show the contract, original declarer tricks and running Expert trick count. **Prev** and **Next** pause and move one card. **Auto-play** changes to **Pause** and advances until the end. **Back to result** restores the original modal at any point.
+Place the secondary button beside Close, wrapping below on narrow screens. Open a read-only table in the same orientation with all hands visible. Start paused at card 0 of 52. Show the contract, original declarer tricks and running Expert trick count. **Prev** and **Next** pause and move one card. **Auto-play** changes to **Pause** and advances until the end. Select **Auto-play** again at the end to restart from card 0. **Back to result** restores the original modal at any point.
 
 At the end show both outcomes from declarer's perspective. For the pictured hand, if Expert North takes eleven, show “4♠ by North · Original 10 (=) · Experts 11 (+1) · Declarer took 1 more trick.” Handle equal and fewer tricks symmetrically. Both sides changed players, so this comparison cannot isolate a particular player's mistake or establish optimal play.
 
@@ -43,7 +43,7 @@ Create `apps/client/src/expertReplay.ts` and `expertReplay.test.ts` alongside it
 
 Create `apps/client/src/table/ExpertReplay.tsx` and `ExpertReplay.test.tsx`. Reuse `table/TableView.tsx` and style controls in `apps/client/src/styles.css`.
 
-- [x] Test `ExpertReplay({ game, bottomSeat, onBack }: { game: GameState, bottomSeat: Seat, onBack: () => void })` with fake timers. Verify paused start, disabled Prev at zero, one card per step, identical positions after Prev then Next, pause before a tick, stepping during autoplay, stop at 52, disabled forward controls and working Prev at 52.
+- [x] Test `ExpertReplay({ game, bottomSeat, onBack }: { game: GameState, bottomSeat: Seat, onBack: () => void })` with fake timers. Verify paused start, disabled Prev at zero, one card per step, identical positions after Prev then Next, pause before a tick, stepping during autoplay, stop at 52, disabled Next, working Prev and Auto-play restart at 52.
 - [x] Test fourth-card visibility in both directions, exact/made with overtricks/down comparisons including claimed tricks via tricksWonBySide, and Back during preparation or failure.
 - [x] Run `pnpm exec vitest run apps/client/src/table/ExpertReplay.test.tsx` and confirm missing component failure.
 - [x] Implement the player flow. Render the last completed trick on multiples of four, including 52. Schedule a single timeout per step, 1 second normally and 2 seconds after trick completion. Cancel on pause, step or unmount. Abort pending generation on exit. Show “Preparing Expert replay…” or a recoverable error with Back. Disable live interactions and suppress normal completion effects.

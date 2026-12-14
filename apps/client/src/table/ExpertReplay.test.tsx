@@ -12,7 +12,7 @@ if (data.kind !== "solo") throw Error();
 const game = data.data.currentGame!;
 const click = (name: string) => fireEvent.click(screen.getByText(name));
 
-it("pauses, steps across trick boundaries and stops at the comparison", async () => {
+it("pauses, steps across trick boundaries and stops at the comparison and restarts on Auto-play", async () => {
   vi.useFakeTimers();
   render(<ExpertReplay game={game} bottomSeat="north" onBack={vi.fn()} />);
   await act(async () => vi.runAllTimersAsync());
@@ -36,6 +36,12 @@ it("pauses, steps across trick boundaries and stops at the comparison", async ()
   expect(screen.getByText(/Declarer took/)).toBeTruthy();
   click("Prev");
   expect(screen.getByText("Card 51 of 52")).toBeTruthy();
+  click("Next");
+  click("Auto-play");
+  expect(screen.getByText("Card 0 of 52")).toBeTruthy();
+  expect(screen.queryByText(/Declarer took/)).toBeNull();
+  act(() => vi.advanceTimersByTime(1000));
+  expect(screen.getByText("Card 1 of 52")).toBeTruthy();
 });
 
 it("allows leaving while preparing", () => {
