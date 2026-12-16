@@ -84,8 +84,11 @@ it.each([-1, 0, 1])("compares Expert tricks against a claimed result with differ
 it("waits for the viewer before playing the Expert auction", async () => {
   const before = structuredClone(game);
   render(<ExpertReplay game={game} bottomSeat="north" onBack={vi.fn()} />);
+  const backInPanel = () => expect(screen.getByText("Back to result").closest(".expert-options")).toBeTruthy();
+  backInPanel();
   click("Rebid with Expert bots");
   await screen.findByLabelText("Expert calls");
+  backInPanel();
   expect(screen.queryByText("Card 0 of 52")).toBeNull();
   click("Play Expert contract");
   await screen.findByText("Card 0 of 52");

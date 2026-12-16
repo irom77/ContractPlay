@@ -88,37 +88,42 @@ export function ExpertReplay({ game, bottomSeat, biddingStyle, onBack, previewSt
   const comparison = diff === 0 ? "the same number of tricks" :
     `${Math.abs(diff)} ${diff > 0 ? "more" : "fewer"} trick${Math.abs(diff) === 1 ? "" : "s"}`;
 
+  const backButton = <button type="button" className="secondary-button" onClick={() => { dialog.current?.close?.(); onBack(); }}>Back to result</button>;
+
   return <dialog ref={dialog} open={previewStage ? true : undefined} className="expert-dialog" aria-label="Expert replay" onCancel={event => { event.preventDefault(); event.currentTarget.close(); onBack(); }}>
     <div className="app-shell">
-      {stage === "choose" ? <div className="expert-options">
-        <h2>Replay with Expert bots</h2>
-        <p>Original contract · {originalLabel}</p>
-        <button type="button" className="primary-button" onClick={() => setStage("original")}>Replay original contract</button>
-        <button type="button" className="secondary-button" onClick={() => setStage("rebid")}>Rebid with Expert bots</button>
-        <p>Review the new auction before deciding whether to play it.</p>
-      </div> : stage === "rebid" && auction ? <div className="expert-options">
-        <h2>Expert auction</h2>
-        <p>Original contract · {originalLabel}</p>
-        <table aria-label="Expert calls">
-          <thead><tr>{seats.map(seat => <th key={seat}>{seatNames[seat]}</th>)}</tr></thead>
-          <tbody>{Array.from({ length: Math.ceil((seats.indexOf(game.dealer) + auction.auction.length) / 4) }, (_, row) =>
-            <tr key={row}>{seats.map((seat, column) => {
-              const call = auction.auction[row * 4 + column - seats.indexOf(game.dealer)];
-              return <td key={seat}>{call && compactCallLabel(call.bid)}</td>;
-            })}</tr>
-          )}</tbody>
-        </table>
-        <strong>{auction.contract ? <>Experts · {contractText(contract)} by {seatNames[contract.declarer]}</> : "Passed out"}</strong>
-        {auction.contract && <button type="button" className="primary-button" onClick={() => setStage("play")}>Play Expert contract</button>}
-      </div> : frame ? <div className="game-layout online-table play-layout">
-        <TableView game={frame} handLayout="line" bottomSeat={bottomSeat} fixedSeatHands showBottomHand={false} botSeats={seats}
-          displayedTrick={last || !frame.currentTrick.length ? frame.completedTricks.at(-1) ?? [] : frame.currentTrick}
-          showCalls={calls} onToggleCalls={() => { setRunning(false); setCalls(!calls); }}
-          lastTrickOpen={last} onToggleLastTrick={() => { setRunning(false); setLast(!last); }}
-          statusText="Expert replay" ariaLabel="Expert play" cardsDisabled />
-      </div> : <p className="expert-loading" role="status">{failed ? "Unable to prepare this replay." : "Preparing Expert replay…"}</p>}
-      <div className="expert-controls">
-        {frame && <>
+      {!frame ? <div className="expert-options">
+        {stage === "choose" ? <>
+          <h2>Replay with Expert bots</h2>
+          <p>Original contract · {originalLabel}</p>
+          <button type="button" className="primary-button" onClick={() => setStage("original")}>Replay original contract</button>
+          <button type="button" className="secondary-button" onClick={() => setStage("rebid")}>Rebid with Expert bots</button>
+          <p>Review the new auction before deciding whether to play it.</p>
+        </> : stage === "rebid" && auction ? <>
+          <h2>Expert auction</h2>
+          <p>Original contract · {originalLabel}</p>
+          <table aria-label="Expert calls">
+            <thead><tr>{seats.map(seat => <th key={seat}>{seatNames[seat]}</th>)}</tr></thead>
+            <tbody>{Array.from({ length: Math.ceil((seats.indexOf(game.dealer) + auction.auction.length) / 4) }, (_, row) =>
+              <tr key={row}>{seats.map((seat, column) => {
+                const call = auction.auction[row * 4 + column - seats.indexOf(game.dealer)];
+                return <td key={seat}>{call && compactCallLabel(call.bid)}</td>;
+              })}</tr>
+            )}</tbody>
+          </table>
+          <strong>{auction.contract ? <>Experts · {contractText(contract)} by {seatNames[contract.declarer]}</> : "Passed out"}</strong>
+          {auction.contract && <button type="button" className="primary-button" onClick={() => setStage("play")}>Play Expert contract</button>}
+        </> : <p role="status">{failed ? "Unable to prepare this replay." : "Preparing Expert replay…"}</p>}
+        {backButton}
+      </div> : <>
+        <div className="game-layout online-table play-layout">
+          <TableView game={frame} handLayout="line" bottomSeat={bottomSeat} fixedSeatHands showBottomHand={false} botSeats={seats}
+            displayedTrick={last || !frame.currentTrick.length ? frame.completedTricks.at(-1) ?? [] : frame.currentTrick}
+            showCalls={calls} onToggleCalls={() => { setRunning(false); setCalls(!calls); }}
+            lastTrickOpen={last} onToggleLastTrick={() => { setRunning(false); setLast(!last); }}
+            statusText="Expert replay" ariaLabel="Expert play" cardsDisabled />
+        </div>
+        <div className="expert-controls">
           <div className="expert-summary" role="status">
             <strong>{contractText(contract)} by {seatNames[contract.declarer]}</strong>
             <span>Original {auction ? originalLabel : outcome(original, target)}</span>
@@ -129,9 +134,9 @@ export function ExpertReplay({ game, bottomSeat, biddingStyle, onBack, previewSt
           <button type="button" className="secondary-button" disabled={!cursor} onClick={() => move(cursor - 1)}>Prev</button>
           <button type="button" className="primary-button" onClick={() => move(done ? 0 : cursor, !running)}>{running ? "Pause" : "Auto-play"}</button>
           <button type="button" className="secondary-button" disabled={done} onClick={() => move(cursor + 1)}>Next</button>
-        </>}
-        <button type="button" className="secondary-button" onClick={() => { dialog.current?.close?.(); onBack(); }}>Back to result</button>
-      </div>
+          {backButton}
+        </div>
+      </>}
     </div>
   </dialog>;
 }

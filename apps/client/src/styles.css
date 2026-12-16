@@ -999,7 +999,6 @@ dialog.agreements::backdrop { background: #061815aa; }
 dialog.agreements textarea { width: 100%; resize: vertical; font: inherit; }
 
 .expert-dialog { width: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: inherit; }
-.expert-loading { margin: auto; }
 .expert-controls, .expert-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 12px; }
 .expert-controls { flex: none; background: #0c2922; color: #fffaf0; padding: 8px 8px max(8px, env(safe-area-inset-bottom)); font-size: clamp(13px, 1.7vw, 17px); }
 .expert-summary strong { color: #f4c550; }
