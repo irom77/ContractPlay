@@ -102,7 +102,7 @@ export function SeatingPanel({ view, own, totals, rubberSummary, rubberHand, sco
           {copyNote ? <p className="quiet-copy online-copy-note" role="status">{copyNote}</p> : null}
           {view.handInProgress ? <p>{yourSeat ? "A hand is in progress. Seats can change when it ends." : "A hand is in progress. You can take a seat when it ends."}</p> : null}
           {view.revealed && view.game ? <section className="online-result" aria-label="Last hand">
-            <HandResultSummary game={view.game} rubberHand={rubberSummary ? rubberHand ?? null : undefined} />
+            <HandResultSummary game={resultFields(view.game)} rubberHand={rubberSummary ? rubberHand ?? null : undefined} />
             {view.invalidation?.eligible ? <InvalidationControl state={view.invalidation} onVote={() => send({ type: "invalidateHand" })} /> : null}
           </section> : null}
           <div className="online-seats">
@@ -152,19 +152,24 @@ function TableName({ name, canRename, send }: { name: string; canRename: boolean
   </form>;
 }
 
+export function resultFields(game: PublicGame) {
+  const { contract, score, claim } = game;
+  return { contract, score, claim, remainingTricks: 13 - game.completedTricks.length };
+}
+
 /**
  * The finished hand's contract, how it went, and its score: the centre of the result table, and a reminder on the seating screen.
  * At a rubber table `rubberHand` is the hand's line on the scorecard (null when it is not on it); its points are told
  * by the scorecard's breakdown, so only a running-totals table shows them here.
  */
-export function HandResultSummary({ game, rubberHand }: { game: PublicGame; rubberHand?: RubberHand | null | undefined }) {
+export function HandResultSummary({ game, rubberHand }: { game: ReturnType<typeof resultFields>; rubberHand?: RubberHand | null | undefined }) {
   const contract = game.contract;
   const score = game.score;
   if (!contract || !score) return <h2>Passed out</h2>;
   return <>
     <h2>{contractText(contract)} by {seatNames[contract.declarer]}</h2>
     <ContractOutcome score={score} />
-    {game.claim ? <p className="claim-line">{claimText(game.claim, contract.declarer, 13 - game.completedTricks.length)}</p> : null}
+    {game.claim ? <p className="claim-line">{claimText(game.claim, contract.declarer, game.remainingTricks)}</p> : null}
     {rubberHand === undefined ? <p className="hand-points-line">{`${score.score >= 0 ? "NS" : "EW"} +${Math.abs(score.score)}`}</p> : null}
   </>;
 }

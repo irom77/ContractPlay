@@ -33,7 +33,7 @@ import { charactersFor, loadOwnCharacters } from "../ownCharacters.js";
 import { loadPartnerResults, onlineCast, partnerResultOf, recordPartnerResult, type PartnerResult } from "../partnerResults.js";
 import { NameGate } from "./Lobby.js";
 import { savedHandFrom } from "./savedHand.js";
-import { DealButton, HandResultSummary, InvalidationControl, SeatingPanel, type Outgoing } from "./SeatingPanel.js";
+import { DealButton, HandResultSummary, InvalidationControl, resultFields, SeatingPanel, type Outgoing } from "./SeatingPanel.js";
 import { FieldResult } from "../table/FieldResult.js";
 import { replayNotice } from "../replays.js";
 import { benchmarkAdminApi, type BenchmarkAdminApi } from "./benchmarkStop.js";
@@ -180,7 +180,48 @@ function recordOnlineResult(storage: StorageLike, view: TableViewData, saved: Sa
 }
 
 type Hold = { handNumber: number; cards: readonly TrickCard[] };
-type Received = { view?: TableViewData; hold?: Hold };
+function finishedResult(view: TableViewData) {
+  const game = view.game;
+  if (!view.revealed || view.handInProgress || !game || (game.phase !== "complete" && game.phase !== "passed-out")) return;
+  const rubberHand = view.scoring === "rubber"
+    ? view.rubber?.hands.find((hand) => hand.handId === view.rubber?.activeHandId) ?? null
+    : undefined;
+  return {
+    handNumber: view.handNumber,
+    game: resultFields(game),
+    rubberHand,
+    invalidated: view.invalidation?.invalidated || rubberHand?.invalidated
+  };
+}
+
+type Received = { view?: TableViewData; hold?: Hold | undefined; lastResult?: ReturnType<typeof finishedResult> };
+
+function PreviousResult({ result, status, onClose }: {
+  result: NonNullable<Received["lastResult"]>;
+  status: string;
+  onClose(): void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const node = dialog.current!;
+    const menu = document.querySelector<HTMLElement>(".game-menu summary");
+    if (node.showModal) node.showModal();
+    else node.setAttribute("open", "");
+    node.querySelector("button")?.focus();
+    return () => { node.close?.(); menu?.focus(); };
+  }, []);
+  const hand = result.rubberHand;
+  return <dialog ref={dialog} className="about-dialog previous-result" aria-label="Previous result"
+    onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); onClose(); } }}
+    onCancel={onClose}>
+    <p className="about-version">Previous result · Hand {result.handNumber}</p>
+    <HandResultSummary game={result.game} rubberHand={hand} />
+    {result.invalidated ? <strong>Invalidated</strong> : hand ?
+      <p>NS +{hand.above.NS + hand.below.NS} · EW +{hand.above.EW + hand.below.EW}</p> : null}
+    <p role="status">Live table · {status}</p>
+    <button type="button" className="primary-button" onClick={onClose}>Back to the table</button>
+  </dialog>;
+}
 
 /**
  * The hold that goes with an incoming view, worked out in the same update that stores the view so the
@@ -189,10 +230,14 @@ type Received = { view?: TableViewData; hold?: Hold };
  */
 function receive(previous: Received, view: TableViewData): Received {
   const before = previous.view;
-  if (!before || before.handNumber !== view.handNumber) return { view };
+  if (!before || before.id !== view.id) return { view };
+  // Capture only the final revision at the deal boundary, after any corrections or take-backs.
+  if (before.handNumber !== view.handNumber) {
+    return { view, lastResult: before.handNumber + 1 === view.handNumber ? finishedResult(before) : undefined };
+  }
   const completed = view.game?.completedTricks ?? [];
-  if (completed.length > (before.game?.completedTricks.length ?? 0)) return { view, hold: { handNumber: view.handNumber, cards: completed.at(-1) ?? [] } };
-  return previous.hold ? { view, hold: previous.hold } : { view };
+  if (completed.length > (before.game?.completedTricks.length ?? 0)) return { ...previous, view, hold: { handNumber: view.handNumber, cards: completed.at(-1) ?? [] } };
+  return { ...previous, view };
 }
 
 function biddingSkill(info: SeatInfo) {
@@ -255,7 +300,8 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
     return () => { active = false; };
   }, [storage, accountIdentity]);
   const charactersReady = playerId === undefined || charactersSyncedFor === playerId;
-  const [{ view, hold }, setReceived] = useState<Received>({});
+  const [reviewAt, setReviewAt] = useState<number>();
+  const [{ view, hold, lastResult }, setReceived] = useState<Received>({});
   const [rubberVictoryVisible, setRubberVictoryVisible] = useState(false);
   const rubberVictoryDismissedFor = useRef<string | undefined>(undefined);
   const victorySummary = view?.scoring === "rubber" ? summarizeRubber(view.rubber ?? emptyRubber()) : undefined;
@@ -393,7 +439,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
   // Only ending the hold is timed; starting it happens with the view (see `receive`).
   useEffect(() => {
     if (!hold) return;
-    const timer = setTimeout(() => setReceived((current) => current.hold === hold ? (current.view ? { view: current.view } : {}) : current), TRICK_HOLD_MS);
+    const timer = setTimeout(() => setReceived((current) => current.hold === hold ? { ...current, hold: undefined } : current), TRICK_HOLD_MS);
     return () => clearTimeout(timer);
   }, [hold]);
 
@@ -706,6 +752,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
       ...(canClaim && !pickingClaim ? [{ id: "claim", label: "Claim", disabled: inputDisabled,
         title: "Claim some or all of the remaining tricks", onSelect: () => setClaimPickedAt(view.revision) }] : []),
       ...rubberItem,
+      ...(live && lastResult ? [{ id: "previous-result", label: "Previous result", onSelect: () => setReviewAt(view.handNumber) }] : []),
       { id: "hands", label: "Recent hands", onSelect: onRecentHands, title: "Review recent finished hands; you keep your seat" },
       { id: "feedback", label: "Feedback", title: "Report a bug or request an enhancement", onSelect: openFeedback },
       seatingItem,
@@ -800,6 +847,8 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
               </DraggableBanner> : null}
               {view.claimRejected ? <p className="claim-notice" role="status">{claimRejectedText(view.claimRejected)}</p> : null}
               {replayLine}
+              {live && lastResult && reviewAt === view.handNumber ?
+                <PreviousResult result={lastResult} status={statusText} onClose={() => setReviewAt(undefined)} /> : null}
               {rubberDialog}
               {settingsDialog}
               {feedbackDialog}
@@ -865,7 +914,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
             overlay={<>
               {resultClosed ? null : <section className={`score-panel result-panel ${rubberSummary ? "scorecard-panel" : ""}`} aria-label="Hand result">
                 {rubberVictoryVisible ? <div className="rubber-victory-overlay" role="status" aria-label="Rubber victory"><strong>Rubber won</strong><span>{rubberVictoryNames}</span></div> : null}
-                <HandResultSummary game={game} rubberHand={rubberSummary ? rubberHand ?? null : undefined} />
+                <HandResultSummary game={resultFields(game)} rubberHand={rubberSummary ? rubberHand ?? null : undefined} />
                 {view.replay?.record ? <FieldResult record={view.replay.record} nsScore={game.score?.score ?? 0} showPoints={game.phase === "complete"} side={partnership(yourSeat ?? "north")} /> : null}
                 {view.session ? <p className="session-result-progress" role="status">{sessionLabel(view.session)}</p> : null}
                 {rubberSummary ? scorecard(resultActions) : <>

@@ -1325,6 +1325,65 @@ describe("OnlineTable connection", () => {
       expect(service.sent).toEqual([]);
     });
 
+    it("reviews the corrected previous result privately while the current auction advances", async () => {
+      const user = userEvent.setup();
+      const service = setup();
+      const finished = playCards(oneNoTrump(), 52);
+      const complete = live(finished, { handInProgress: false, revealed: finished.initialDeal });
+      service.push(complete);
+      service.push(live(playCards(oneNoTrump(), 51)));
+      service.push(complete);
+      service.push(live(newGame(), { handNumber: 2 }));
+      await user.click(item("Previous result"));
+      const panel = screen.getByRole("dialog", { name: "Previous result" });
+      expect(panel.textContent).toContain("Hand 1");
+      expect(panel.textContent).toContain("by North");
+      expect(panel.textContent).toContain("+" + Math.abs(finished.score!.score));
+      service.push(live(apply(newGame(), { type: "bid", seat: "north", bid: "pass" }), { handNumber: 2 }));
+      expect(panel.textContent).toContain("East to bid");
+      await user.keyboard("{Escape}");
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(document.activeElement).toBe(screen.getByLabelText("Game menu", { selector: "summary" }));
+      expect(service.sent).toEqual([]);
+      const passed = apply(newGame(), ...(["north", "east", "south", "west"] as const).map(seat => ({ type: "bid", seat, bid: "pass" } as const)));
+      service.push(live(passed, { handNumber: 2, handInProgress: false, revealed: passed.initialDeal }));
+      service.push(live(oneNoTrump(), { handNumber: 3 }));
+      await user.click(item("Previous result"));
+      expect(screen.getByRole("dialog").textContent).toContain("Passed out");
+      await user.click(screen.getByRole("button", { name: "Back to the table" }));
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("shows the final rubber points instead of the duplicate score and closes on a new deal", async () => {
+      const user = userEvent.setup();
+      const service = setup();
+      const finished = playCards(oneNoTrump(), 52);
+      const complete = live(finished, { scoring: "rubber", handInProgress: false, revealed: finished.initialDeal });
+      const hand = { handId: "hand-1", above: { NS: 30, EW: 0 }, below: { NS: 40, EW: 0 } };
+      service.push(complete);
+      service.push({ ...complete, rubber: { activeHandId: hand.handId, hands: [hand] } });
+      service.push(live(oneNoTrump(), { scoring: "rubber", handNumber: 2 }));
+      await user.click(item("Previous result"));
+      expect(screen.getByRole("dialog").textContent).toContain("NS +70 · EW +0");
+      service.push(live(newGame(), { handNumber: 3 }));
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+
+    it("hides previous result without a consecutive settled hand at this table", () => {
+      const service = setup();
+      const finished = playCards(oneNoTrump(), 52);
+      const complete = live(finished, { handInProgress: false, revealed: finished.initialDeal });
+      for (const views of [
+        [live(newGame())],
+        [complete, live(newGame(), { handNumber: 3 })],
+        [complete, live(newGame(), { id: "XYZ234", handNumber: 2 })],
+        [complete, live(oneNoTrump()), live(newGame(), { handNumber: 2 })]
+      ]) {
+        views.forEach(view => service.push(view));
+        expect(menu().textContent).not.toContain("Previous result");
+      }
+    });
+
     it("opens recent hands from the menu", async () => {
       const user = userEvent.setup();
       const service = setup();

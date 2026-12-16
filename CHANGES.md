@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.27 - 2026-12-16
+
+- Open **Previous result** from the online game menu to check the last hand’s contract, outcome and score while the next hand continues. Only you see the panel.
+
 ## 0.1.26 - 2026-12-16
 
 - **Back to result** now sits inside the Expert replay options and auction panels.
