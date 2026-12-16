@@ -10,7 +10,7 @@ The core rules, PBN package, and solo client are in place, and the solo app road
 
 ## Hand records and replays
 
-- [ ] Optional follow-up (undecided) — let Expert bots re-bid the same deal to look for a better contract before playing it.
+- [x] Let Expert bots rebid the same deal and optionally play their contract.
 
 - [ ] Review the effect of assistance weights on live rubber results, including late AutoPlay use. Separate bidding from play only when a reliable comparison is available.
 

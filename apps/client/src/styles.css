@@ -1013,3 +1013,20 @@ dialog.agreements textarea { width: 100%; resize: vertical; font: inherit; }
 .expert-dialog .hand-zone { display: none; }
 .expert-controls .primary-button:disabled { opacity: .4; cursor: not-allowed; }
 .expert-controls:has(.primary-button:disabled) .expert-summary { flex-basis: 100%; }
+
+.expert-options {
+  margin: auto;
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 20px;
+  overflow: auto;
+  text-align: center;
+  background: #0c2922;
+  color: #fffaf0;
+  border-radius: 16px;
+  max-width: min(100%, 26rem);
+}
+.expert-options :is(h2, p) { margin: 0; }
+.expert-options table { width: 100%; border-spacing: 4px 8px; }
+.expert-options :is(th, strong) { color: #f4c550; }

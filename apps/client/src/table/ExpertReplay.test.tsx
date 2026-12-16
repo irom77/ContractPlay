@@ -15,6 +15,7 @@ const click = (name: string) => fireEvent.click(screen.getByText(name));
 it("pauses, steps across trick boundaries and stops at the comparison and restarts on Auto-play", async () => {
   vi.useFakeTimers();
   render(<ExpertReplay game={game} bottomSeat="north" onBack={vi.fn()} />);
+  click("Replay original contract");
   await act(async () => vi.runAllTimersAsync());
   expect(screen.getByText("Prev").hasAttribute("disabled")).toBe(true);
   click("Auto-play");
@@ -47,6 +48,7 @@ it("pauses, steps across trick boundaries and stops at the comparison and restar
 it("allows leaving while preparing", () => {
   const back = vi.fn();
   render(<ExpertReplay game={game} bottomSeat="north" onBack={back} />);
+  click("Replay original contract");
   click("Back to result");
   expect(back).toHaveBeenCalledOnce();
 });
@@ -54,6 +56,7 @@ it("allows leaving while preparing", () => {
 it("offers a way back after a failed reconstruction", async () => {
   const back = vi.fn();
   render(<ExpertReplay game={{ ...game, history: { actions: [], cursor: 0 } }} bottomSeat="north" onBack={back} />);
+  click("Replay original contract");
   await screen.findByText("Unable to prepare this replay.");
   click("Back to result");
   expect(back).toHaveBeenCalledOnce();
@@ -68,6 +71,7 @@ it.each([-1, 0, 1])("compares Expert tricks against a claimed result with differ
   if (!claim.ok) throw Error(claim.error.message);
   vi.useFakeTimers();
   render(<ExpertReplay game={claim.state} bottomSeat="north" onBack={vi.fn()} />);
+  click("Replay original contract");
   await act(async () => vi.runAllTimersAsync());
   click("Auto-play");
   for (let i = 0; i < 52; i++) act(() => vi.advanceTimersByTime(2000));
@@ -75,4 +79,15 @@ it.each([-1, 0, 1])("compares Expert tricks against a claimed result with differ
   expect(screen.getByText(`Original ${original} (${result(original)})`)).toBeTruthy();
   expect(screen.getByText(`Experts ${taken} (${result(taken)})`)).toBeTruthy();
   expect(screen.getByText("Declarer took " + (diff === 0 ? "the same number of tricks" : diff > 0 ? "1 more trick" : "1 fewer trick"))).toBeTruthy();
+});
+
+it("waits for the viewer before playing the Expert auction", async () => {
+  const before = structuredClone(game);
+  render(<ExpertReplay game={game} bottomSeat="north" onBack={vi.fn()} />);
+  click("Rebid with Expert bots");
+  await screen.findByLabelText("Expert calls");
+  expect(screen.queryByText("Card 0 of 52")).toBeNull();
+  click("Play Expert contract");
+  await screen.findByText("Card 0 of 52");
+  expect(game).toEqual(before);
 });

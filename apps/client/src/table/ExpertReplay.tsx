@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { tricksWonBySide, type BiddingStyle, type GameState, type Seat } from "@contractplay/core";
-import { buildExpertReplay } from "../expertReplay.js";
-import { contractText, samePartnership, seatNames, seats } from "./labels.js";
+import { buildExpertAuction, buildExpertPlay, buildExpertReplay } from "../expertReplay.js";
+import { compactCallLabel, contractText, samePartnership, seatNames, seats } from "./labels.js";
 import { TableView } from "./TableView.js";
 
 type Props = { game: GameState; bottomSeat: Seat; biddingStyle?: BiddingStyle };
@@ -28,6 +28,8 @@ function outcome(taken: number, target: number) {
 
 export function ExpertReplay({ game, bottomSeat, biddingStyle, onBack }: Props & { onBack(): void }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [stage, setStage] = useState<"choose" | "original" | "rebid" | "play">(game.mode === "minibridge" ? "original" : "choose");
+  const [auction, setAuction] = useState<GameState>();
   const [frames, setFrames] = useState<readonly GameState[]>();
   const [failed, setFailed] = useState(false);
   const [cursor, setCursor] = useState(0);
@@ -40,13 +42,27 @@ export function ExpertReplay({ game, bottomSeat, biddingStyle, onBack }: Props &
   useEffect(() => {
     const element = dialog.current!;
     element.showModal?.();
+    return () => element.close?.();
+  }, []);
+
+  useEffect(() => {
+    if (stage === "choose" || (stage === "rebid" && auction)) return;
     const controller = new AbortController();
-    buildExpertReplay(game, controller.signal, biddingStyle).then(
-      positions => { if (!controller.signal.aborted) setFrames(positions); },
-      () => { if (!controller.signal.aborted) setFailed(true); }
-    );
-    return () => { controller.abort(); element.close?.(); };
-  }, [game, biddingStyle]);
+    const { signal } = controller;
+    async function prepare() {
+      if (stage === "rebid") {
+        const result = await buildExpertAuction(game, signal, biddingStyle);
+        if (!signal.aborted) setAuction(result);
+      } else {
+        const positions = auction
+          ? await buildExpertPlay(auction, signal, biddingStyle)
+          : await buildExpertReplay(game, signal, biddingStyle);
+        if (!signal.aborted) setFrames(positions);
+      }
+    }
+    prepare().catch(() => { if (!signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [game, biddingStyle, stage, auction]);
 
   function move(to: number, auto = false) {
     setLast(false);
@@ -61,7 +77,8 @@ export function ExpertReplay({ game, bottomSeat, biddingStyle, onBack }: Props &
     return () => window.clearTimeout(timer);
   }, [running, cursor]);
 
-  const contract = game.contract!;
+  const contract = auction?.contract ?? game.contract!;
+  const originalLabel = `${contractText(game.contract!)} by ${seatNames[game.contract!.declarer]}`;
   const side = samePartnership(contract.declarer, "north") ? "ns" : "ew";
   const original = tricksWonBySide(game)[side];
   const taken = frame ? tricksWonBySide(frame)[side] : 0;
@@ -72,7 +89,27 @@ export function ExpertReplay({ game, bottomSeat, biddingStyle, onBack }: Props &
 
   return <dialog ref={dialog} className="expert-dialog" aria-label="Expert replay" onCancel={event => { event.preventDefault(); event.currentTarget.close(); onBack(); }}>
     <div className="app-shell">
-      {frame ? <div className="game-layout online-table play-layout">
+      {stage === "choose" ? <div className="expert-options">
+        <h2>Replay with Expert bots</h2>
+        <p>Original contract · {originalLabel}</p>
+        <button type="button" className="primary-button" onClick={() => setStage("original")}>Replay original contract</button>
+        <button type="button" className="secondary-button" onClick={() => setStage("rebid")}>Rebid with Expert bots</button>
+        <p>Review the new auction before deciding whether to play it.</p>
+      </div> : stage === "rebid" && auction ? <div className="expert-options">
+        <h2>Expert auction</h2>
+        <p>Original contract · {originalLabel}</p>
+        <table aria-label="Expert calls">
+          <thead><tr>{seats.map(seat => <th key={seat}>{seatNames[seat]}</th>)}</tr></thead>
+          <tbody>{Array.from({ length: Math.ceil((seats.indexOf(game.dealer) + auction.auction.length) / 4) }, (_, row) =>
+            <tr key={row}>{seats.map((seat, column) => {
+              const call = auction.auction[row * 4 + column - seats.indexOf(game.dealer)];
+              return <td key={seat}>{call && compactCallLabel(call.bid)}</td>;
+            })}</tr>
+          )}</tbody>
+        </table>
+        <strong>{auction.contract ? `Experts · ${contractText(contract)} by ${seatNames[contract.declarer]}` : "Passed out"}</strong>
+        {auction.contract && <button type="button" className="primary-button" onClick={() => setStage("play")}>Play Expert contract</button>}
+      </div> : frame ? <div className="game-layout online-table play-layout">
         <TableView game={frame} handLayout="line" bottomSeat={bottomSeat} fixedSeatHands showBottomHand={false} botSeats={seats}
           displayedTrick={last || !frame.currentTrick.length ? frame.completedTricks.at(-1) ?? [] : frame.currentTrick}
           showCalls={calls} onToggleCalls={() => { setRunning(false); setCalls(!calls); }}
@@ -83,9 +120,9 @@ export function ExpertReplay({ game, bottomSeat, biddingStyle, onBack }: Props &
         {frame && <>
           <div className="expert-summary" role="status">
             <strong>{contractText(contract)} by {seatNames[contract.declarer]}</strong>
-            <span>Original {outcome(original, target)}</span>
+            <span>Original {auction ? originalLabel : outcome(original, target)}</span>
             <span>Experts {done ? outcome(taken, target) : taken}</span>
-            {done && <strong>Declarer took {comparison}</strong>}
+            {done && !auction && <strong>Declarer took {comparison}</strong>}
           </div>
           <span>Card {cursor} of 52</span>
           <button type="button" className="secondary-button" disabled={!cursor} onClick={() => move(cursor - 1)}>Prev</button>

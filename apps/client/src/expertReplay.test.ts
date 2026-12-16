@@ -1,7 +1,7 @@
 import * as bots from "@contractplay/bots";
 import { playContextFor, applyAction, createDeck, createGameState, deal, type GameAction, type GameState } from "@contractplay/core";
 import { expect, it, vi, afterEach } from "vitest";
-import { buildExpertReplay } from "./expertReplay.js";
+import { buildExpertAuction, buildExpertReplay } from "./expertReplay.js";
 
 afterEach(() => { vi.restoreAllMocks(); });
 
@@ -40,4 +40,33 @@ it("rejects passed out hands", async () => {
   let game = start("auction");
   for (let i = 0; i < 4; i++) game = act(game, { type: "bid", seat: game.currentActor, bid: "pass" });
   await expect(buildExpertReplay(game, new AbortController().signal)).rejects.toThrow();
+});
+
+it("keeps a passed-out Expert auction separate from card play", async () => {
+  const bot = bots.createBot({ skill: "expert", biddingStyle: "SAYC" });
+  vi.spyOn(bot, "chooseBid").mockResolvedValue("pass");
+  const plays = vi.spyOn(bot, "chooseCard");
+  vi.spyOn(bots, "createBot").mockReturnValue(bot);
+  const game = start("auction");
+  const result = await buildExpertAuction(game, new AbortController().signal);
+  expect(result.phase).toBe("passed-out");
+  expect(result.contract).toBeFalsy();
+  expect(result.auction.map(call => call.seat)).toEqual(["north", "east", "south", "west"]);
+  expect(plays).not.toHaveBeenCalled();
+  expect(game.auction).toEqual([]);
+});
+
+it("starts the new contract from the original dealer with the correct opening lead", async () => {
+  const bot = bots.createBot({ skill: "expert", biddingStyle: "SAYC" });
+  vi.spyOn(bot, "chooseBid").mockResolvedValueOnce("1spades").mockResolvedValue("pass");
+  vi.spyOn(bots, "createBot").mockReturnValue(bot);
+  let game = createGameState({ deal: deal(createDeck()), dealer: "west", vulnerability: "EW" });
+  for (const bid of ["pass", "1hearts", "pass", "pass", "pass"] as const)
+    game = act(game, { type: "bid", seat: game.currentActor, bid });
+  const original = act(game, { type: "claim", seat: game.currentActor, tricks: 3 });
+  const result = await buildExpertAuction(original, new AbortController().signal);
+  expect(result.contract).toMatchObject({ declarer: "west", strain: "spades" });
+  expect(result.currentActor).toBe("north");
+  expect(result.vulnerability).toBe("EW");
+  expect(result.hands).toEqual(original.initialDeal);
 });

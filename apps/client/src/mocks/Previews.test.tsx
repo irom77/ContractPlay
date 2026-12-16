@@ -563,6 +563,7 @@ it.each(["result", "solo-result"])("returns from Expert playback to the unchange
   const before = result.textContent;
   const button = within(result).getByText("Replay with Expert bots");
   await user.click(button);
+  await user.click(screen.getByText("Replay original contract"));
   await screen.findByText("Card 0 of 52", {}, { timeout: 5000 });
   await user.click(screen.getByText("Back to result"));
   expect(document.activeElement).toBe(button);

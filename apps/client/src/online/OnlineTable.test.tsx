@@ -1612,6 +1612,7 @@ it.each(["preparation", "playback"])("keeps Expert replay local and ends %s on t
   const actions = within(screen.getByRole("group", { name: "Hand actions" }));
   expect(actions.getByText("Deal")).toBeTruthy();
   fireEvent.click(actions.getByText("Replay with Expert bots"));
+  fireEvent.click(screen.getByText("Replay original contract"));
   if (phase === "playback") {
     await screen.findByText("Card 0 of 52", {}, { timeout: 5000 });
     fireEvent.click(screen.getByText("Auto-play"));

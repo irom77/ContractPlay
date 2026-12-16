@@ -12,7 +12,7 @@
 
 ## Global constraints
 
-- Preserve the deal, dealer, vulnerability, auction, declarer and doubling. Start before the opening lead. Re-bidding remains undecided and outside this release.
+- Preserve the deal, dealer, vulnerability, auction, declarer and doubling. Start before the opening lead. For the optional rebid added in 0.1.26, preserve only the deal, dealer, vulnerability and bidding style. Show the new auction before preparing any play. Stop on a pass-out and keep MiniBridge on the original path. Compare tricks only on the original path.
 - Use ordinary Expert knowledge even when the viewer sees every hand. No changes to scores, ratings, assistance, attempts, history, autosave or server state.
 - Use the same experience for solo and revealed online results. Keep **Deal**, **Invalidate hand** and existing replay attempts separate.
 

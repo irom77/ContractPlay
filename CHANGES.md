@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.26 - 2026-12-16
+
+- **Replay with Expert bots** now lets you keep the original contract or have all four Experts rebid the deal. Review their calls, then watch them play their contract or return to your result.
+
 ## 0.1.25 - 2026-12-16
 
 - In solo and online games, Hints now switch off after the next call or card. Turn them back on whenever you need another suggestion.

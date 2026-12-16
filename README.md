@@ -65,7 +65,7 @@ Select **ContractPlay** to read recent release highlights. The **What’s new** 
 
 MiniBridge is available in solo play and multiplayer tables. HCP and the declaring side are calculated automatically; a simple contract policy selects level and strain, then card play and scoring follow the usual bridge rules. Solo single-deal play alternates the dealer between N-S and E-W while keeping the player's chosen seat fixed. Duplicate sessions continue to use auctions.
 
-From a completed solo or online score panel, choose **Replay with Expert bots** to watch all four seats play the original contract. Use **Prev** and **Next** for one card at a time or **Auto-play** and **Pause** for continuous play. Compare declarer’s tricks at the end. **Back to result** returns without changing scores or recording an attempt. A new online deal ends the replay.
+From a completed solo or online score panel, choose **Replay with Expert bots** to watch all four seats replay the original contract or rebid the same deal. After a rebid, review the calls and choose **Play Expert contract** or **Back to result**. A passed-out auction ends without play. MiniBridge goes straight to the original contract. Use **Prev** and **Next** for one card at a time or **Auto-play** and **Pause** for continuous play. When replaying the original contract, compare declarer’s tricks at the end. **Back to result** returns without changing scores or recording an attempt. A new online deal ends the replay.
 
 Recent hands and eligible completed solo results can start another attempt on the same random deal; the new result compares against earlier attempts. Imported and invalidated hands cannot be replayed this way.
 
