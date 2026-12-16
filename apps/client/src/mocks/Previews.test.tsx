@@ -465,13 +465,18 @@ const expectations: Record<string, () => Promise<void> | void> = {
     expect(screen.getByText(/We lead the top of a sequence/)).toBeTruthy();
   },
   "expert-choice": () => {
+    expect(screen.getByLabelText("Expert replay").textContent).toContain("Original contract · 4♠ by North");
     expect(screen.getByText("Replay original contract")).toBeTruthy();
     expect(screen.getByText("Rebid with Expert bots")).toBeTruthy();
   },
   "expert-auction": async () => {
     expect(await screen.findByLabelText("Expert calls")).toBeTruthy();
+    const replay = screen.getByLabelText("Expert replay");
+    expect(replay.textContent).toContain("Original contract · 4♠ by North");
+    expect(replay.textContent).toContain("Experts · 4♠ by North");
     await userEvent.setup().click(screen.getByText("Play Expert contract"));
     expect(await screen.findByText("Card 0 of 52")).toBeTruthy();
+    expect(replay.textContent).toContain("Original 4♠ by North");
   }
 };
 

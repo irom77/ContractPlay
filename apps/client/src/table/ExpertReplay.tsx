@@ -79,7 +79,7 @@ export function ExpertReplay({ game, bottomSeat, biddingStyle, onBack, previewSt
   }, [running, cursor]);
 
   const contract = auction?.contract ?? game.contract!;
-  const originalLabel = `${contractText(game.contract!)} by ${seatNames[game.contract!.declarer]}`;
+  const originalLabel = <>{contractText(game.contract!)} by {seatNames[game.contract!.declarer]}</>;
   const side = samePartnership(contract.declarer, "north") ? "ns" : "ew";
   const original = tricksWonBySide(game)[side];
   const taken = frame ? tricksWonBySide(frame)[side] : 0;
@@ -108,7 +108,7 @@ export function ExpertReplay({ game, bottomSeat, biddingStyle, onBack, previewSt
             })}</tr>
           )}</tbody>
         </table>
-        <strong>{auction.contract ? `Experts · ${contractText(contract)} by ${seatNames[contract.declarer]}` : "Passed out"}</strong>
+        <strong>{auction.contract ? <>Experts · {contractText(contract)} by {seatNames[contract.declarer]}</> : "Passed out"}</strong>
         {auction.contract && <button type="button" className="primary-button" onClick={() => setStage("play")}>Play Expert contract</button>}
       </div> : frame ? <div className="game-layout online-table play-layout">
         <TableView game={frame} handLayout="line" bottomSeat={bottomSeat} fixedSeatHands showBottomHand={false} botSeats={seats}
