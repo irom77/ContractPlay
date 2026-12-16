@@ -21,7 +21,9 @@ it("records private decisions across a rubber deal and skips forced cards", asyn
   const card = game.hands.north[0]!;
   expect(decisionsAfter({ ...state, game: { ...game, hands: { ...game.hands, north: [card] } } }, { type: "play", seat: "north", card }, "north")).toEqual([]);
   const end = await playOut(state);
-  expect(end.rubberWeights?.[0]?.sum).toBeLessThan(1);
+  expect(end.decisions?.filter(d => d.hinted)).toHaveLength(1);
+  expect(end.rubberWeights?.[0]?.sum).toBe(1);
+  expect(viewFor(end, "alice").seats.north).not.toHaveProperty("hints");
   expect(viewFor(end, "alice").assistance).toBe("Hints");
   expect(viewFor(end, undefined).assistance).toBeUndefined();
 });

@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.25 - 2026-12-16
+
+- In solo and online games, Hints now switch off after the next call or card. Turn them back on whenever you need another suggestion.
+
 ## 0.1.24 - 2026-12-16
 
 - You can return to an online table for seven days after the last person disconnects, up from one day. Tables nobody joins still close after ten minutes.

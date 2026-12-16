@@ -287,6 +287,10 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       completedCount: game?.completedTricks.length ?? 0
     };
     const newHand = previous.handId !== next.handId;
+    if (!newHand && hintsOn && next.cursor > previous.cursor &&
+        game?.history.actions.slice(previous.cursor, next.cursor).some(action => action.type === "bid" || action.type === "play")) {
+      toggleHints();
+    }
     const undone = !newHand && next.cursor < previous.cursor;
 
     if (newHand || !game || undone) {

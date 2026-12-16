@@ -196,7 +196,14 @@ export function record(state: TableState, action: GameAction, at: number, byHuma
     totals = score >= 0 ? { ...totals, ns: totals.ns + score } : { ...totals, ew: totals.ew - score };
   }
   // Auto play lasts for one hand: when the last card is played, or the hand is passed out, those players get their seats back.
-  const seats = game.phase === "complete" || game.phase === "passed-out" ? withoutAutoPlay(state.seats) : state.seats;
+  let seats = game.phase === "complete" || game.phase === "passed-out" ? withoutAutoPlay(state.seats) : state.seats;
+  // Record assistance for this decision before switching hints off for everyone.
+  if (action.type === "bid" || action.type === "play") {
+    for (const seat of SEATS) {
+      const occupant = seats[seat];
+      if (occupant.kind === "human" && occupant.hints) seats = { ...seats, [seat]: { ...occupant, hints: false } };
+    }
+  }
   const invalidation = game.phase === "complete" && scoringOf(state) === "rubber" && !state.sessionId ? { invalidation: {
     participants: state.handParticipants ?? SEATS.flatMap((seat) => state.seats[seat].kind === "human" ? [state.seats[seat].player] : []), votes: [], invalidated: false
   } } : {};

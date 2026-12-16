@@ -338,6 +338,9 @@ describe("OnlineTable seating", () => {
     const explainedCall = screen.getByRole("button", { name: "Explain North's 1 clubs" });
     await user.click(explainedCall);
     expect(document.querySelector(".call-meaning")?.textContent).toContain("Opening bid");
+    expect(toggle.getAttribute("aria-checked")).toBe("false");
+    expect(service.storage.getItem("contractplay.hints")).toBe("off");
+    await user.click(toggle);
     expect(service.storage.getItem("contractplay.hints")).toBe("on");
     service.unmount();
     const reloaded = setup({ storage: service.storage });
@@ -362,6 +365,9 @@ describe("OnlineTable seating", () => {
     const suggested = document.querySelector(".hinted-card");
     expect(suggested?.getAttribute("aria-label")).toMatch(/^Play /);
     expect(document.querySelector(".hint-controls [role=status]")?.textContent).toBeTruthy();
+    service.push(tableView({ handInProgress: true, handNumber: 1, revision: 13, yourSeat: "north", seats: seatedNorth, game: publicGame(playOne(game), ["north"]) }));
+    expect(screen.getByRole("switch", { name: "Hints" }).getAttribute("aria-checked")).toBe("false");
+    expect(document.querySelector(".hinted-card")).toBeNull();
   });
 });
 

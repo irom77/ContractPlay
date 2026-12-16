@@ -348,6 +348,14 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
     let syncedSeat: Seat | undefined;
     const handlers = {
       onView: (next: TableViewData) => {
+        // A take-back by anyone clears the queue: the card was picked for a position that no longer exists.
+        const count = actionCount(next.game);
+        const previousActions = lastActions.current;
+        if (previousActions?.handNumber === next.handNumber && count < previousActions.count) setQueued(undefined);
+        if (previousActions?.handNumber === next.handNumber && count > previousActions.count && hintsPreference.current) {
+          saveHints(false);
+        }
+        lastActions.current = { handNumber: next.handNumber, count };
         // Publish the saved preference once on seating or reconnect, never echo broadcasts.
         const mine = next.yourSeat && next.seats[next.yourSeat];
         if (!mine || mine.kind !== "human" || mine.standIn) {
@@ -360,11 +368,6 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
         }
         setReceived((previous) => receive(previous, next));
         setWaiting(false);
-        // A take-back by anyone clears the queue: the card was picked for a position that no longer exists.
-        const count = actionCount(next.game);
-        const previousActions = lastActions.current;
-        if (previousActions?.handNumber === next.handNumber && count < previousActions.count) setQueued(undefined);
-        lastActions.current = { handNumber: next.handNumber, count };
         if (takeBackSent.current) { takeBackSent.current = false; setTakenBackTo(next.revision); }
       },
       onRefused: (reason: RefusalReason) => {
@@ -444,13 +447,17 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
     if (leaving && view && !view.yourSeat) onLeave();
   }, [leaving, view, onLeave]);
 
-  const toggleHints = () => {
-    const next = !hintsPreference.current;
+  function saveHints(next: boolean) {
     hintsPreference.current = next;
     setHintsOn(next);
+    try { storage.setItem(HINTS_STORAGE_KEY, next ? "on" : "off"); } catch { /* Hints remain available for this visit. */ }
+  }
+
+  const toggleHints = () => {
+    const next = !hintsPreference.current;
+    saveHints(next);
     if (next && view?.scoring === "rubber") setNotice({ text: "Two hinted choices per deal are free. Frequent Hints can reduce your rating weight." });
     if (status === "open" && view?.yourSeat) connection.current?.send({ type: "setHints", enabled: next });
-    try { storage.setItem(HINTS_STORAGE_KEY, next ? "on" : "off"); } catch { /* Hints remain available for this visit. */ }
   };
 
   useEffect(() => {

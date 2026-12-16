@@ -819,7 +819,9 @@ describe("bridge table", () => {
     const selectCall = async (call: string) => {
       await makeCall(user, call);
     };
+    await user.click(screen.getByRole("switch", { name: "Hints" }));
     await selectCall("1clubs");
+    expect(screen.getByRole("switch", { name: "Hints" }).getAttribute("aria-checked")).toBe("false");
     await selectCall("pass");
     await selectCall("pass");
     await selectCall("pass");
@@ -1134,6 +1136,8 @@ describe("bridge table", () => {
     }
     const dummyCard = canFollowSuit ? dummyCards.find((button) => button.getAttribute("aria-label")?.endsWith(`of ${ledSuit}`)) : dummyCards[0];
     await user.click(dummyCard!);
+    expect(screen.getByRole("switch", { name: "Hints" }).getAttribute("aria-checked")).toBe("false");
+    expect(window.localStorage.getItem("contractplay.hints")).toBe("off");
     await waitFor(() => expect(screen.getByRole("region", { name: "Current trick" }).querySelectorAll(".trick-card")).toHaveLength(3));
   });
 
