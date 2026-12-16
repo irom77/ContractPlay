@@ -9,6 +9,7 @@ import { EmailGate, Lobby } from "../online/Lobby.js";
 import type { AccountSession } from "../online/auth.js";
 import { OnlineTable } from "../online/OnlineTable.js";
 import type { BenchmarkAdminApi } from "../online/benchmarkStop.js";
+import { ExpertReplay } from "../table/ExpertReplay.js";
 import { previewCategories, previewScreens, type PreviewData } from "./scenarios.js";
 
 const previewAccount: AccountSession = { playerId: "preview-player", displayName: "Alex" };
@@ -45,14 +46,16 @@ function SoloPreviewScreen({ data }: { data: Extract<PreviewData, { kind: "solo"
   return <App preview={preview} />;
 }
 
-function PreviewScreen({ data }: { data: PreviewData }) {
+function PreviewScreen({ data, onIndex }: { data: PreviewData; onIndex: PreviewsProps["onIndex"] }) {
+  if (data.kind === "expert") return <ExpertReplay game={data.game} bottomSeat="north" previewStage={data.stage}
+    onBack={() => onIndex(previewScreens.findIndex(screen => screen.id === "solo-result"))} />;
   if (data.kind === "solo") return <SoloPreviewScreen data={data} />;
   if (data.kind === "auth") return <EmailGate identity={undefined} initialEmail="alex@example.com" initialSent={data.sent}
     requestLink={async () => {}} />;
   return <OnlineScreen data={data} />;
 }
 
-function OnlineScreen({ data }: { data: Exclude<PreviewData, { kind: "solo" } | { kind: "auth" }> }) {
+function OnlineScreen({ data }: { data: Exclude<PreviewData, { kind: "solo" | "auth" | "expert" }> }) {
   const storage = useMemo(() => {
     const store = memoryStorage({
       ...(data.kind === "table" && data.hints ? { "contractplay.hints": "on" } : {}),
@@ -123,7 +126,7 @@ export function Previews({ index, onIndex }: PreviewsProps) {
 
   return <>
     <ReleasePreview.Provider key={screen.id} value={data.kind === "lobby" ? data.release ?? "read" : "read"}>
-      <PreviewScreen data={data} />
+      <PreviewScreen data={data} onIndex={onIndex} />
     </ReleasePreview.Provider>
     {hidden
       ? <button className="preview-reveal" type="button" aria-label="Show preview controls" title="Show preview controls" onClick={() => setHidden(false)}>{current + 1}/{previewScreens.length}</button>

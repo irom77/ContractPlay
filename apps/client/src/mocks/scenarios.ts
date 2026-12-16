@@ -133,6 +133,7 @@ const moment = (seats: readonly Seat[], tricks: number) => (game: GameState) =>
   game.completedTricks.length >= tricks && game.currentTrick.length > 0 && seats.includes(game.currentActor);
 
 export type PreviewData =
+  | { kind: "expert"; game: GameState; stage: "choose" | "rebid" }
   | { kind: "lobby"; release?: "unread" | "available"; viewerName: string; tables: LobbyTable[]; leaderboard?: LeaderboardRating[]; humanLeaderboard?: PlayerLeaderboardRating[]; asAdmin?: true }
   | { kind: "table"; viewerName: string; view: TableView; respond?: (message: Exclude<ClientMessage, { type: "hello" }>) => TableView; hints?: boolean; menuOpen?: boolean; rubberOpen?: boolean; initialQueued?: QueuedCard; selectedCall?: Bid; ownCharacters?: readonly OwnCharacter[]; observer?: true }
   | { kind: "auth"; sent: boolean }
@@ -582,6 +583,14 @@ const laterScreens: readonly PreviewScreen[] = [
   {
     id: "agreement-answered", title: "Read the private explanation", detail: "Read West’s sample reply, then close it and click East’s K♦ to reopen it.",
     build: () => agreementPreview("answered")
+  },
+  {
+    id: "expert-choice", title: "Expert replay options", detail: "Keep the original 4♠ contract or have four Expert bots rebid the same deal.",
+    build: () => ({ kind: "expert", game: soloGame(8, game => game.phase === "complete"), stage: "choose" })
+  },
+  {
+    id: "expert-auction", title: "Expert auction", detail: "Review the Expert calls, watch the new contract or return to the original scorecard.",
+    build: () => ({ kind: "expert", game: soloGame(8, game => game.phase === "complete"), stage: "rebid" })
   }
 ];
 
@@ -605,7 +614,7 @@ export const previewCategories: readonly { name: string; ids: readonly string[] 
   { name: "Bidding", ids: ["auction", "auction-hints", "solo-auction", "auction-confirm", "solo-minibridge"] },
   { name: "Card play", ids: ["declaring", "agreement-ask", "agreement-reply", "agreement-answered", "bot-declares", "defending-left", "defending-right", "queued", "solo-declaring", "solo-bot-declares", "solo-replayed-deal", "benchmark-watch"] },
   { name: "Menus, claims & auto play", ids: ["game-menu", "auto-play", "claim-answer", "solo-auto-play", "solo-claim", "solo-menu", "solo-settings", "solo-hands"] },
-  { name: "Results & scoring", ids: ["result", "rubber-score", "rubber-won", "duplicate-session", "solo-result", "solo-rubber-won", "solo-field-result", "solo-replay-result", "online-replay-result", "result-waiting"] },
+  { name: "Results & scoring", ids: ["result", "rubber-score", "rubber-won", "duplicate-session", "solo-result", "solo-rubber-won", "solo-field-result", "solo-replay-result", "online-replay-result", "result-waiting", "expert-choice", "expert-auction"] },
   { name: "Reviewing hands", ids: ["solo-review", "solo-original-play"] }
 ];
 

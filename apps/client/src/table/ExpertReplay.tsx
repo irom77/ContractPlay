@@ -26,9 +26,9 @@ function outcome(taken: number, target: number) {
   return `${taken} (${delta === 0 ? "=" : delta > 0 ? "+" + delta : delta})`;
 }
 
-export function ExpertReplay({ game, bottomSeat, biddingStyle, onBack }: Props & { onBack(): void }) {
+export function ExpertReplay({ game, bottomSeat, biddingStyle, onBack, previewStage }: Props & { onBack(): void; previewStage?: "choose" | "rebid" }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [stage, setStage] = useState<"choose" | "original" | "rebid" | "play">(game.mode === "minibridge" ? "original" : "choose");
+  const [stage, setStage] = useState<"choose" | "original" | "rebid" | "play">(previewStage ?? (game.mode === "minibridge" ? "original" : "choose"));
   const [auction, setAuction] = useState<GameState>();
   const [frames, setFrames] = useState<readonly GameState[]>();
   const [failed, setFailed] = useState(false);
@@ -41,9 +41,10 @@ export function ExpertReplay({ game, bottomSeat, biddingStyle, onBack }: Props &
 
   useEffect(() => {
     const element = dialog.current!;
+    if (previewStage) return; // Keep the gallery controls interactive.
     element.showModal?.();
     return () => element.close?.();
-  }, []);
+  }, [previewStage]);
 
   useEffect(() => {
     if (stage === "choose" || (stage === "rebid" && auction)) return;
@@ -87,7 +88,7 @@ export function ExpertReplay({ game, bottomSeat, biddingStyle, onBack }: Props &
   const comparison = diff === 0 ? "the same number of tricks" :
     `${Math.abs(diff)} ${diff > 0 ? "more" : "fewer"} trick${Math.abs(diff) === 1 ? "" : "s"}`;
 
-  return <dialog ref={dialog} className="expert-dialog" aria-label="Expert replay" onCancel={event => { event.preventDefault(); event.currentTarget.close(); onBack(); }}>
+  return <dialog ref={dialog} open={previewStage ? true : undefined} className="expert-dialog" aria-label="Expert replay" onCancel={event => { event.preventDefault(); event.currentTarget.close(); onBack(); }}>
     <div className="app-shell">
       {stage === "choose" ? <div className="expert-options">
         <h2>Replay with Expert bots</h2>

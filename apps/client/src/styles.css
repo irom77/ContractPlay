@@ -1030,3 +1030,4 @@ dialog.agreements textarea { width: 100%; resize: vertical; font: inherit; }
 .expert-options :is(h2, p) { margin: 0; }
 .expert-options table { width: 100%; border-spacing: 4px 8px; }
 .expert-options :is(th, strong) { color: #f4c550; }
+.expert-dialog:has(~ .preview-bar) .app-shell { padding-bottom: 64px; }
