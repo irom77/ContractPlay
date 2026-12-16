@@ -263,16 +263,18 @@ describe("tick", () => {
     expect(nextWake(moved)).toBeUndefined();
   });
 
-  it("expires a table with no connections for EMPTY_TABLE_MS", () => {
+  it("expires a table seven days after the last disconnect", () => {
+    const week = 7 * 24 * 60 * 60 * 1000;
     let t = connect(sendOk(newTable(), "alice", { type: "sit", seat: "north" }), "alice", 10);
-    expect(apply(t, { type: "tick", at: 10 + EMPTY_TABLE_MS }).expired).toBeUndefined();
+    expect(apply(t, { type: "tick", at: 10 + week }).expired).toBeUndefined();
     t = disconnect(t, "alice", 20);
-    expect(nextWake(t)).toBe(20 + EMPTY_TABLE_MS);
-    expect(apply(t, { type: "tick", at: 20 + EMPTY_TABLE_MS - 1 }).expired).toBeUndefined();
-    expect(apply(t, { type: "tick", at: 20 + EMPTY_TABLE_MS }).expired).toBe(true);
+    expect(nextWake(t)).toBe(20 + week);
+    expect(apply(t, { type: "tick", at: 20 + week - 1 }).expired).toBeUndefined();
+    expect(apply(t, { type: "tick", at: 20 + week }).expired).toBe(true);
   });
 
   it("expires a table nobody ever connected to after UNVISITED_TABLE_MS", () => {
+    expect(UNVISITED_TABLE_MS).toBe(10 * 60_000);
     const t = newTable();
     expect(t.unvisited).toBe(true);
     expect(nextWake(t)).toBe(UNVISITED_TABLE_MS);

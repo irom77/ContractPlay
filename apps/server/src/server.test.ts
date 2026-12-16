@@ -821,12 +821,14 @@ describe("expiry", () => {
     expect(await storedState(id)).toBeUndefined();
   });
 
-  it("deletes a table with nobody connected for 24 hours and removes it from the lobby", async () => {
+  it("deletes a table with nobody connected for seven days and removes it from the lobby", async () => {
     const id = await newTableId();
     const stub = stubFor(id);
     await runInDurableObject(stub, async (_instance, state) => {
       const stored = await state.storage.get<TableState>("state");
-      await state.storage.put("state", { ...stored!, lastHumanAt: Date.now() - 86_400_000 });
+      const visited = { ...stored! };
+      delete visited.unvisited;
+      await state.storage.put("state", { ...visited, lastHumanAt: Date.now() - 7 * 86_400_000 });
     });
     await evict(id, "hibernate");
     expect(await runDurableObjectAlarm(stub)).toBe(true);

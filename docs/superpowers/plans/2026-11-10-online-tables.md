@@ -184,7 +184,7 @@ export function botToAct(state: TableState): Seat | undefined;
 export function chooseBotAction(state: TableState): Promise<GameAction | undefined>;
 /** When the shell should send the next tick, or undefined: bot due time, host/expiry deadlines. */
 export function nextWake(state: TableState): number | undefined;
-export const BOT_PAUSE_MS = 1000, TRICK_PAUSE_MS = 2000, IDLE_MS = 120_000, HOST_AWAY_MS = 600_000, EMPTY_TABLE_MS = 86_400_000;
+export const BOT_PAUSE_MS = 1000, TRICK_PAUSE_MS = 2000, IDLE_MS = 120_000, HOST_AWAY_MS = 600_000, EMPTY_TABLE_MS = 7 * 86_400_000;
 ```
 
 Rules to implement (this task covers seats and hands; presence events `connect`/`disconnect`/`handToBot`/`resume`/`tick` expiry are Task 4 and may return the state unchanged here):

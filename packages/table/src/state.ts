@@ -91,7 +91,7 @@ export type TableEvent =
 
 export type Outcome = { state: TableState; refused?: RefusalReason; expired?: true };
 
-export const BOT_PAUSE_MS = 1000, TRICK_PAUSE_MS = 2000, IDLE_MS = 120_000, HOST_AWAY_MS = 600_000, EMPTY_TABLE_MS = 86_400_000;
+export const BOT_PAUSE_MS = 1000, TRICK_PAUSE_MS = 2000, IDLE_MS = 120_000, HOST_AWAY_MS = 600_000, EMPTY_TABLE_MS = 7 * 86_400_000;
 /** A table no human has ever connected to expires this long after it was created. */
 export const UNVISITED_TABLE_MS = 600_000;
 

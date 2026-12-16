@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.24 - 2026-12-16
+
+- You can return to an online table for seven days after the last person disconnects, up from one day. Tables nobody joins still close after ten minutes.
+
 ## 0.1.23 - 2026-12-14
 
 - The scorecard groups Deal, Expert replay and Close together, with table navigation and voting below. Compact buttons leave more room for scores on tablets and phones.
