@@ -6,7 +6,7 @@ For a fix, link the plan or commit and use the date the fix landed. For an expla
 
 | Resolved | Report IDs | What changed | Commit |
 | --- | --- | --- | --- |
-| 2026-12-16 | `b568ba84` | [Players can review the previous result privately during the next online hand.](docs/superpowers/plans/2026-12-16-feedback-back-to-last-results.md) | v0.1.27 |
+| 2026-12-16 | `b568ba84` | [Players can review the previous result privately during the next online hand.](docs/superpowers/plans/2026-12-16-feedback-back-to-last-results.md) | [e0ac1f2](https://github.com/irom77/ContractPlay/commit/e0ac1f295092e07fa1ca064638e5eff9a849caa6) |
 | 2026-12-16 | Direct report | Fixed missing contract values in Expert replay options, auction and playback. | [Expert replay](docs/superpowers/plans/2026-12-14-expert-replay.md) |
 | 2026-12-14 | `94b7a952`, `b975a6a3` | [Compact scorecard controls group hand actions and separate navigation and voting.](docs/superpowers/plans/2026-12-14-feedback-result-buttons.md) | [281e7a3](https://github.com/irom77/ContractPlay/commit/281e7a372dcb7fd3fd24ee3cb985869cf36deb8e) |
 | 2026-12-12 | Direct report | Tapping empty table space cancels a queued card before it plays, including during the turn delay. | [0.1.20](CHANGES.md#0120---2026-12-12) |
