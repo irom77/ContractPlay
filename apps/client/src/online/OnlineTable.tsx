@@ -23,7 +23,7 @@ import { Agreements } from "../table/Agreements.js";
 import { ClaimPanel } from "../table/ClaimPanel.js";
 import { DraggableBanner } from "../table/DraggableBanner.js";
 import { handsOnCard, playerSideNames, Scorecard } from "../table/Scorecard.js";
-import { botName, cardLabel, claimRejectedText, compactCallLabel, pendingClaimText, isCallAvailable, partnerOf, samePartnership, seatNames, seats as seatOrder } from "../table/labels.js";
+import { botName, cardLabel, claimRejectedText, compactCallLabel, pendingClaimText, isCallAvailable, partnerOf, samePartnership, seatNames, sortHand, suitSymbols, seats as seatOrder } from "../table/labels.js";
 import { connectTable as defaultConnect, type ConnectionStatus, type TableConnection } from "./connection.js";
 import { loadIdentity, type Identity } from "./identity.js";
 import { currentAccount, type AccountSession } from "./auth.js";
@@ -191,6 +191,7 @@ function finishedResult(view: TableViewData) {
     : undefined;
   return {
     handNumber: view.handNumber,
+    deal: view.revealed,
     game: resultFields(game),
     rubberHand,
     invalidated: view.invalidation?.invalidated || rubberHand?.invalidated
@@ -222,6 +223,23 @@ function PreviousResult({ result, status, onClose }: {
     <HandResultSummary game={result.game} rubberHand={hand} />
     {result.invalidated ? <strong>Invalidated</strong> : hand ?
       <p>NS +{hand.above.NS + hand.below.NS} · EW +{hand.above.EW + hand.below.EW}</p> : null}
+    <div className="previous-deal">
+      {seatOrder.map(seat => {
+        const cards = sortHand(result.deal[seat]);
+        return <section key={seat} aria-label={seatNames[seat]}>
+          <strong>{seatNames[seat]} · {highCardPoints(cards)} HCP</strong>
+          {(["spades", "hearts", "diamonds", "clubs"] as const).map(suit => {
+            const holding = cards.filter(card => card.suit === suit);
+            return <div key={suit}>
+              <span className={suit}>{suitSymbols[suit]}</span>
+              {holding.length ? holding.map(card =>
+                <span key={card.rank} title={cardLabel(card)}>{card.rank === "T" ? "10" : card.rank}</span>
+              ) : "—"}
+            </div>;
+          })}
+        </section>;
+      })}
+    </div>
     <p role="status">Live table · {status}</p>
     <button type="button" className="primary-button" onClick={onClose}>Back to the table</button>
   </dialog>;

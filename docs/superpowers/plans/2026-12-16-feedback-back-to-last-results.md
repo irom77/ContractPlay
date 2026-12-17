@@ -6,11 +6,11 @@ Both players confirmed Deal before they finished reviewing the result. The scree
 
 ## Behavior
 
-Either player can choose **Previous result** during the next auction or play. Show the prior hand number, contract and declarer, outcome and score, or **Passed out**. Closing the panel returns to the current live state. The other players see no change and play continues.
+Either player can choose **Previous result** during the next auction or play. Show the prior hand number, contract and declarer, outcome and score, or **Passed out**. Show all four original hands by suit with HCP for each seat (v0.1.28). Closing the panel returns to the current live state. The other players see no change and play continues.
 
 ## Implementation
 
-1. In OnlineTable, retain only the displayed result fields from the final settled view for this table. Refresh on corrections and clear on take-back. Require the same table and immediately preceding hand number. Hide the action if unavailable, including after a reload without a captured result.
+1. In OnlineTable, retain the revealed original deal and displayed result fields from the final settled view for this table. Refresh on corrections and clear on take-back. Require the same table and immediately preceding hand number. Hide the action if unavailable, including after a reload without a captured result.
 2. Reuse the result summary formatting in a read-only dialog. Keep the connection active, show whose turn it is, and close on hand change. Keep Deal, replay and scoring controls out of the dialog.
 3. Leave solo play, archives and server messages unchanged.
 

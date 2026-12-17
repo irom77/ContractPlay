@@ -593,7 +593,7 @@ const laterScreens: readonly PreviewScreen[] = [
     build: () => ({ kind: "expert", game: soloGame(8, game => game.phase === "complete"), stage: "rebid" })
   },
   {
-    id: "previous-result", title: "Previous result", detail: "Check the previous hand’s score while the next auction continues. Close the panel and reopen it from the game menu.",
+    id: "previous-result", title: "Previous result", detail: "Review the previous deal, HCP and score while the next auction continues. Close the panel and reopen it from the game menu.",
     build: () => {
       const people = { north: "Alex" };
       const finished = playUntil(bid(dealt(table("Friday club", people, others("north"))), 8), game => game.phase === "complete");

@@ -1,7 +1,8 @@
 # Changes
 
-## Unreleased
+## 0.1.28 - 2026-12-17
 
+- Open **Previous result** to see all four original hands and each seat’s high-card points (HCP).
 - Preview **Previous result** in mock 49 and reopen it from the game menu during the next auction.
 - In UI previews, Space and the navigation arrows now work while the leads and carding reply is open. Click the reply box to type.
 

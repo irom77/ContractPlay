@@ -2,7 +2,7 @@
 import { Profiler } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { explainBid } from "@contractplay/bots";
+import { explainBid, highCardPoints } from "@contractplay/bots";
 import { applyAction, claimSeatFor, createDeck, createGameState, deal, legalCards, TRAIT_PRESETS, type GameAction, type GameState, type HandRecord, type Seat } from "@contractplay/core";
 import { loadSoloData, saveSoloData, type StorageLike } from "@contractplay/persistence";
 import type { ClientMessage, PublicGame, RefusalReason, SeatInfo, TableView } from "@contractplay/protocol";
@@ -1337,6 +1337,11 @@ describe("OnlineTable connection", () => {
       await user.click(item("Previous result"));
       const panel = screen.getByRole("dialog", { name: "Previous result" });
       expect(panel.textContent).toContain("Hand 1");
+      for (const [seat, cards] of Object.entries(finished.initialDeal)) {
+        const hand = within(panel).getByRole("region", { name: new RegExp(seat, "i") });
+        expect(hand.textContent).toContain(`${highCardPoints([...cards])} HCP`);
+        for (const card of cards) expect(within(hand).getByTitle(cardLabel(card))).toBeTruthy();
+      }
       expect(panel.textContent).toContain("by North");
       expect(panel.textContent).toContain("+" + Math.abs(finished.score!.score));
       service.push(live(apply(newGame(), { type: "bid", seat: "north", bid: "pass" }), { handNumber: 2 }));

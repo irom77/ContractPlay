@@ -1,6 +1,6 @@
 [package]
 name = "contractplay"
-version = "0.1.27"
+version = "0.1.28"
 description = "Play, learn, and review contract bridge"
 authors = ["ContractPlay contributors"]
 license = "MIT"
