@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.33 - 2026-12-17
+
+- The Hints toggle now matches the compact width and height of the contract points counter.
+
 ## 0.1.32 - 2026-12-17
 
 - Choose **First screen** in the preview bar or press **Home** to jump to mock 1. The shortcut also works with the bar hidden.
