@@ -602,6 +602,10 @@ const laterScreens: readonly PreviewScreen[] = [
       if (next.refused || next.state.handNumber !== 2) throw new Error("Could not start the next preview hand");
       return { kind: "table", viewerName: people.north, previousView: viewFor(finished, who), view: viewFor(next.state, who) };
     }
+  },
+  {
+    id: "solo-scores", title: "Solo: Scores", detail: "Scores from the solo game menu during play. East–West have 60 below the line for making 2♥.",
+    build: () => solo(soloGame(8, moment(["north", "south"], 2)), { userSeat: "north", dialog: "rubber" })
   }
 ];
 
@@ -625,7 +629,7 @@ export const previewCategories: readonly { name: string; ids: readonly string[] 
   { name: "Bidding", ids: ["auction", "auction-hints", "solo-auction", "auction-confirm", "solo-minibridge"] },
   { name: "Card play", ids: ["declaring", "agreement-ask", "agreement-reply", "agreement-answered", "bot-declares", "defending-left", "defending-right", "queued", "solo-declaring", "solo-bot-declares", "solo-replayed-deal", "benchmark-watch"] },
   { name: "Menus, claims & auto play", ids: ["game-menu", "auto-play", "claim-answer", "solo-auto-play", "solo-claim", "solo-menu", "solo-settings", "solo-hands"] },
-  { name: "Results & scoring", ids: ["result", "rubber-score", "rubber-won", "duplicate-session", "solo-result", "solo-rubber-won", "solo-field-result", "solo-replay-result", "online-replay-result", "result-waiting", "previous-result", "expert-choice", "expert-auction"] },
+  { name: "Results & scoring", ids: ["result", "rubber-score", "solo-scores", "rubber-won", "duplicate-session", "solo-result", "solo-rubber-won", "solo-field-result", "solo-replay-result", "online-replay-result", "result-waiting", "previous-result", "expert-choice", "expert-auction"] },
   { name: "Reviewing hands", ids: ["solo-review", "solo-original-play"] }
 ];
 

@@ -96,6 +96,7 @@ export type PreviewsProps = { index: number; onIndex(next: number): void };
 export function Previews({ index, onIndex }: PreviewsProps) {
   const last = previewScreens.length - 1;
   const current = Math.min(Math.max(index, 0), last);
+  const next = current === last ? 0 : current + 1;
   const screen = previewScreens[current]!;
   const data = useMemo(() => screen.build(), [screen]);
   const [hidden, setHidden] = useState(false);
@@ -118,12 +119,12 @@ export function Previews({ index, onIndex }: PreviewsProps) {
       event.preventDefault();
       // Space would otherwise also press whatever button has focus (such as › after a click) when the key comes up.
       if (space && target instanceof HTMLElement && target !== document.body) target.blur();
-      if (forward && current < last) onIndex(current + 1);
+      if (forward) onIndex(next);
       else if (back && current > 0) onIndex(current - 1);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [current, last, onIndex]);
+  }, [current, next, onIndex]);
 
   return <>
     <ReleasePreview.Provider key={screen.id} value={data.kind === "lobby" ? data.release ?? "read" : "read"}>
@@ -144,7 +145,7 @@ export function Previews({ index, onIndex }: PreviewsProps) {
           </optgroup>)}
         </select>
         <span className="preview-title" title={screen.detail}><strong>{screen.title}</strong><span className="preview-detail">{screen.detail}</span></span>
-        <button className="preview-step" type="button" aria-label="Next screen" title="Next (→ or Space)" disabled={current === last} onClick={() => onIndex(current + 1)}>›</button>
+        <button className="preview-step" type="button" aria-label="Next screen" title="Next (→ or Space)" onClick={() => onIndex(next)}>›</button>
         <button className="preview-step" type="button" aria-label="Hide preview controls" title="Hide these controls" onClick={() => setHidden(true)}>×</button>
         <a className="preview-exit" href="#/">Exit</a>
       </nav>}

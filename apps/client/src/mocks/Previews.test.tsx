@@ -489,6 +489,11 @@ const expectations: Record<string, () => Promise<void> | void> = {
     await user.click(screen.getByLabelText("Game menu", { selector: "summary" }));
     await user.click(screen.getByRole("button", { name: "Previous result" }));
     expect(screen.getByRole("dialog", { name: "Previous result" })).toBeTruthy();
+  },
+  "solo-scores": () => {
+    const dialog = screen.getByRole("dialog", { name: "Scores" });
+    expect(within(dialog).getByRole("region", { name: "Scorecard" })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "Start a new rubber" })).toBeTruthy();
   }
 };
 
@@ -510,7 +515,7 @@ describe("UI previews", () => {
     expect(section).toContain(`N/${previewScreens.length}`);
   });
 
-  it("steps with Next, Previous, and the arrow keys, stopping at the ends", async () => {
+  it("steps with Next, Previous, and the arrow keys, wrapping forward from the last screen", async () => {
     const user = userEvent.setup();
     const onIndex = vi.fn();
     const { rerender } = render(<Previews index={0} onIndex={onIndex} />);
@@ -521,7 +526,10 @@ describe("UI previews", () => {
     expect(onIndex).toHaveBeenLastCalledWith(1);
 
     rerender(<Previews index={previewScreens.length - 1} onIndex={onIndex} />);
-    expect((screen.getByRole("button", { name: "Next screen" }) as HTMLButtonElement).disabled).toBe(true);
+    onIndex.mockClear();
+    await user.click(screen.getByRole("button", { name: "Next screen" }));
+    await user.keyboard(" ");
+    expect(onIndex.mock.calls).toEqual([[0], [0]]);
     await user.keyboard("{ArrowLeft}");
     expect(onIndex).toHaveBeenLastCalledWith(previewScreens.length - 2);
   });

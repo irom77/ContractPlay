@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.29 - 2026-12-17
+
+- Open mock 50 to see **Scores** from the solo game menu. Press Space or choose Next on the last mock to return to mock 1.
+
 ## 0.1.28 - 2026-12-17
 
 - Open **Previous result** to see all four original hands and each seat’s high-card points (HCP).
