@@ -192,6 +192,7 @@ const expectations: Record<string, () => Promise<void> | void> = {
   },
 
   "solo-auction": () => {
+    expect(screen.getByRole("group", { name: "Contract points toward game" }).textContent).toBe("NS 0/100EW 60/100");
     expect(document.querySelector(".status-pill")!.textContent).toBe("Your call");
     const bidRows = within(screen.getByRole("group", { name: "Contract bids by level and strain" })).getAllByRole("button");
     // Each row of the bidding box runs from notrump down to clubs.

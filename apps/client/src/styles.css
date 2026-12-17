@@ -864,6 +864,7 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
   .online-table .table-surface, .online-table .dummy-on-left, .online-table .dummy-on-right { --bottom-left: calc(2 * var(--u)); --bottom-right: calc(2 * var(--u)); --own-h: calc(22 * var(--u)); }
   .online-table .pos-bottom .dummy-table-hand { --h: var(--own-h); --step: min(var(--step-cap, 100vw), max(calc(2.6 * var(--u)), calc((100vw - 4 * var(--u) - 4 * .7 * var(--own-h) - 2.4 * var(--u) - var(--fan-room, 0px)) / 9))); }
   .online-table .hint-controls { bottom: calc(var(--own-h) + 9 * var(--u)); }
+  .online-table .game-progress { bottom: calc(var(--own-h) + 13 * var(--u)); }
 }
 .online-seat-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* With every hand face up the result panel sits between the seats, so a long name at a side seat wraps onto two lines
@@ -1043,3 +1044,11 @@ dialog.agreements textarea { width: 100%; resize: vertical; font: inherit; }
 .expert-options table { width: 100%; border-spacing: 4px 8px; }
 .expert-options :is(th, strong) { color: #f4c550; }
 .expert-dialog:has(~ .preview-bar) .app-shell { padding-bottom: 64px; }
+
+.game-progress {
+  position: absolute; z-index: 6; left: calc(2 * var(--u)); bottom: var(--u);
+  display: grid; padding: .35em .6em; border-radius: 8px; background: rgba(8, 28, 24, .82);
+  color: var(--ink); font-size: var(--text-s); font-variant-numeric: tabular-nums; line-height: 1.35;
+}
+.game-progress strong { display: inline-block; min-width: 2ch; text-align: right; color: var(--gold); }
+.dummy-on-right .game-progress { left: auto; right: calc(2 * var(--u)); }

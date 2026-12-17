@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.30 - 2026-12-17
+
+- During rubber bidding and play, see each partnership’s contract points toward 100 opposite Hints. Both counters reset when either side wins a game.
+
 ## 0.1.29 - 2026-12-17
 
 - Open mock 50 to see **Scores** from the solo game menu. Press Space or choose Next on the last mock to return to mock 1.

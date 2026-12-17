@@ -1,3 +1,4 @@
+import { GameProgress } from "./table/GameProgress.js";
 import { ExpertReplayButton } from "./table/ExpertReplay.js";
 import { Agreements } from "./table/Agreements.js";
 import { AboutDialog, ContractPlayBrand } from "./ContractPlayBrand.js";
@@ -1302,6 +1303,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
         : <button className="secondary-button" type="button" onClick={exitReview}>Exit review</button>}
     </div> : null}
 
+    {inRubber && handLive ? <GameProgress summary={rubberSummary} /> : null}
     {!isReviewing && liveTurn ? <div className="hint-controls">
       {hintsOn && phase === "auction" && auctionHandSeat ? <strong className="hand-points" aria-label={`${highCardPoints(shownGame.hands[auctionHandSeat])} high-card points`}>{highCardPoints(shownGame.hands[auctionHandSeat])} HCP</strong> : null}
       {visibleBidHint && phase === "auction" ? <p role="status"><strong>Suggested: {compactCallLabel(visibleBidHint.bid)}</strong> {visibleBidHint.reason}</p> : null}

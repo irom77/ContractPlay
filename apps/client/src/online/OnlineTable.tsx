@@ -1,3 +1,4 @@
+import { GameProgress } from "../table/GameProgress.js";
 import { usePreviewMode } from "../ContractPlayBrand.js";
 import { ExpertReplayButton } from "../table/ExpertReplay.js";
 import { useEffect, useRef, useState } from "react";
@@ -857,6 +858,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
                 {...(replying ? { onAnswer: answer => sendTableMessage({ type: "answerAgreement", revision: view.revision, answer }) }
                   : { onAsk: defender => sendTableMessage({ type: "askAgreement", revision: view.revision, defender, ...(selected && { card: selected.card }) }) })} /> : null}
               {claimPanel}
+              {live && !claimPanel && rubberSummary ? <GameProgress summary={rubberSummary} /> : null}
               {live && !claimPanel ? <div className="hint-controls">
                 {hintsOn && actingSeat && game.phase === "auction" ? <strong className="hand-points" aria-label={`${highCardPoints(game.hands[game.currentActor])} high-card points`}>{highCardPoints(game.hands[game.currentActor])} HCP</strong> : null}
                 {visibleBidHint && game.phase === "auction" ? <p role="status"><strong>Suggested: {compactCallLabel(visibleBidHint.bid)}</strong> {visibleBidHint.reason}</p> : null}
