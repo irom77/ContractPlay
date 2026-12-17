@@ -5,6 +5,11 @@ import changes from "../../../CHANGES.md?raw";
 
 export const ReleasePreview = createContext<"read" | "unread" | "available" | undefined>(undefined);
 
+// Native modals make the gallery controls inert and can capture navigation keys.
+export function usePreviewMode() {
+  return useContext(ReleasePreview) !== undefined;
+}
+
 const seenKey = "contractplay.seenRelease";
 const version = __CONTRACTPLAY_VERSION__;
 const highlights = changes.split(/^## /m).slice(1, 7).flatMap(section => {

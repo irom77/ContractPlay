@@ -520,6 +520,10 @@ describe("UI previews", () => {
     render(<Previews index={3} onIndex={onIndex} />);
     await user.keyboard(" ");
     expect(onIndex).toHaveBeenLastCalledWith(4);
+    await user.keyboard("<");
+    expect(onIndex).toHaveBeenLastCalledWith(2);
+    await user.keyboard(">");
+    expect(onIndex).toHaveBeenLastCalledWith(4);
     await user.keyboard("{Shift>} {/Shift}");
     expect(onIndex).toHaveBeenLastCalledWith(2);
 
@@ -527,6 +531,27 @@ describe("UI previews", () => {
     screen.getByRole("button", { name: "Next screen" }).focus();
     await user.keyboard(" ");
     expect(onIndex.mock.calls).toEqual([[4]]);
+  });
+
+  it("keeps the carding reply non-modal so Space and Next can advance the gallery", async () => {
+    const user = userEvent.setup();
+    const onIndex = vi.fn();
+    const index = previewScreens.findIndex(s => s.id === "agreement-reply");
+    const prototype = HTMLDialogElement.prototype;
+    const original = Object.getOwnPropertyDescriptor(prototype, "showModal");
+    const showModal = vi.fn();
+    Object.defineProperty(prototype, "showModal", { configurable: true, value: showModal });
+    try {
+      render(<Previews index={index} onIndex={onIndex} />);
+      expect((await screen.findByLabelText("Partnership agreements")).closest("dialog")?.open).toBe(true);
+      expect(showModal).not.toHaveBeenCalled();
+      await user.keyboard(" ");
+      await user.click(screen.getByRole("button", { name: "Next screen" }));
+      expect(onIndex.mock.calls).toEqual([[index + 1], [index + 1]]);
+    } finally {
+      if (original) Object.defineProperty(prototype, "showModal", original);
+      else Reflect.deleteProperty(prototype, "showModal");
+    }
   });
 
   it("keeps stepping with Space on a screen whose form takes focus by itself, but types in a field the reviewer clicks", async () => {

@@ -1,3 +1,4 @@
+import { usePreviewMode } from "../ContractPlayBrand.js";
 import { ExpertReplayButton } from "../table/ExpertReplay.js";
 import { useEffect, useRef, useState } from "react";
 import { cardId, emptyRubber, explainableDefenders, forcedCard, partnership, summarizeRubber, type Bid, type GameAction, type PlayContext, type Seat, type TrickCard } from "@contractplay/core";
@@ -201,15 +202,16 @@ function PreviousResult({ result, status, onClose }: {
   status: string;
   onClose(): void;
 }) {
+  const preview = usePreviewMode();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const node = dialog.current!;
     const menu = document.querySelector<HTMLElement>(".game-menu summary");
-    if (node.showModal) node.showModal();
+    if (!preview && node.showModal) node.showModal();
     else node.setAttribute("open", "");
     node.querySelector("button")?.focus();
     return () => { node.close?.(); menu?.focus(); };
-  }, []);
+  }, [preview]);
   const hand = result.rubberHand;
   return <dialog ref={dialog} className="about-dialog previous-result" aria-label="Previous result"
     onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); onClose(); } }}

@@ -1,5 +1,9 @@
 # Changes
 
+## Unreleased
+
+- In UI previews, Space and the navigation arrows now work while the leads and carding reply is open. Click the reply box to type.
+
 ## 0.1.27 - 2026-12-16
 
 - Open **Previous result** from the online game menu to check the last hand’s contract, outcome and score while the next hand continues. Only you see the panel.

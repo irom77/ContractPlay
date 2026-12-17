@@ -111,8 +111,8 @@ export function Previews({ index, onIndex }: PreviewsProps) {
       const target = event.target as HTMLElement | null;
       if (event.altKey || event.ctrlKey || event.metaKey || target?.closest("input, select, textarea")) return;
       const space = event.key === " ";
-      const forward = event.key === "ArrowRight" || (space && !event.shiftKey);
-      const back = event.key === "ArrowLeft" || (space && event.shiftKey);
+      const forward = event.key === "ArrowRight" || event.key === ">" || (space && !event.shiftKey);
+      const back = event.key === "ArrowLeft" || event.key === "<" || (space && event.shiftKey);
       if (!forward && !back) return;
       event.preventDefault();
       // Space would otherwise also press whatever button has focus (such as › after a click) when the key comes up.

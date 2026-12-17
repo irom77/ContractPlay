@@ -1,3 +1,4 @@
+import { usePreviewMode } from "../ContractPlayBrand.js";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cardId, type Seat, type TrickCard } from "@contractplay/core";
@@ -15,13 +16,14 @@ type Props = {
 };
 
 export function Agreements({ selected, defenders, request, onAsk, onAnswer, disabled, onClose }: Props) {
+  const preview = usePreviewMode();
   const dialog = useRef<HTMLDialogElement>(null);
   const [answer, setAnswer] = useState("");
   const card = selected?.card ?? request?.card;
   const defender = selected?.seat ?? request?.defender;
   useEffect(() => {
     const node = dialog.current!;
-    if (node.showModal) node.showModal();
+    if (!preview && node.showModal) node.showModal();
     else node.setAttribute("open", "");
     const anchor = card && document.querySelector(`[data-agreement-card="${cardId(card)}"]`);
     function position() {
@@ -42,7 +44,7 @@ export function Agreements({ selected, defenders, request, onAsk, onAnswer, disa
       window.removeEventListener("resize", position);
       node.close?.();
     };
-  }, [card]);
+  }, [card, preview]);
   return createPortal(<dialog ref={dialog} className="about-dialog agreements" aria-label="Leads and carding" onCancel={onClose}>
     <h2>Leads and carding</h2>
     {card && defender && <strong>{seatNames[defender]} played the {cardLabel(card)}</strong>}
