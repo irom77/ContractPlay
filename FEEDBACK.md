@@ -6,6 +6,7 @@ For a fix, link the plan or commit and use the date the fix landed. For an expla
 
 | Resolved | Report IDs | What changed | Commit |
 | --- | --- | --- | --- |
+| 2026-12-17 | Direct feedback | Replaced the browser tooltip on the rubber counter with an in-table explanation of points remaining. | [0.1.31](CHANGES.md#0131---2026-12-17) |
 | 2026-12-17 | `c8c0787e` | Explained that 2♦ is natural and passable after a 1NT overcall. Jacoby transfers apply after a 1NT opening. | Explained |
 | 2026-12-16 | `b568ba84` | [Players can review the previous result privately during the next online hand.](docs/superpowers/plans/2026-12-16-feedback-back-to-last-results.md) | [e0ac1f2](https://github.com/irom77/ContractPlay/commit/e0ac1f295092e07fa1ca064638e5eff9a849caa6) |
 | 2026-12-16 | Direct report | Fixed missing contract values in Expert replay options, auction and playback. | [Expert replay](docs/superpowers/plans/2026-12-14-expert-replay.md) |

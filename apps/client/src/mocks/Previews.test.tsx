@@ -191,8 +191,14 @@ const expectations: Record<string, () => Promise<void> | void> = {
     expect(screen.getByRole("button", { name: "New character" })).toBeTruthy();
   },
 
-  "solo-auction": () => {
-    expect(screen.getByRole("group", { name: "Contract points toward game" }).textContent).toBe("NS 0/100EW 60/100");
+  "solo-auction": async () => {
+    const progress = screen.getByRole("button", { name: /Contract points toward game/ });
+    expect(progress.textContent).toBe("NS 0/100EW 60/100");
+    const user = userEvent.setup();
+    await user.hover(progress);
+    expect(within(progress).getByRole("tooltip").textContent).toContain("EW needs 40 more");
+    await user.unhover(progress);
+    expect(within(progress).queryByRole("tooltip")).toBeNull();
     expect(document.querySelector(".status-pill")!.textContent).toBe("Your call");
     const bidRows = within(screen.getByRole("group", { name: "Contract bids by level and strain" })).getAllByRole("button");
     // Each row of the bidding box runs from notrump down to clubs.

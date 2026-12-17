@@ -1,13 +1,37 @@
+import { useEffect, useId, useState } from "react";
 import type { RubberSummary } from "@contractplay/core";
 
 export function GameProgress({ summary }: { summary: RubberSummary }) {
+  const [open, setOpen] = useState(false);
+  const tooltipId = useId();
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", dismiss);
+    return () => document.removeEventListener("keydown", dismiss);
+  }, [open]);
+
   const game = summary.games.at(-1);
   if (!game || game.winner) return null;
 
-  return <div className="game-progress" role="group" aria-label="Contract points toward game"
-    title="Contract points below the line. First to 100 wins the game.">
+  return <button type="button" className="game-progress"
+    aria-label={`Contract points toward game, NS ${game.below.NS}, EW ${game.below.EW}`}
+    aria-describedby={open ? tooltipId : undefined}
+    onPointerEnter={event => { if (event.pointerType === "mouse") setOpen(true); }}
+    onPointerLeave={event => { if (event.pointerType === "mouse") setOpen(false); }}
+    onFocus={event => { if (event.currentTarget.matches(":focus-visible")) setOpen(true); }}
+    onBlur={() => setOpen(false)}
+    onClick={event => { event.currentTarget.focus(); setOpen(true); }}>
     {(["NS", "EW"] as const).map(side =>
       <span key={side}>{side} <strong>{game.below[side]}</strong>/100</span>
     )}
-  </div>;
+    {open && <span id={tooltipId} role="tooltip">
+      <strong>Contract points toward game</strong>
+      NS needs {100 - game.below.NS} more points.<br />
+      EW needs {100 - game.below.EW} more points.<br />
+      Partial contracts add up until one side reaches 100. Then both counters reset.
+    </span>}
+  </button>;
 }

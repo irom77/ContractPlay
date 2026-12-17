@@ -1046,9 +1046,17 @@ dialog.agreements textarea { width: 100%; resize: vertical; font: inherit; }
 .expert-dialog:has(~ .preview-bar) .app-shell { padding-bottom: 64px; }
 
 .game-progress {
+  border: 0; cursor: help; text-align: left;
   position: absolute; z-index: 6; left: calc(2 * var(--u)); bottom: var(--u);
   display: grid; padding: .35em .6em; border-radius: 8px; background: rgba(8, 28, 24, .82);
   color: var(--ink); font-size: var(--text-s); font-variant-numeric: tabular-nums; line-height: 1.35;
 }
 .game-progress strong { display: inline-block; min-width: 2ch; text-align: right; color: var(--gold); }
 .dummy-on-right .game-progress { left: auto; right: calc(2 * var(--u)); }
+.game-progress [role="tooltip"] {
+  position: absolute; bottom: 100%; left: 0; width: min(18em, 85vw);
+  padding: .75em; border-radius: 8px; background: var(--deep); box-shadow: 0 3px 12px #0005;
+  font-size: var(--text-m); line-height: 1.4;
+}
+.game-progress [role="tooltip"] strong { display: block; text-align: left; margin-bottom: .3em; }
+.dummy-on-right .game-progress [role="tooltip"] { left: auto; right: 0; }

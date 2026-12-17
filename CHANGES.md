@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.31 - 2026-12-17
+
+- Hover over, focus or tap the rubber counter to see how partial contracts add up and how many points each partnership still needs.
+
 ## 0.1.30 - 2026-12-17
 
 - During rubber bidding and play, see each partnership’s contract points toward 100 opposite Hints. Both counters reset when either side wins a game.
