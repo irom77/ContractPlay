@@ -26,9 +26,10 @@ function memoryStorage(entries: Record<string, string> = {}): StorageLike {
 }
 
 /** Only interactive previews supply a local response. No messages leave the browser. */
-function previewConnection({ view, respond }: Extract<PreviewData, { kind: "table" }>): typeof connectTable {
+function previewConnection({ view, previousView, respond }: Extract<PreviewData, { kind: "table" }>): typeof connectTable {
   return (input) => {
     input.onStatus("open");
+    if (previousView) input.onView(previousView);
     input.onView(view);
     return { send(message) { if (respond) input.onView(respond(message)); }, close() {} };
   };
@@ -79,7 +80,7 @@ function OnlineScreen({ data }: { data: Exclude<PreviewData, { kind: "solo" | "a
       benchmarkAdmin: previewBenchmarkAdmin };
   }, [data]);
   if (data.kind === "lobby") return <Lobby baseUrl="preview" storage={storage} api={lobbyApi!} auth={data.asAdmin ? previewAdminAuth : previewAuth} onOpenTable={() => {}} onPlaySolo={() => {}} onRecentHands={() => {}} />;
-  return <OnlineTable account={null} baseUrl="preview" tableId={data.view.id} storage={storage} onLeave={() => {}} onRecentHands={() => {}} connect={connect!} menuOpen={data.menuOpen ?? false} rubberOpen={data.rubberOpen ?? false} {...(data.initialQueued ? { initialQueued: data.initialQueued } : {})} {...(data.selectedCall ? { initialSelectedCall: data.selectedCall } : {})} {...(data.observer ? { observer: true as const, benchmarkAdmin: previewBenchmarkAdmin } : {})} />;
+  return <OnlineTable account={null} baseUrl="preview" tableId={data.view.id} storage={storage} onLeave={() => {}} onRecentHands={() => {}} connect={connect!} menuOpen={data.menuOpen ?? false} rubberOpen={data.rubberOpen ?? false} {...(data.previousView ? { initialReviewAt: data.view.handNumber } : {})} {...(data.initialQueued ? { initialQueued: data.initialQueued } : {})} {...(data.selectedCall ? { initialSelectedCall: data.selectedCall } : {})} {...(data.observer ? { observer: true as const, benchmarkAdmin: previewBenchmarkAdmin } : {})} />;
 }
 
 /** The benchmark watch preview is seen as a benchmark admin, so it shows Stop; stopping does nothing here. */

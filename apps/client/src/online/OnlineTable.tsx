@@ -65,6 +65,8 @@ export type OnlineTableProps = {
   account?: AccountSession | null;
   /** Opens the Rubber score dialog on arrival (the UI previews show it this way). */
   rubberOpen?: boolean;
+  /** Show the previous result during this hand in UI previews. */
+  initialReviewAt?: number;
   /** Starts with this card queued (the UI previews show a queued card this way). */
   initialQueued?: QueuedCard;
   /** Starts with this call picked in the bidding box, its meaning shown (the UI previews show a picked call this way). */
@@ -285,7 +287,7 @@ export function OnlineTable({ storage, onLeave, ...props }: OnlineTableProps) {
   return <ConnectedTable {...props} storage={storage} onLeave={onLeave} {...(props.observer ? {} : { identity: account ?? identity! })} observer={props.observer === true} />;
 }
 
-function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, identity, observer = false, benchmarkAdmin = benchmarkAdminApi, connect = defaultConnect, menuOpen = false, rubberOpen = false, initialQueued, initialSelectedCall }: Omit<OnlineTableProps, "observer"> & { identity?: Identity | AccountSession; observer?: boolean }) {
+function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, identity, observer = false, benchmarkAdmin = benchmarkAdminApi, connect = defaultConnect, menuOpen = false, rubberOpen = false, initialReviewAt, initialQueued, initialSelectedCall }: Omit<OnlineTableProps, "observer"> & { identity?: Identity | AccountSession; observer?: boolean }) {
   const accountIdentity = identity && "playerId" in identity ? identity : undefined;
   const playerId = accountIdentity?.playerId;
   const [ownCharacters, setOwnCharacters] = useState<readonly OwnCharacter[]>(() => charactersFor(loadOwnCharacters(storage), playerId));
@@ -302,7 +304,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
     return () => { active = false; };
   }, [storage, accountIdentity]);
   const charactersReady = playerId === undefined || charactersSyncedFor === playerId;
-  const [reviewAt, setReviewAt] = useState<number>();
+  const [reviewAt, setReviewAt] = useState(initialReviewAt);
   const [{ view, hold, lastResult }, setReceived] = useState<Received>({});
   const [rubberVictoryVisible, setRubberVictoryVisible] = useState(false);
   const rubberVictoryDismissedFor = useRef<string | undefined>(undefined);

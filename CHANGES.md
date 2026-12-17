@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Preview **Previous result** in mock 49 and reopen it from the game menu during the next auction.
 - In UI previews, Space and the navigation arrows now work while the leads and carding reply is open. Click the reply box to type.
 
 ## 0.1.27 - 2026-12-16

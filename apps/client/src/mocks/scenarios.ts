@@ -135,7 +135,7 @@ const moment = (seats: readonly Seat[], tricks: number) => (game: GameState) =>
 export type PreviewData =
   | { kind: "expert"; game: GameState; stage: "choose" | "rebid" }
   | { kind: "lobby"; release?: "unread" | "available"; viewerName: string; tables: LobbyTable[]; leaderboard?: LeaderboardRating[]; humanLeaderboard?: PlayerLeaderboardRating[]; asAdmin?: true }
-  | { kind: "table"; viewerName: string; view: TableView; respond?: (message: Exclude<ClientMessage, { type: "hello" }>) => TableView; hints?: boolean; menuOpen?: boolean; rubberOpen?: boolean; initialQueued?: QueuedCard; selectedCall?: Bid; ownCharacters?: readonly OwnCharacter[]; observer?: true }
+  | { kind: "table"; viewerName: string; view: TableView; previousView?: TableView; respond?: (message: Exclude<ClientMessage, { type: "hello" }>) => TableView; hints?: boolean; menuOpen?: boolean; rubberOpen?: boolean; initialQueued?: QueuedCard; selectedCall?: Bid; ownCharacters?: readonly OwnCharacter[]; observer?: true }
   | { kind: "auth"; sent: boolean }
   | { kind: "solo"; data: SoloData; scoring: "rubber" | "single"; table: Omit<SoloPreview, "storage">; partnerResults?: readonly PartnerResult[]; ownCharacters?: readonly OwnCharacter[] };
 
@@ -591,6 +591,17 @@ const laterScreens: readonly PreviewScreen[] = [
   {
     id: "expert-auction", title: "Expert auction", detail: "Review the Expert calls, watch the new contract or return to the original scorecard.",
     build: () => ({ kind: "expert", game: soloGame(8, game => game.phase === "complete"), stage: "rebid" })
+  },
+  {
+    id: "previous-result", title: "Previous result", detail: "Check the previous hand’s score while the next auction continues. Close the panel and reopen it from the game menu.",
+    build: () => {
+      const people = { north: "Alex" };
+      const finished = playUntil(bid(dealt(table("Friday club", people, others("north"))), 8), game => game.phase === "complete");
+      const who = player("north");
+      const next = reduce(finished, { type: "message", player: who, message: { type: "deal" }, at: AT }, () => 0.42);
+      if (next.refused || next.state.handNumber !== 2) throw new Error("Could not start the next preview hand");
+      return { kind: "table", viewerName: people.north, previousView: viewFor(finished, who), view: viewFor(next.state, who) };
+    }
   }
 ];
 
@@ -614,7 +625,7 @@ export const previewCategories: readonly { name: string; ids: readonly string[] 
   { name: "Bidding", ids: ["auction", "auction-hints", "solo-auction", "auction-confirm", "solo-minibridge"] },
   { name: "Card play", ids: ["declaring", "agreement-ask", "agreement-reply", "agreement-answered", "bot-declares", "defending-left", "defending-right", "queued", "solo-declaring", "solo-bot-declares", "solo-replayed-deal", "benchmark-watch"] },
   { name: "Menus, claims & auto play", ids: ["game-menu", "auto-play", "claim-answer", "solo-auto-play", "solo-claim", "solo-menu", "solo-settings", "solo-hands"] },
-  { name: "Results & scoring", ids: ["result", "rubber-score", "rubber-won", "duplicate-session", "solo-result", "solo-rubber-won", "solo-field-result", "solo-replay-result", "online-replay-result", "result-waiting", "expert-choice", "expert-auction"] },
+  { name: "Results & scoring", ids: ["result", "rubber-score", "rubber-won", "duplicate-session", "solo-result", "solo-rubber-won", "solo-field-result", "solo-replay-result", "online-replay-result", "result-waiting", "previous-result", "expert-choice", "expert-auction"] },
   { name: "Reviewing hands", ids: ["solo-review", "solo-original-play"] }
 ];
 

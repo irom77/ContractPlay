@@ -477,6 +477,18 @@ const expectations: Record<string, () => Promise<void> | void> = {
     await userEvent.setup().click(screen.getByText("Play Expert contract"));
     expect(await screen.findByText("Card 0 of 52")).toBeTruthy();
     expect(replay.textContent).toContain("Original 4♠ by North");
+  },
+  "previous-result": async () => {
+    const user = userEvent.setup();
+    const panel = await screen.findByRole("dialog", { name: "Previous result" });
+    expect(panel.textContent).toContain("Hand 1");
+    expect(panel.textContent).toContain("NS +120");
+    expect(panel.textContent).toContain("East to bid");
+    await user.click(within(panel).getByText("Back to the table"));
+    expect(panel.isConnected).toBe(false);
+    await user.click(screen.getByLabelText("Game menu", { selector: "summary" }));
+    await user.click(screen.getByRole("button", { name: "Previous result" }));
+    expect(screen.getByRole("dialog", { name: "Previous result" })).toBeTruthy();
   }
 };
 
