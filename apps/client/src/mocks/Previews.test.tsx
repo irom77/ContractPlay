@@ -522,6 +522,19 @@ describe("UI previews", () => {
     expect(section).toContain(`N/${previewScreens.length}`);
   });
 
+  it("jumps to mock 1 with First or with Home while the bar is hidden", async () => {
+    const user = userEvent.setup();
+    const onIndex = vi.fn();
+    const { rerender } = render(<Previews index={17} onIndex={onIndex} />);
+    await user.click(screen.getByRole("button", { name: "First screen" }));
+    await user.click(screen.getByRole("button", { name: "Hide preview controls" }));
+    await user.keyboard("{Home}");
+    expect(onIndex.mock.calls).toEqual([[0], [0]]);
+    rerender(<Previews index={0} onIndex={onIndex} />);
+    await user.click(screen.getByRole("button", { name: "Show preview controls" }));
+    expect((screen.getByRole("button", { name: "First screen" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it("steps with Next, Previous, and the arrow keys, wrapping forward from the last screen", async () => {
     const user = userEvent.setup();
     const onIndex = vi.fn();

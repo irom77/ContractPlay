@@ -112,6 +112,11 @@ export function Previews({ index, onIndex }: PreviewsProps) {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (event.altKey || event.ctrlKey || event.metaKey || target?.closest("input, select, textarea")) return;
+      if (event.key === "Home" && !event.shiftKey) {
+        event.preventDefault();
+        if (current !== 0) onIndex(0);
+        return;
+      }
       const space = event.key === " ";
       const forward = event.key === "ArrowRight" || event.key === ">" || (space && !event.shiftKey);
       const back = event.key === "ArrowLeft" || event.key === "<" || (space && event.shiftKey);
@@ -133,6 +138,11 @@ export function Previews({ index, onIndex }: PreviewsProps) {
     {hidden
       ? <button className="preview-reveal" type="button" aria-label="Show preview controls" title="Show preview controls" onClick={() => setHidden(false)}>{current + 1}/{previewScreens.length}</button>
       : <nav className="preview-bar" aria-label="UI previews">
+        <button className="preview-step" type="button" aria-label="First screen" title="First screen (Home)" disabled={current === 0} onClick={() => onIndex(0)}>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 3v10M12 3 7 8l5 5" />
+          </svg>
+        </button>
         <button className="preview-step" type="button" aria-label="Previous screen" title="Previous (← or Shift+Space)" disabled={current === 0} onClick={() => onIndex(current - 1)}>‹</button>
         <span className="preview-count">{current + 1} / {previewScreens.length}</span>
         <select className="preview-jump" aria-label="Jump to a screen" title="Jump to a screen" value={current}

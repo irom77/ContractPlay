@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.32 - 2026-12-17
+
+- Choose **First screen** in the preview bar or press **Home** to jump to mock 1. The shortcut also works with the bar hidden.
+
 ## 0.1.31 - 2026-12-17
 
 - Hover over, focus or tap the rubber counter to see how partial contracts add up and how many points each partnership still needs.

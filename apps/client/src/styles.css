@@ -930,6 +930,11 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
 .preview-reveal { border-radius: 99px; padding: 4px 10px; color: var(--gold); font: 800 12px/1.4 inherit; cursor: pointer; opacity: .75; }
 .preview-reveal:hover { opacity: 1; }
 @media (max-width: 560px) { .preview-detail { display: none; } .preview-jump { width: 110px; } }
+@media (max-width: 460px) {
+  .preview-bar { gap: 4px; }
+  .preview-title { display: none; }
+  .preview-jump { flex: 1; min-width: 0; }
+}
 
 /* ---------- Shuffle and deal: a new hand ---------- */
 /* The deck is riffled twice in the middle (two packets fan out and interleave back), then eight cards are pitched to the

@@ -32,6 +32,7 @@
 > | 47 | Expert replay options | 48 | Expert auction |
 > | 49 | Previous result | 50 | Solo: Scores |
 >
+> - **Return to mock 1** with the leftmost button (|‹) or press **Home**, even with the bar hidden.
 > - **Step through:** the ‹ and › buttons in the bar at the bottom, the ← and → keys, or Space (Shift+Space goes back). Moving forward from the last screen returns to screen 1.
 > - **Jump to a screen:** the picker in the bar groups the screens by what they show: lobby, seating and sign-in; bidding; card play; menus, claims and auto play; results and scoring; and reviewing hands. The address changes to `#/mocks/N`, so any screen can be bookmarked or linked directly, for example [`#/mocks/7`](https://contractplay.niuk.workers.dev/#/mocks/7).
 > - **Inspect without the bar:** × hides it; the small `N/50` button brings it back. **Exit** returns to the app.
