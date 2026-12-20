@@ -338,6 +338,14 @@ describe("system agreements", () => {
 
   describe("defending against preempts", () => {
     check([
+      ["AQ9654.J83.T62.A", "2D 2H 3C", "4H"],
+      ["AQ9654.J83.T62.A", "2D 2H P", "4H"],
+      ["J83.AQ9654.T62.A", "P 2H 2S 3H", "4S"],
+      ["Q9654.J83.T62.32", "2D 2H 3C", "P"],
+      ["AQ9654.83.JT62.A", "2D 2H 3C", "P"],
+      ["AQ9654.J83.T62.A", "2D 2H 4S", "P"],
+      ["AQ9654.J83.T62.A", "2D 2N 3C", "3N"],
+      ["AQ9654.J83.T62.A", "2D 2H 3C P 4C 4H P", "P"],
       ["2.AQ54.KQ32.AJ32", "3S", "P/X/X/X"],
       ["A2.AQ54.KQ32.432", "2S", "P/X/X/X"],
       ["A2.AKJ543.K32.32", "2S", "P/3H/3H/3H"],

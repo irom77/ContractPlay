@@ -249,6 +249,12 @@ describe("December export regressions", () => {
   const holding = (shape: string) => hand(...shape.split(".").flatMap((cards, i) =>
     [...cards].map(rank => `${["spades", "hearts", "diamonds", "clubs"][i]}:${rank}`)));
 
+  it("explains the game raise after interference over a weak two", async () => {
+    const hint = await suggestBid(holding("AQ9654.J83.T62.A"), auction("2D", "2H", "3C"), "west");
+    expect(hint.bid).toBe("4hearts");
+    expect(hint.reason).toContain("Raises partner's overcall to game in hearts");
+  });
+
   it.each(["SAYC", "2/1"] as const)("shows hearts first with two four-card majors after 1♣–1♦ in %s", async (style) => {
     const prior = auction("P", "P", "1C", "P", "1D", "P");
     const bot = createBot({ skill: "beginner", biddingStyle: style });

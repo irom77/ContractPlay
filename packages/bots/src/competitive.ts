@@ -488,13 +488,18 @@ export const afterFreeBid: Handler = (h, v) => {
 
 /** Advancing partner's overcall of an opponent's preempt: raise to game with a fit and values. */
 export const advancePreemptOvercall: Handler = (h, v) => {
-  const found = v.match(/^([23])([CDHS]) ([234])([CDHSN]) P$/);
+  const found = v.match(/^([23])([CDHS]) ([234])([CDHSN]) (P|[234][CDHS])$/);
   if (!found || v.text.startsWith("2C")) return undefined;
   const their = found[2] as Letter;
   const strain = found[4]!;
   const level = Number(found[3]);
   const { hcp } = h;
   if (strain === their) return undefined;
+  // Over a weak two, keep the major-suit game raise available after interference.
+  const interference = found[5]!;
+  if (interference !== "P" && (
+    found[1] !== "2" || !isMajor(strain) || interference[1] === strain || !v.legal(`4${strain}`)
+  )) return undefined;
   if (strain === "N") return level === 2 && hcp >= 9 ? "3N" : undefined;
   const suit = strain as Letter;
   const needed = level === 2 ? 13 : 11;
