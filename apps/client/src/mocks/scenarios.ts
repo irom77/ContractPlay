@@ -66,7 +66,7 @@ function table(name: string, people: People, bots: readonly Seat[] = [], named: 
  */
 function dealt(state: TableState, earlier: Rubber["hands"] = []): TableState {
   const game: GameState = createGameState({ deal: DEAL, dealer: "north", vulnerability: summarizeRubber({ hands: earlier }).vulnerability });
-  const rubber: Rubber = { hands: earlier, lastDealer: "north", activeHandId: rubberHandId(1) };
+  const rubber: Rubber = { ...state.rubber, hands: earlier, lastDealer: "north", activeHandId: rubberHandId(1) };
   return { ...state, handNumber: 1, revision: state.revision + 1, game, rubber, turnSince: AT, lastHumanAt: AT, trickJustCompleted: false };
 }
 
@@ -135,7 +135,7 @@ const moment = (seats: readonly Seat[], tricks: number) => (game: GameState) =>
 export type PreviewData =
   | { kind: "expert"; game: GameState; stage: "choose" | "rebid" }
   | { kind: "lobby"; release?: "unread" | "available"; viewerName: string; tables: LobbyTable[]; leaderboard?: LeaderboardRating[]; humanLeaderboard?: PlayerLeaderboardRating[]; asAdmin?: true }
-  | { kind: "table"; viewerName: string; view: TableView; previousView?: TableView; respond?: (message: Exclude<ClientMessage, { type: "hello" }>) => TableView; hints?: boolean; menuOpen?: boolean; rubberOpen?: boolean; initialQueued?: QueuedCard; selectedCall?: Bid; ownCharacters?: readonly OwnCharacter[]; observer?: true }
+  | { kind: "table"; viewerName: string; view: TableView; previousView?: TableView; respond?: (message: Exclude<ClientMessage, { type: "hello" }>) => TableView; hints?: boolean; menuOpen?: boolean; settingsOpen?: boolean; rubberOpen?: boolean; initialQueued?: QueuedCard; selectedCall?: Bid; ownCharacters?: readonly OwnCharacter[]; observer?: true }
   | { kind: "auth"; sent: boolean }
   | { kind: "solo"; data: SoloData; scoring: "rubber" | "single"; table: Omit<SoloPreview, "storage">; partnerResults?: readonly PartnerResult[]; ownCharacters?: readonly OwnCharacter[] };
 
@@ -606,6 +606,15 @@ const laterScreens: readonly PreviewScreen[] = [
   {
     id: "solo-scores", title: "Solo: Scores", detail: "Scores from the solo game menu during play. East–West have 60 below the line for making 2♥.",
     build: () => solo(soloGame(8, moment(["north", "south"], 2)), { userSeat: "north", dialog: "rubber" })
+  },
+  {
+    id: "online-settings", title: "Online: settings", detail: "Online Settings shows the table’s fixed 12-hand rubber limit and your personal card and bidding preferences.",
+    build: () => {
+      const people = { east: "Alex" };
+      const state = table("Friday club", people, others("east"));
+      const hand = dealt({ ...state, rubber: { hands: [], maxHands: 12 } });
+      return { ...view(playUntil(bid(hand, 8), moment(["east"], 2)), "east", people), settingsOpen: true };
+    }
   }
 ];
 
@@ -628,7 +637,7 @@ export const previewCategories: readonly { name: string; ids: readonly string[] 
   { name: "Lobby, seating & sign-in", ids: ["lobby", "release-notes", "update-available", "seating", "solo-setup", "solo-characters", "email-sign-in", "email-link-sent", "benchmark-lobby"] },
   { name: "Bidding", ids: ["auction", "auction-hints", "solo-auction", "auction-confirm", "solo-minibridge"] },
   { name: "Card play", ids: ["declaring", "agreement-ask", "agreement-reply", "agreement-answered", "bot-declares", "defending-left", "defending-right", "queued", "solo-declaring", "solo-bot-declares", "solo-replayed-deal", "benchmark-watch"] },
-  { name: "Menus, claims & auto play", ids: ["game-menu", "auto-play", "claim-answer", "solo-auto-play", "solo-claim", "solo-menu", "solo-settings", "solo-hands"] },
+  { name: "Menus, claims & auto play", ids: ["game-menu", "auto-play", "claim-answer", "solo-auto-play", "solo-claim", "solo-menu", "solo-settings", "online-settings", "solo-hands"] },
   { name: "Results & scoring", ids: ["result", "rubber-score", "solo-scores", "rubber-won", "duplicate-session", "solo-result", "solo-rubber-won", "solo-field-result", "solo-replay-result", "online-replay-result", "result-waiting", "previous-result", "expert-choice", "expert-auction"] },
   { name: "Reviewing hands", ids: ["solo-review", "solo-original-play"] }
 ];

@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.38 - 2026-12-20
+
+- Open UI preview #51 to see online Settings with a fixed 12-hand rubber limit. Solo Settings remains at #24.
+
 ## 0.1.37 - 2026-12-20
 
 - Open Menu → Settings to adjust the hand limit during a solo rubber or check the fixed limit for an online table.

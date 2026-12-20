@@ -501,6 +501,12 @@ const expectations: Record<string, () => Promise<void> | void> = {
     const dialog = screen.getByRole("dialog", { name: "Scores" });
     expect(within(dialog).getByRole("region", { name: "Scorecard" })).toBeTruthy();
     expect(within(dialog).getByRole("button", { name: "Start a new rubber" })).toBeTruthy();
+  },
+  "online-settings": async () => {
+    const dialog = await screen.findByRole("dialog", { name: "Settings" });
+    expect(within(dialog).getByText(/Maximum hands per rubber/).textContent).toContain("12");
+    expect(within(dialog).queryByLabelText("Maximum hands per rubber")).toBeNull();
+    expect(within(dialog).getByRole("checkbox", { name: "Bid with one tap" })).toBeTruthy();
   }
 };
 

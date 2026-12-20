@@ -62,6 +62,7 @@ export type OnlineTableProps = {
   onRecentHands(): void; connect?: typeof defaultConnect;
   /** Opens the game menu on arrival (the UI previews show it this way). */
   menuOpen?: boolean;
+  initialSettingsOpen?: boolean;
   /** A session supplied by a parent, or null for an explicit guest/preview. Omit to restore the session. */
   account?: AccountSession | null;
   /** Opens the Rubber score dialog on arrival (the UI previews show it this way). */
@@ -306,7 +307,7 @@ export function OnlineTable({ storage, onLeave, ...props }: OnlineTableProps) {
   return <ConnectedTable {...props} storage={storage} onLeave={onLeave} {...(props.observer ? {} : { identity: account ?? identity! })} observer={props.observer === true} />;
 }
 
-function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, identity, observer = false, benchmarkAdmin = benchmarkAdminApi, connect = defaultConnect, menuOpen = false, rubberOpen = false, initialReviewAt, initialQueued, initialSelectedCall }: Omit<OnlineTableProps, "observer"> & { identity?: Identity | AccountSession; observer?: boolean }) {
+function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, identity, observer = false, benchmarkAdmin = benchmarkAdminApi, connect = defaultConnect, menuOpen = false, initialSettingsOpen = false, rubberOpen = false, initialReviewAt, initialQueued, initialSelectedCall }: Omit<OnlineTableProps, "observer"> & { identity?: Identity | AccountSession; observer?: boolean }) {
   const accountIdentity = identity && "playerId" in identity ? identity : undefined;
   const playerId = accountIdentity?.playerId;
   const [ownCharacters, setOwnCharacters] = useState<readonly OwnCharacter[]>(() => charactersFor(loadOwnCharacters(storage), playerId));
@@ -371,7 +372,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
   const [handLayout, setHandLayout] = useState(() => loadHandLayout(storage));
   const [confirmCallsOn, setConfirmCallsOn] = useState(() => loadConfirmCalls(storage));
   const [biddingHistoryOrder, setBiddingHistoryOrder] = useState(() => loadBiddingHistoryOrder(storage));
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(initialSettingsOpen);
   const settingsItem: GameMenuItem = { id: "settings", label: "Settings", onSelect: () => setSettingsOpen(true) };
   // A take-back is on its way; the view it brings is remembered so a forced card there waits for the player.
   const takeBackSent = useRef(false);
