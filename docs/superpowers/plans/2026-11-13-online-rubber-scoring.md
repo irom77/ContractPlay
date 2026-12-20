@@ -20,3 +20,7 @@ Goal: online tables score rubber bridge, as solo play does, by default for new t
 - `packages/table/src/hand.test.ts` "rubber scoring": dealer and vulnerability, passed-out hands, vulnerability after a game, new rubber after a win, played hands recorded, legacy tables.
 - Server: default scoring, explicit running totals, invalid scoring refused, full hand scored on the rubber.
 - Client: lobby scoring choice and labels; preview expectations for the result and Rubber score screens and the game menu.
+
+## Hand limit extension (2026-12-20)
+
+Store the optional limit on the rubber and carry it across online deals and resets. Core scoring settles unfinished rubbers and records the final deal even for a draw. Use that deal to reset the table and participant tracking. Report draws as half a point to the rating system.

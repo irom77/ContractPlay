@@ -64,7 +64,7 @@ function breakdownLines(hand: RubberHand, summary: RubberSummary, names: SideNam
   const gameIndex = summary.games.findIndex((game) => game.wonOn === hand.handId);
   const game = summary.games[gameIndex];
   if (game?.winner) lines.push(<>{names[game.winner].short} win game {gameIndex + 1}</>);
-  if (summary.wonOn === hand.handId && summary.winner) {
+  if (summary.wonOn === hand.handId && summary.rubberBonus && summary.winner) {
     lines.push(<>{names[summary.winner].short}: <strong>+{summary.rubberBonus}</strong> rubber bonus ({summary.gamesWon[summary.winner]}–{summary.gamesWon[other(summary.winner)]} in games)</>);
   }
   return lines;
@@ -91,16 +91,18 @@ export function Scorecard({ summary, hands, names = compassSideNames, passedOut 
   passedOut?: boolean;
   actions?: ReactNode;
 }) {
+  passedOut = passedOut || !!hands.at(-1)?.passedOut;
   const last = passedOut ? undefined : hands.at(-1);
   const winner = summary.winner;
-  const dealsPlayed = hands.length + (passedOut ? 1 : 0);
-  const status = `${plural(dealsPlayed, "deal")} played · Games: ${names.NS.short} ${summary.gamesWon.NS}, ${names.EW.short} ${summary.gamesWon.EW} · ${summary.vulnerability === "None" ? "Neither side" : summary.vulnerability === "Both" ? "Both sides" : names[summary.vulnerability].short} vulnerable`;
+  const dealsPlayed = summary.maxHands ? hands.filter(hand => !hand.invalidated).length : hands.length + (passedOut ? 1 : 0);
+  const status = `${summary.maxHands ? `${dealsPlayed} of ${summary.maxHands} deals` : plural(dealsPlayed, "deal")} played · Games: ${names.NS.short} ${summary.gamesWon.NS}, ${names.EW.short} ${summary.gamesWon.EW} · ${summary.vulnerability === "None" ? "Neither side" : summary.vulnerability === "Both" ? "Both sides" : names[summary.vulnerability].short} vulnerable`;
   const lead: Side | undefined = summary.totals.NS === summary.totals.EW ? undefined : summary.totals.NS > summary.totals.EW ? "NS" : "EW";
   const lines = last ? breakdownLines(last, summary, names) : [];
   const lastLabel = last?.detail ? <>{contractText(last.detail.contract)} by {seatName(last.detail.contract.declarer)}</> : null;
-  return <section className={`scorecard ${winner ? "scorecard-final" : ""}`} aria-label="Scorecard">
-    {winner ? <header className="pad-result" role="status">
-      <h3>{names[winner].short} win the rubber <span className="pad-result-games">{summary.gamesWon[winner]}–{summary.gamesWon[other(winner)]}</span></h3>
+  return <section className={`scorecard ${summary.wonOn ? "scorecard-final" : ""}`} aria-label="Scorecard">
+    {summary.wonOn ? <header className="pad-result" role="status">
+      {summary.unfinishedBonuses ? <h3>{winner ? names[winner].short + " win on points" : "Draw"} · Hand limit reached ({summary.maxHands})</h3> : winner ?
+      <h3>{names[winner].short} win the rubber <span className="pad-result-games">{summary.gamesWon[winner]}–{summary.gamesWon[other(winner)]}</span></h3> : null}
       <p>Final score {names.NS.short} {summary.totals.NS} · {names.EW.short} {summary.totals.EW}{lead ? ` · ${names[lead].short} by ${Math.abs(summary.totals.NS - summary.totals.EW)} points` : " · level on points"}</p>
     </header> : <p className="pad-status">{status}</p>}
     <div className="pad" role="group" aria-label="Rubber scorecard">
@@ -109,7 +111,7 @@ export function Scorecard({ summary, hands, names = compassSideNames, passedOut 
         {sides.map((side) => <div key={side} className="pad-cell"><Entries entries={summary.aboveEntries[side]} lastHandId={last?.handId} label={`${names[side].short} above the line`} /></div>)}
       </div>
       <div className="pad-line" role="separator" aria-label="The line" />
-      {summary.games.map((game, index) => <div key={index} className="pad-game" aria-label={`Game ${index + 1}${game.winner ? `, won by ${names[game.winner].short}` : ", in play"}`}>
+      {summary.games.map((game, index) => <div key={index} className="pad-game" aria-label={`Game ${index + 1}${game.winner ? `, won by ${names[game.winner].short}` : summary.unfinishedBonuses ? ", unfinished" : ", in play"}`}>
         <div className="pad-row pad-below">
           {sides.map((side) => <div key={side} className="pad-cell"><Entries entries={game.entries[side]} lastHandId={last?.handId} label={`${names[side].short} game ${index + 1}`} /></div>)}
         </div>
@@ -122,6 +124,10 @@ export function Scorecard({ summary, hands, names = compassSideNames, passedOut 
       </div>
     </div>
     <section className="pad-breakdown" aria-label="Last hand's points">
+      {summary.unfinishedBonuses && sides.map(side => {
+        const bonus = summary.unfinishedBonuses![side];
+        return bonus ? <p key={side}>{names[side].short} {bonus >= 300 && "+300 for one game"} {bonus % 300 === 100 && "+100 for part-score"}</p> : null;
+      })}
       {passedOut ? <p>Passed out: no score.</p>
         : last ? <>
           {lastLabel ? <p className="pad-breakdown-title">Last hand: {lastLabel}</p> : null}

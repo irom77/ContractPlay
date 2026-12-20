@@ -93,7 +93,7 @@ export class TableObject extends DurableObject<Env> {
   private state: TableState | null | undefined;
 
   /** Creates the table; undefined when one already exists under this id. */
-  async create(input: { id: string; name: string; style: TableStyle; mode?: TableMode; scoring?: TableScoring; aggression?: Aggression; listed: boolean }): Promise<TableSummary | undefined> {
+  async create(input: { id: string; name: string; style: TableStyle; mode?: TableMode; scoring?: TableScoring; maxHands?: number; aggression?: Aggression; listed: boolean }): Promise<TableSummary | undefined> {
     if (await this.load()) return undefined;
     const state = createTable({ ...input, at: Date.now() });
     await this.save(state);
@@ -556,12 +556,12 @@ export class TableObject extends DurableObject<Env> {
   private completedRubberOutcomes(state: TableState): PlayerSessionOutcome[] {
     if (state.scoring !== "rubber" || !state.rubberTracking || !state.rubberParticipants || !state.rubber) return [];
     const summary = summarizeRubber(state.rubber);
-    if (!summary.winner || !summary.wonOn || state.rubber.hands.some(hand => hand.invalidated)) return [];
+    if (!summary.wonOn || state.rubber.hands.some(hand => hand.invalidated)) return [];
     const sessionId = `${state.id}:rubber:${summary.wonOn}`;
     return state.rubberParticipants.map(({ player, side }) => {
       const tally = state.rubberWeights?.find(w => w.player === player);
       return { ...(tally && tally.sum < tally.count ? { weight: tally.sum / tally.count } : {}),
-        playerId: player, sessionId, format: "rubber", side, outcome: side === summary.winner ? 1 : 0, completedAt: state.turnSince };
+        playerId: player, sessionId, format: "rubber", side, outcome: !summary.winner ? 0.5 : side === summary.winner ? 1 : 0, completedAt: state.turnSince };
     });
   }
 

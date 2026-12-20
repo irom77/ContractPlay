@@ -67,3 +67,10 @@ describe("Scorecard", () => {
     expect(playerSideNames(() => undefined).NS.heading).toBe("North–South");
   });
 });
+
+it("shows the unfinished rubber award and final total", () => {
+  const card = show({ maxHands: 1, hands: [scoreRubberHand("a", { level: 2, strain: "spades", declarer: "east", doubled: 0 }, 8, "None")] });
+  expect(card.getByRole("status").textContent).toContain("E–W win on points");
+  expect(card.getByRole("status").textContent).toContain("E–W 160");
+  expect(card.getByText(/100 for part-score/)).toBeTruthy();
+});

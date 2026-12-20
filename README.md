@@ -84,6 +84,10 @@ ContractPlay currently provides a responsive browser table for local deals, conf
 
 Windows and macOS desktop builds are on hold and will probably be deprecated in favour of the web app: their installer workflows still exist, but they are no longer a target and get no new work. iOS and iPadOS are paused too: the Tauri host still supports them, but CI no longer builds them (see the [platform delivery guide](docs/platform-delivery.md) to resume). The web app and online tables are deployed together to Cloudflare at https://contractplay.niuk.workers.dev. The old GitHub Pages copy has no online entry and is no longer updated. Signed and physical-device builds remain pending their documented setup steps, and `bridge.romaniuk.us` is not set up. Voice and video chat remain planned. See the [platform delivery guide](docs/platform-delivery.md), [roadmap](TODO.md), and [change history](CHANGES.md).
 
+## Rubber hand limit
+
+Choose **Maximum hands per rubber** before starting a solo rubber or creating an online table. Unlimited is the default. With a limit (1–100), passed-out deals count and invalidated hands are excluded. Winning a second game by the last deal earns the usual rubber bonus. Otherwise, the only side with a game earns 300 points and the only side with a current part-score earns 100. Both bonuses can go to the same side. The higher total wins, with equal totals a draw.
+
 ## Project structure
 
 ```text

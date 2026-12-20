@@ -893,11 +893,11 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
     const replayGame = game.phase === "complete" ? savedHandFrom(view, "preview", "")?.game : undefined;
     const resultActions = <>
       <div className="hand-actions" role="group" aria-label="Hand actions">
-        <DealButton view={view} newRubber={!!rubberSummary?.winner} send={send} />
+        <DealButton view={view} newRubber={!!rubberSummary?.wonOn} send={send} />
         {replayGame && <ExpertReplayButton key={view.handNumber} game={replayGame} bottomSeat={resultSeat} biddingStyle={view.style} />}
         {rubberSummary ? <button className="secondary-button" type="button" onClick={() => setClosedResult(view.handNumber)}>Close</button> : null}
       </div>
-      {rubberSummary?.winner && <div className="hand-actions" role="group" aria-label="Table navigation">
+      {rubberSummary?.wonOn && <div className="hand-actions" role="group" aria-label="Table navigation">
         <button className="secondary-button" type="button" onClick={onLeave}>Back to lobby</button>
         {yourSeat ? <button className="secondary-button" type="button" disabled={status !== "open" || leaving} onClick={() => { setLeaving(true); send({ type: "leave" }); }}>Leave the table</button> : null}
       </div>}

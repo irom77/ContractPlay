@@ -19,7 +19,7 @@ const seatsFor = (state: TableState, viewer?: PlayerId): Record<Seat, SeatInfo> 
 
 export function summaryOf(state: TableState): TableSummary {
   const seats = seatsFor(state);
-  return { id: state.id, ...(state.benchmark ? { benchmark: true } : {}), name: state.name, style: state.style, mode: state.mode ?? "auction", scoring: scoringOf(state), aggression: state.aggression ?? "normal", seats, handInProgress: !betweenHands(state) };
+  return { id: state.id, ...(state.benchmark ? { benchmark: true } : {}), name: state.name, style: state.style, mode: state.mode ?? "auction", scoring: scoringOf(state), ...(state.rubber?.maxHands ? { maxHands: state.rubber.maxHands } : {}), aggression: state.aggression ?? "normal", seats, handInProgress: !betweenHands(state) };
 }
 
 /**

@@ -194,7 +194,7 @@ export async function getPlayerRatingHistory(baseUrl: string, publicId: string):
   return ((await response.json()) as { history: PlayerRatingHistory }).history;
 }
 
-export async function createTable(baseUrl: string, input: { name: string; style: TableStyle; mode?: TableMode; scoring: TableScoring; aggression?: Aggression; listed: boolean }): Promise<{ id: string } | { error: string }> {
+export async function createTable(baseUrl: string, input: { name: string; style: TableStyle; mode?: TableMode; scoring: TableScoring; maxHands?: number; aggression?: Aggression; listed: boolean }): Promise<{ id: string } | { error: string }> {
   try {
     const response = await fetch(`${baseUrl}/api/tables`, {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(input)

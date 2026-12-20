@@ -122,7 +122,7 @@ export function SeatingPanel({ view, own, totals, rubberSummary, rubberHand, sco
               </div>;
             })}
           </div>
-          {view.handInProgress ? null : <DealButton view={view} newRubber={!!rubberSummary?.winner} className="primary-button online-deal" send={send} />}
+          {view.handInProgress ? null : <DealButton view={view} newRubber={!!rubberSummary?.wonOn} className="primary-button online-deal" send={send} />}
         </div>
         {statusLine}
       </section>

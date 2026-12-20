@@ -1,3 +1,4 @@
+import { isRubberLimit } from "@contractplay/core";
 import { isValidDeal, RANKS, SEATS, SUITS, type Deal, type GameAction, type GameState, type HandRecord, type Rubber, type Seat, type Suit, type TravellerRow, MAX_MULTIPLICITY } from "@contractplay/core";
 
 const storageKey = "contractplay.solo";
@@ -222,6 +223,7 @@ function isSidePoints(value: unknown): boolean {
 function isRubber(value: unknown): value is Rubber {
   return isRecord(value) && Array.isArray(value.hands) &&
     value.hands.every((hand) => isRecord(hand) && typeof hand.handId === "string" && isSidePoints(hand.below) && isSidePoints(hand.above)) &&
+    (value.maxHands === undefined || isRubberLimit(value.maxHands)) &&
     (value.lastDealer === undefined || isSeat(value.lastDealer)) &&
     (value.activeHandId === undefined || typeof value.activeHandId === "string");
 }

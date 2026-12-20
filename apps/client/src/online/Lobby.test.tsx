@@ -293,9 +293,10 @@ describe("Lobby", () => {
     await user.type(name, "Evening");
     await user.selectOptions(screen.getByLabelText("Bidding style"), "2/1");
     await user.selectOptions(screen.getByLabelText("Game mode"), "minibridge");
+    await user.selectOptions(screen.getByLabelText("Maximum hands per rubber"), "12");
     await user.click(screen.getByLabelText("Show in lobby"));
     await user.click(screen.getByRole("button", { name: "Play" }));
-    expect(createTable).toHaveBeenCalledWith("https://x.test", { name: "Evening", style: "2/1", mode: "minibridge", scoring: "rubber", aggression: "normal", listed: false });
+    expect(createTable).toHaveBeenCalledWith("https://x.test", { name: "Evening", style: "2/1", mode: "minibridge", scoring: "rubber", maxHands: 12, aggression: "normal", listed: false });
     await waitFor(() => expect(onOpenTable).toHaveBeenCalledWith("NEW123"));
     expect(onPlaySolo).not.toHaveBeenCalled();
   });

@@ -1,3 +1,4 @@
+import { isRubberLimit } from "@contractplay/core";
 import { AGGRESSIONS, type Aggression, type BotTraits, type GameMode, type Seat, type SkillLevel } from "@contractplay/core";
 import { BOT_CHARACTERS, type BotCharacter } from "@contractplay/bots";
 import { isOwnCharacterId, type OwnCharacter } from "@contractplay/persistence";
@@ -12,7 +13,7 @@ export type BotCast = Readonly<{ partner: CastChoice; left: CastChoice; right: C
 export const CAST_ROLES = ["partner", "left", "right"] as const;
 export type CastRole = typeof CAST_ROLES[number];
 /** How the next solo hand is set up; the lobby's Play panel writes it and solo reads it. */
-export type SoloSetup = Readonly<{ opponents: SoloOpponents; seat: Seat; botSkill: SkillLevel; biddingStyle: "SAYC" | "2/1"; gameMode: GameMode; botAggression: Aggression; cast: BotCast; scoring: SoloScoring }>;
+export type SoloSetup = Readonly<{ opponents: SoloOpponents; seat: Seat; botSkill: SkillLevel; biddingStyle: "SAYC" | "2/1"; gameMode: GameMode; botAggression: Aggression; cast: BotCast; scoring: SoloScoring; maxHands?: number | undefined }>;
 
 export const customCast: BotCast = { partner: "custom", left: "custom", right: "custom" };
 export const defaultSoloSetup: SoloSetup = { opponents: "bots", seat: "north", botSkill: "beginner", biddingStyle: "SAYC", gameMode: "auction", botAggression: "normal", cast: customCast, scoring: "rubber" };
@@ -78,6 +79,7 @@ export function loadSoloSetup(storage: Pick<Storage, "getItem">): SoloSetup {
     biddingStyle: pick<"SAYC" | "2/1">(stored.biddingStyle, ["SAYC", "2/1"], defaultSoloSetup.biddingStyle),
     gameMode: pick<GameMode>(stored.gameMode, ["auction", "minibridge"], defaultSoloSetup.gameMode),
     botAggression: pick(stored.botAggression, AGGRESSIONS, defaultSoloSetup.botAggression),
+    ...(isRubberLimit(stored.maxHands) ? { maxHands: stored.maxHands } : {}),
     cast: readCast(stored.cast),
     scoring: read(storage, scoringKey) === "single" ? "single" : "rubber"
   };

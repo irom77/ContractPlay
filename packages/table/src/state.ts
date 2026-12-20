@@ -98,8 +98,9 @@ export const UNVISITED_TABLE_MS = 600_000;
 /** How a table scores; tables stored before rubber scoring keep running totals. */
 export const scoringOf = (state: TableState): TableScoring => state.scoring ?? "duplicate";
 
-export function createTable(input: { id: string; name: string; style: TableStyle; mode?: TableMode; scoring?: TableScoring; aggression?: Aggression; listed: boolean; at: number }): TableState {
+export function createTable(input: { id: string; name: string; style: TableStyle; mode?: TableMode; scoring?: TableScoring; maxHands?: number; aggression?: Aggression; listed: boolean; at: number }): TableState {
   return {
+    ...(input.maxHands && input.scoring !== "duplicate" ? { rubber: { hands: [], maxHands: input.maxHands } } : {}),
     id: input.id, name: input.name, style: input.style, mode: input.mode ?? "auction", scoring: input.scoring ?? "rubber", aggression: input.aggression ?? "normal", listed: input.listed,
     seats: { north: { kind: "empty" }, east: { kind: "empty" }, south: { kind: "empty" }, west: { kind: "empty" } },
     connections: {}, awaySince: {}, names: {}, revision: 0, handNumber: 0, totals: { ns: 0, ew: 0 },

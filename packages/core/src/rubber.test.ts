@@ -172,3 +172,25 @@ describe("rubber progress", () => {
     expect(recordRubberHand(rubber, "other", finished)).toBe(rubber);
   });
 });
+
+describe("limited rubbers", () => {
+  const game = scoreRubberHand("a", contract(4, "hearts"), 10, "None");
+  const part = scoreRubberHand("b", contract(2, "spades", "east"), 8, "NS");
+  it("settles both bonuses and lets penalties decide the result", () => {
+    const set = scoreRubberHand("c", contract(4, "hearts", "north", 1), 7, "NS");
+    expect(summarizeRubber({ maxHands: 3, hands: [game, part, set, game] })).toMatchObject({
+      totals: { NS: 420, EW: 960 }, unfinishedBonuses: { NS: 300, EW: 100 }, winner: "EW", wonOn: "c"
+    });
+  });
+  it("prioritizes a second game on the limit", () => {
+    expect(summarizeRubber({ maxHands: 2, hands: [game, { ...game, handId: "b" }] }).rubberBonus).toBe(700);
+  });
+  it("ignores invalidations and resets a tied rubber with both sides part-scored", () => {
+    const rubber = { maxHands: 2, hands: [{ ...game, invalidated: true }, part, scoreRubberHand("c", contract(2, "hearts"), 8, "None")] };
+    const summary = summarizeRubber(rubber);
+    expect(summary.winner).toBeUndefined();
+    expect(summary.totals).toEqual({ NS: 60, EW: 60 });
+    expect(summary.wonOn).toBe("c");
+    expect(nextRubberDeal(rubber, "north").rubber).toEqual({ maxHands: 2, hands: [], lastDealer: "north" });
+  });
+});

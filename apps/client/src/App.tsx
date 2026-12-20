@@ -1,3 +1,4 @@
+import { RubberLimit } from "./RubberLimit.js";
 import { GameProgress } from "./table/GameProgress.js";
 import { ExpertReplayButton } from "./table/ExpertReplay.js";
 import { Agreements } from "./table/Agreements.js";
@@ -204,10 +205,11 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   const [biddingHistoryOrder, setBiddingHistoryOrder] = useState(() => loadBiddingHistoryOrder(persistence.storage));
   // The position a take-back returned to: a forced card there waits for the player instead of replaying at once.
   const [takenBackTo, setTakenBackTo] = useState<GameState>();
+  const [maxHands, setMaxHands] = useState(initialSetup.maxHands);
   const [scoring, setScoring] = useState<ScoringFormat>(initialSetup.scoring);
   useEffect(() => {
-    if (!frozen) saveSoloSetup(persistence.storage, { opponents: playAgainstBots ? "bots" : "manual", seat: userSeat, botSkill, biddingStyle, gameMode, botAggression, cast, scoring });
-  }, [frozen, persistence, playAgainstBots, userSeat, botSkill, biddingStyle, gameMode, botAggression, cast, scoring]);
+    if (!frozen) saveSoloSetup(persistence.storage, { opponents: playAgainstBots ? "bots" : "manual", seat: userSeat, botSkill, biddingStyle, gameMode, botAggression, cast, scoring, maxHands });
+  }, [frozen, persistence, playAgainstBots, userSeat, botSkill, biddingStyle, gameMode, botAggression, cast, scoring, maxHands]);
   const [rubber, setRubber] = useState<Rubber>(() => soloData.rubber ?? emptyRubber());
   const [boardSet, setBoardSet] = useState<BoardSet | undefined>(() => soloData.boardSet);
   const [boardSetLibrary, setBoardSetLibrary] = useState<readonly BoardSetLibraryEntry[]>(() => soloData.boardSetLibrary ?? []);
@@ -627,7 +629,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     if (replayPendingRef.current) return;
     const count = handsStarted + 1;
     // Rubber deals rotate the dealer and take vulnerability from games won; a finished rubber starts a new one.
-    const rubberDeal = () => scoring === "rubber" ? nextRubberDeal(rubberRef.current, dealer) : undefined;
+    const rubberDeal = () => scoring === "rubber" ? nextRubberDeal(rubberRef.current, dealer, maxHands ?? 0) : undefined;
     let replay: Awaited<ReturnType<typeof fetchReplay>>;
     if (count % REPLAY_FREQUENCY === 0) {
       const handBefore = currentHandIdRef.current;
@@ -1033,13 +1035,14 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   };
   const closeFeedback = () => { setDialog(undefined); setFeedbackDiagnostics(undefined); setFeedbackScreenshot(undefined); };
   const rubberSummary = summarizeRubber(rubber);
-  const rubberUnderway = !!rubber.lastDealer && !rubberSummary.winner;
+  const rubberUnderway = !!rubber.lastDealer && !rubberSummary.wonOn;
   const rubberVictorySide = rubberSummary.winner;
   const rubberVictoryHand = rubberSummary.wonOn;
   const [rubberVictoryVisible, setRubberVictoryVisible] = useState(false);
   const rubberVictoryDismissedFor = useRef<string | undefined>(undefined);
   const dealSettings = <>
     <label>Scoring<select aria-label="Scoring" value={scoring} onChange={(event) => chooseScoring(event.target.value as ScoringFormat)}><option value="rubber">Rubber bridge</option><option value="single">Single deals</option></select></label>
+    {scoring === "rubber" && !rubberUnderway ? <RubberLimit value={maxHands} onChange={setMaxHands} /> : null}
     {scoring === "single" || !rubberUnderway ? <label>{scoring === "rubber" ? "First dealer" : "Dealer"}<select aria-label="Dealer" value={dealer} onChange={(event) => setDealer(event.target.value as Seat)}>{seats.map((seat) => <option key={seat} value={seat}>{seatNames[seat]}</option>)}</select></label> : null}
     {scoring === "single" ? <label>Vulnerability<select aria-label="Vulnerability" value={vulnerability} onChange={(event) => setVulnerability(event.target.value as Vulnerability)}>{vulnerabilities.map((value) => <option key={value} value={value}>{value === "None" ? "None" : value === "Both" ? "Both" : `${value} vulnerable`}</option>)}</select></label> : null}
     <label>Opponents<select aria-label="Opponents" value={playAgainstBots ? "bots" : "manual"} onChange={(event) => setPlayAgainstBots(event.target.value === "bots")}><option value="manual">Manual table</option><option value="bots">Bots</option></select></label>
@@ -1218,11 +1221,11 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     : null;
   const scorecardActions = <>
     <div className="hand-actions" role="group" aria-label="Hand actions">
-      <button className="primary-button" type="button" autoFocus disabled={replayPending} onClick={startHand}>{rubberSummary.winner ? "Play another rubber" : "Next deal"}</button>
+      <button className="primary-button" type="button" autoFocus disabled={replayPending} onClick={startHand}>{rubberSummary.wonOn ? "Play another rubber" : "Next deal"}</button>
       {expertReplay}
       <button className="secondary-button" type="button" onClick={() => setClosedScorecard(currentHandId)}>Close</button>
     </div>
-    {rubberSummary.winner && online ? <button className="secondary-button" type="button" onClick={goOnline}>Online tables</button> : null}
+    {rubberSummary.wonOn && online ? <button className="secondary-button" type="button" onClick={goOnline}>Online tables</button> : null}
     {(() => {
       const saved = soloData.completedHands.find((hand) => hand.id === currentHandId);
       const invalidated = !!saved?.pbnMetadata?.invalidated || !!saved?.pbnMetadata?.tags?.some((tag) => tag.name.toLowerCase() === "invalidated" && tag.value.toLowerCase() === "yes") ||

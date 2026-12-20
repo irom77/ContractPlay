@@ -1,3 +1,4 @@
+import { RubberLimit } from "../RubberLimit.js";
 import { ContractPlayBrand } from "../ContractPlayBrand.js";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { loadSoloData, type OwnCharacter, type StorageLike } from "@contractplay/persistence";
@@ -331,6 +332,7 @@ function LobbyTables({ resultsSynced, expandedPanels, identity, baseUrl, storage
   const [tableName, setTableName] = useState<string | undefined>();
   const [style, setStyle] = useState<TableStyle>("SAYC");
   const [tableMode, setTableMode] = useState<TableMode>("auction");
+  const [maxHands, setMaxHands] = useState<number>();
   const [scoring, setScoring] = useState<TableScoring>("rubber");
   const [aggression, setAggression] = useState<Aggression>("normal");
   const [listed, setListed] = useState(true);
@@ -407,7 +409,7 @@ function LobbyTables({ resultsSynced, expandedPanels, identity, baseUrl, storage
     setCreateError(undefined);
     let result: { id: string } | { error: string };
     try {
-      result = await api.createTable(baseUrl, { name, style, mode: tableMode, scoring, aggression, listed });
+      result = await api.createTable(baseUrl, { name, style, mode: tableMode, scoring, ...(scoring === "rubber" && maxHands ? { maxHands } : {}), aggression, listed });
     } catch {
       result = { error: "failed" };
     }
@@ -508,7 +510,7 @@ function LobbyTables({ resultsSynced, expandedPanels, identity, baseUrl, storage
                 <div className="lobby-table-head">
                   <strong>{table.name}</strong>
                   {table.benchmark ? <span className="benchmark-badge">Bot benchmark</span> : null}
-                  <span className="quiet-copy">{table.mode === "minibridge" ? "MiniBridge" : table.style} · {scoringNames[table.scoring ?? "duplicate"]}{table.aggression && table.aggression !== "normal" ? ` · ${aggressionNames[table.aggression]} bots` : ""}</span>
+                  <span className="quiet-copy">{table.mode === "minibridge" ? "MiniBridge" : table.style} · {scoringNames[table.scoring ?? "duplicate"]}{table.maxHands ? ` · Max ${table.maxHands} hands` : ""}{table.aggression && table.aggression !== "normal" ? ` · ${aggressionNames[table.aggression]} bots` : ""}</span>
                   {table.handInProgress ? <span className="lobby-playing">Playing</span> : null}
                 </div>
                 <ul className="lobby-seats">
@@ -560,12 +562,14 @@ function LobbyTables({ resultsSynced, expandedPanels, identity, baseUrl, storage
             <label>Bidding style<select aria-label="Bidding style" value={soloSetup.biddingStyle} onChange={(event) => chooseSolo({ biddingStyle: event.target.value as SoloSetup["biddingStyle"] })}><option value="SAYC">SAYC</option><option value="2/1">2/1</option></select></label>
             {soloResumes ? <p className="quiet-copy">Your unfinished solo hand will resume; these settings apply from the next deal.</p> : null}
             <label>Scoring<select aria-label="Scoring" value={soloSetup.scoring} onChange={(event) => chooseSolo({ scoring: event.target.value as SoloSetup["scoring"] })}><option value="rubber">Rubber bridge</option><option value="single">Single deals</option></select></label>
+            {soloSetup.scoring === "rubber" && <RubberLimit value={soloSetup.maxHands} onChange={maxHands => chooseSolo({ maxHands })} />}
           </> : <>
             <label>Table name<input aria-label="Table name" value={effectiveName} maxLength={40} onChange={(event) => { setCreateError(undefined); setTableName(event.target.value); }} /></label>
             <label>Bidding style<select aria-label="Bidding style" value={style} onChange={(event) => { setCreateError(undefined); setStyle(event.target.value as TableStyle); }}><option value="SAYC">SAYC</option><option value="2/1">2/1</option></select></label>
             <label>Game mode<select aria-label="Game mode" value={tableMode} onChange={(event) => { setCreateError(undefined); setTableMode(event.target.value as TableMode); }}><option value="auction">Auction</option><option value="minibridge">MiniBridge</option></select></label>
             <label>Bot aggressiveness<select aria-label="Bot aggressiveness" value={aggression} onChange={(event) => { setCreateError(undefined); setAggression(event.target.value as Aggression); }}>{aggressionOptions}</select></label>
             <label>Scoring<select aria-label="Scoring" value={scoring} onChange={(event) => { setCreateError(undefined); setScoring(event.target.value as TableScoring); }}><option value="rubber">{scoringNames.rubber}</option><option value="duplicate">{scoringNames.duplicate}</option></select></label>
+            {scoring === "rubber" && <RubberLimit value={maxHands} onChange={setMaxHands} />}
             <label className="lobby-check"><input type="checkbox" aria-label="Show in lobby" checked={listed} onChange={(event) => { setCreateError(undefined); setListed(event.target.checked); }} />Show in lobby</label>
           </>}
           <button className="primary-button" type="submit" disabled={creating || (mode === "people" && effectiveName.trim() === "")}>Play</button>

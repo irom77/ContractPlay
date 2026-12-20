@@ -638,3 +638,15 @@ describe("trusted all-bot session starts", () => {
     expect(dealBotSessionHand(dealBotSessionHand(state, board, 10).state, { ...board, index: 1 }, 11).refused).toBe("not-ready");
   });
 });
+
+it("counts a passed-out deal and starts a new rubber after a draw", () => {
+  const table = { ...fourHumans(), rubber: { maxHands: 1, hands: [] } };
+  let state = sendOk(table, "p0", { type: "deal" }, 1, seededRandom(2));
+  for (let i = 0; i < 4; i++) {
+    const seat = state.game!.currentActor;
+    state = sendOk(state, `p${SEATS.indexOf(seat)}`, act(state, pass(seat)));
+  }
+  expect(state.rubber?.hands).toMatchObject([{ passedOut: true }]);
+  const next = sendOk(othersReady(state, "p0"), "p0", { type: "deal" }, 2, seededRandom(3));
+  expect(next.rubber).toMatchObject({ maxHands: 1, lastDealer: "north", hands: [] });
+});

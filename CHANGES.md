@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.36 - 2026-12-20
+
+- Choose a maximum of 1–100 hands for solo or online rubber bridge, or leave it unlimited. If neither side wins two games by the limit, the scorecard adds unfinished-rubber bonuses and shows the winner on points or a draw.
+
 ## 0.1.35 - 2026-12-20
 
 - After a weak two opening, bots and hints now consider raising partner’s major to game even when the next opponent bids another suit. For example, after 2♦–2♥–3♣, West can show support with 4♥.

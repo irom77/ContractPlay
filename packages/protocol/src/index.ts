@@ -24,7 +24,7 @@ export type SeatInfo =
     autoPlay?: true; hints?: true };
 
 /** `aggression`: how every bot and stand-in at the table bids and plays; missing from servers that predate it, and then Normal. */
-export type TableSummary = { id: string; benchmark?: true; name: string; style: TableStyle; mode?: TableMode; scoring: TableScoring; aggression?: Aggression; seats: Record<Seat, SeatInfo>; handInProgress: boolean };
+export type TableSummary = { id: string; benchmark?: true; name: string; style: TableStyle; mode?: TableMode; scoring: TableScoring; maxHands?: number; aggression?: Aggression; seats: Record<Seat, SeatInfo>; handInProgress: boolean };
 
 /** A lobby entry; `youHost` is set only on the tables the signed-in caller hosts, so they can rename them from the lobby. */
 export type LobbyTable = TableSummary & { youHost?: true };

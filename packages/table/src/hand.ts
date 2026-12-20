@@ -93,7 +93,7 @@ function startHand(state: TableState, at: number, random?: () => number): Outcom
     let game = createGameState({ deal, dealer: replayBoard?.record.dealer ?? next.dealer, vulnerability: next.vulnerability, mode: state.mode ?? "auction" });
     game = autoSelectMiniBridgeContract(game);
     const rubber = { ...next.rubber, activeHandId: rubberHandId(handNumber) };
-    const newRubber = state.handNumber === 0 || summarizeRubber(state.rubber ?? emptyRubber()).winner !== undefined;
+    const newRubber = state.handNumber === 0 || summarizeRubber(state.rubber ?? emptyRubber()).wonOn !== undefined;
     const tracking = newRubber || state.rubberTracking === true;
     const previous = newRubber ? [] : state.rubberParticipants ?? [];
     const rubberHandParticipants = SEATS.flatMap(seat => {
@@ -171,7 +171,7 @@ export function record(state: TableState, action: GameAction, at: number, byHuma
   const game = result.state;
   const trickJustCompleted = action.type === "play" && game.phase === "play" && game.currentTrick.length === 0;
   let totals = state.totals;
-  const rubber = state.rubber && game.phase === "complete" ? { rubber: recordRubberHand(state.rubber, rubberHandId(state.handNumber), game) } : {};
+  const rubber = state.rubber && (game.phase === "complete" || game.phase === "passed-out") ? { rubber: recordRubberHand(state.rubber, rubberHandId(state.handNumber), game) } : {};
   const decisions = decisionsAfter(state, action, deciderOf(state, action.seat));
   const weights = [...(state.rubberWeights ?? [])];
   if (game.phase === "complete" && state.rubberTracking) {
