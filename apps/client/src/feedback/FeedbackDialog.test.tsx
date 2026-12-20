@@ -63,4 +63,16 @@ describe("FeedbackDialog", () => {
     expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("It stopped");
     expect((screen.getByLabelText("What happened or what would you like?") as HTMLTextAreaElement).value).toBe("The call did not appear.");
   });
+
+  it("explains the hourly limit instead of blaming the connection", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 429 })));
+    render(<FeedbackDialog baseUrl="https://contractplay.example" diagnostics={diagnostics} onClose={() => {}} />);
+    await userEvent.type(screen.getByLabelText("Title"), "Another idea");
+    await userEvent.type(screen.getByLabelText("What happened or what would you like?"), "One more report.");
+    await userEvent.click(screen.getByRole("button", { name: "Send feedback" }));
+    const alert = (await screen.findByRole("alert")).textContent ?? "";
+    expect(alert).toContain("You've sent a lot of feedback in the last hour");
+    expect(alert).not.toContain("connection");
+    expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Another idea");
+  });
 });

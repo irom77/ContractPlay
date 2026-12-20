@@ -4,6 +4,7 @@ import { requireAdmin } from "./admin-routes.js";
 import { isRecord, readLimited } from "./deal-input.js";
 
 const HOUR = 60 * 60_000;
+const REPORTS_PER_HOUR = 20;
 const MAX_BODY_BYTES = 900 * 1024;
 const MAX_TITLE = 120;
 const MAX_DESCRIPTION = 5_000;
@@ -72,7 +73,7 @@ async function submit(request: Request, env: Env): Promise<Response> {
 
   const ip = request.headers.get("CF-Connecting-IP") ?? "unknown";
   const key = await hash(`feedback:${ip}`);
-  if (!await new AuthStore(env.DB).admitAuthAttempt(key, Date.now(), HOUR, 5)) return json({ error: "too-many-requests" }, 429);
+  if (!await new AuthStore(env.DB).admitAuthAttempt(key, Date.now(), HOUR, REPORTS_PER_HOUR)) return json({ error: "too-many-requests" }, 429);
   const id = crypto.randomUUID();
   await env.DB.prepare(`INSERT INTO feedback_reports (id, kind, contact_email, title, description, diagnostics_json, screenshot_data_url, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`).bind(id, report.kind, report.contactEmail, report.title, report.description, report.diagnostics,

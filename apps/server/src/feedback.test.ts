@@ -99,10 +99,10 @@ describe("feedback report intake", () => {
     expect((await submit(oversized)).status).toBe(400);
   });
 
-  it("limits each address to five reports per hour", async () => {
+  it("limits each address to twenty reports per hour", async () => {
     const responses = [];
-    for (let index = 0; index < 6; index += 1) responses.push(await submit(report({ title: `Report ${index}` }), "192.0.2.8"));
-    expect(responses.map((response) => response.status)).toEqual([201, 201, 201, 201, 201, 429]);
+    for (let index = 0; index < 21; index += 1) responses.push(await submit(report({ title: `Report ${index}` }), "192.0.2.8"));
+    expect(responses.map((response) => response.status)).toEqual([...Array(20).fill(201), 429]);
   });
 });
 

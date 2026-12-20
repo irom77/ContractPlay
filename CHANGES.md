@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.41 - 2026-12-20
+
+- You can now send up to 20 feedback reports an hour, up from 5. If you reach the limit, the feedback form says so and keeps your message, instead of asking you to check your connection.
+
 ## 0.1.40 - 2026-12-20
 
 - The top-right status card now shows the current rubber hand in solo and online play, including the limit when set. Passed-out deals now count in unlimited solo rubbers too.

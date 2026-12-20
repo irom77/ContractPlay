@@ -41,6 +41,10 @@ export function FeedbackDialog({ baseUrl, diagnostics, screenshot: initialScreen
         body: JSON.stringify({ kind, ...(contactEmail.trim() ? { contactEmail: contactEmail.trim() } : {}), title: title.trim(), description: description.trim(),
           ...(screenshot ? { screenshot } : {}), diagnostics })
       });
+      if (response.status === 429) {
+        setError("You've sent a lot of feedback in the last hour. Please wait a while and try again; your message is still here.");
+        return;
+      }
       if (!response.ok) throw new Error("The feedback service returned an error.");
       setSent(true);
     } catch {

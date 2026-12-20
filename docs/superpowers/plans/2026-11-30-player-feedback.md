@@ -49,7 +49,7 @@ Admins can edit a report’s title and description through PATCH /api/admin/feed
 - [x] Test list/detail/delete reject unauthenticated and non-admin callers.
 - [x] Add `feedback_reports` with kind, title, description, diagnostics JSON, screenshot data URL, and created timestamp; add a newest-first index.
 - [x] Implement bounded JSON parsing and validation in `feedback.ts`; limit request body to 900 KiB, title to 120 characters, description to 5,000, diagnostics to 24 KiB, screenshot to 700 KiB JPEG data URL, and allow only `bug`/`enhancement` kinds.
-- [x] Rate-limit public POSTs to 5 reports per address per hour using hashed keys and `AuthStore.admitAuthAttempt`.
+- [x] Rate-limit public POSTs to 20 reports per address per hour (raised from 5 on 2026-12-20 after an active tester hit it), with a clear "too many reports" message in the dialog, using hashed keys and `AuthStore.admitAuthAttempt`.
 - [x] Gate `/api/admin/feedback*` with `requireAdmin`; omit screenshot in summaries and return no-store headers.
 - [x] Route the endpoints from `apps/server/src/index.ts` and add the migration to server test setup.
 - [x] Run `pnpm --filter @contractplay/server test` and confirm new and existing server tests pass.
