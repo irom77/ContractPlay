@@ -449,6 +449,8 @@ describe("bridge table", () => {
 
     chooseMenu("Settings");
     expect(within(screen.getByRole("dialog", { name: "Settings" })).getByLabelText("Scoring")).toBeTruthy();
+    await user.selectOptions(screen.getByLabelText("Maximum hands per rubber"), "12");
+    expect(loadSoloData(window.localStorage).rubber?.maxHands).toBe(12);
     await user.click(screen.getByRole("button", { name: "Close" }));
     chooseMenu("Scores");
     expect(within(screen.getByRole("dialog", { name: "Scores" })).getByRole("region", { name: "Scorecard" })).toBeTruthy();

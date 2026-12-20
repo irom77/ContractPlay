@@ -164,9 +164,10 @@ describe("OnlineTable seating", () => {
   it("offers the shared Settings panel from the seating screen", async () => {
     const user = userEvent.setup();
     const service = setup();
-    service.push(tableView({ yourSeat: "north", seats: seatedNorth }));
+    service.push(tableView({ yourSeat: "north", seats: seatedNorth, scoring: "rubber", rubber: { hands: [], maxHands: 12 } }));
     await user.click(screen.getByLabelText("Game menu", { selector: "summary" }));
     await user.click(within(screen.getByRole("group", { name: "Game menu", hidden: true })).getByRole("button", { name: "Settings", hidden: true }));
+    expect(screen.getByText(/Maximum hands per rubber/).textContent).toContain("12");
     expect(screen.getByRole("dialog", { name: "Settings" })).toBeTruthy();
     expect(screen.queryByLabelText("Replay deals")).toBeNull();
   });

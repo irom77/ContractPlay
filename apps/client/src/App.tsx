@@ -1042,7 +1042,17 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   const rubberVictoryDismissedFor = useRef<string | undefined>(undefined);
   const dealSettings = <>
     <label>Scoring<select aria-label="Scoring" value={scoring} onChange={(event) => chooseScoring(event.target.value as ScoringFormat)}><option value="rubber">Rubber bridge</option><option value="single">Single deals</option></select></label>
-    {scoring === "rubber" && !rubberUnderway ? <RubberLimit value={maxHands} onChange={setMaxHands} /> : null}
+    {scoring === "rubber" ? <RubberLimit value={rubberUnderway ? rubber.maxHands : maxHands}
+      minimum={rubberUnderway ? rubber.hands.filter(hand => !hand.invalidated).length + 1 : 1}
+      onChange={limit => {
+        setMaxHands(limit);
+        if (rubberUnderway) setRubber(current => {
+          const next = { ...current };
+          if (limit) next.maxHands = limit;
+          else delete next.maxHands;
+          return next;
+        });
+      }} /> : null}
     {scoring === "single" || !rubberUnderway ? <label>{scoring === "rubber" ? "First dealer" : "Dealer"}<select aria-label="Dealer" value={dealer} onChange={(event) => setDealer(event.target.value as Seat)}>{seats.map((seat) => <option key={seat} value={seat}>{seatNames[seat]}</option>)}</select></label> : null}
     {scoring === "single" ? <label>Vulnerability<select aria-label="Vulnerability" value={vulnerability} onChange={(event) => setVulnerability(event.target.value as Vulnerability)}>{vulnerabilities.map((value) => <option key={value} value={value}>{value === "None" ? "None" : value === "Both" ? "Both" : `${value} vulnerable`}</option>)}</select></label> : null}
     <label>Opponents<select aria-label="Opponents" value={playAgainstBots ? "bots" : "manual"} onChange={(event) => setPlayAgainstBots(event.target.value === "bots")}><option value="manual">Manual table</option><option value="bots">Bots</option></select></label>

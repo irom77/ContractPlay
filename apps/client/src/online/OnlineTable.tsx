@@ -615,6 +615,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
     <section className="about-dialog menu-dialog" role="dialog" aria-modal="true" aria-label="Settings" onClick={(event) => event.stopPropagation()}>
       <h2>Settings</h2>
       <section className="menu-settings" aria-label="User settings">
+        {view?.scoring === "rubber" && <p>Maximum hands per rubber: <strong>{view.rubber?.maxHands ?? view.maxHands ?? "Unlimited"}</strong> (set when the table was created)</p>}
         <UserPreferences handLayout={handLayout} onHandLayout={(next) => { setHandLayout(next); saveHandLayout(storage, next); }}
           oneTap={!confirmCallsOn} onOneTap={(oneTap) => { const next = !oneTap; setConfirmCallsOn(next); saveConfirmCalls(storage, next); }}
           biddingHistoryOrder={biddingHistoryOrder} onBiddingHistoryOrder={(next: BiddingHistoryOrder) => { setBiddingHistoryOrder(next); saveBiddingHistoryOrder(storage, next); }} />
