@@ -1,4 +1,5 @@
 import { LimitSettings } from "./LimitSettings.js";
+import { SeatSwapStatus } from "./SeatSwapStatus.js";
 import { GameProgress, rubberHandLabel } from "../table/GameProgress.js";
 import { usePreviewMode } from "../ContractPlayBrand.js";
 import { ExpertReplayButton } from "../table/ExpertReplay.js";
@@ -628,6 +629,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
 
   const backButton = <button className="secondary-button" type="button" onClick={onLeave}>Back to lobby</button>;
   const statusLine = <>
+    {view ? <SeatSwapStatus view={view} send={send} /> : null}
     {view?.limitVote && !view.limitVote.voted && !settingsOpen ? <button type="button" className="online-status" onClick={() => setSettingsOpen(true)}>Review hand limit proposal</button> : null}
     {status === "reconnecting" ? <p className="online-status" role="status">Reconnecting…</p> : null}
     {status === "reload" ? <div className="online-status" role="status">
@@ -784,6 +786,8 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
       { id: "hands", label: "Recent hands", onSelect: onRecentHands, title: "Review recent finished hands; you keep your seat" },
       { id: "feedback", label: "Feedback", title: "Report a bug or request an enhancement", onSelect: openFeedback },
       seatingItem,
+      ...(view.canProposeSwap ? [{ id: "swap-seats", label: "Swap seats with partner", disabled: status !== "open",
+        title: "Ask your partner to trade seats and hands with you", onSelect: () => send({ type: "proposeSeatSwap" }) }] : []),
       settingsItem,
       {
         id: "take-back", label: "Take back", disabled: inputDisabled || !canTakeBack(game, view.seats, yourSeat),
@@ -913,6 +917,8 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
       { id: "lobby", label: "Back to lobby", onSelect: onLeave, title: yourSeat ? "Keep your seat and return to the lobby" : "Return to the lobby" },
       { id: "player-leaderboard", label: "Human leaderboard", onSelect: () => { location.hash = "#/players"; } },
       seatingItem,
+      ...(view.canProposeSwap ? [{ id: "swap-seats", label: "Swap seats with partner", disabled: status !== "open",
+        title: "Ask your partner to trade seats and hands with you", onSelect: () => send({ type: "proposeSeatSwap" }) }] : []),
       ...rubberItem,
       { id: "feedback", label: "Feedback", title: "Report a bug or request an enhancement", onSelect: openFeedback },
       settingsItem,

@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.42 - 2026-12-20
+
+- When two people are partners at an online table, they now take turns declaring. If the same partner would declare for your side twice in a row, you swap seats before the opening lead, so the other plays the hand. Hands the opponents declare in between don't count. You can also choose **Swap seats with partner** in the game menu, and you swap once your partner accepts.
+
 ## 0.1.41 - 2026-12-20
 
 - You can now send up to 20 feedback reports an hour, up from 5. If you reach the limit, the feedback form says so and keeps your message, instead of asking you to check your connection.

@@ -29,6 +29,8 @@ const valid: ClientMessage[] = [
   { type: "setRubberLimit", handNumber: 0, revision: 2, maxHands: 12 },
   { type: "setRubberLimit", handNumber: 1, revision: 3, maxHands: null },
   { type: "answerRubberLimit", id: 4, approve: true },
+  { type: "proposeSeatSwap" },
+  { type: "answerSeatSwap", id: 6, approve: false },
   { type: "claim", tricks: 0 },
   { type: "claim", tricks: 13 },
   { type: "answerClaim", accept: true, claimId: 7 },
@@ -188,4 +190,9 @@ it("rejects missing or invalid rubber limits and malformed answers", () => {
     expect(parse({ type: "setRubberLimit", maxHands, revision: 3, handNumber: 1 })).toBeUndefined();
   }
   expect(parse({ type: "answerRubberLimit", id: 3, approve: 1 })).toBeUndefined();
+});
+
+it("rejects malformed seat swap answers", () => {
+  expect(parse({ type: "answerSeatSwap", id: -1, approve: true })).toBeUndefined();
+  expect(parse({ type: "answerSeatSwap", id: 2, approve: "yes" })).toBeUndefined();
 });

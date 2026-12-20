@@ -55,7 +55,7 @@ export function checkLimitVote(result: Outcome): Outcome {
   const vote = state.limitVote;
   if (vote) {
     const players = humans(state);
-    if (players.length !== vote.participants.length || players.some((id, i) => id !== vote.participants[i])
+    if (players.length !== vote.participants.length || players.some((id) => !vote.participants.includes(id))
       || !allowed(state, vote.maxHands) || !state.rubber || summarizeRubber(state.rubber).wonOn) {
       return { ...result, state: withoutKeys(state, "limitVote") };
     }

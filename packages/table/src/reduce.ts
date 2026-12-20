@@ -1,4 +1,5 @@
 import { changeLimit, checkLimitVote } from "./rubber-limit.js";
+import { answerSwap, checkSwapProposal, proposeSwap, takeDeclarerTurn } from "./partner-swap.js";
 import { cardId, explainableDefenders, SEATS, cleanName } from "@contractplay/core";
 import { BOT_AGREEMENTS } from "@contractplay/protocol";
 import { accept, refuse, seatOf, type Outcome, type TableEvent, type TableState } from "./state.js";
@@ -13,7 +14,8 @@ import { clearSeat, leave, rename, setBot, sit } from "./seats.js";
  */
 export function reduce(state: TableState, event: TableEvent, random: () => number): Outcome {
   const result = applyEvent(state, event, random);
-  return result.state === state ? result : checkLimitVote(result);
+  if (result.state === state) return result;
+  return checkLimitVote({ ...result, state: checkSwapProposal(takeDeclarerTurn(result.state)) });
 }
 
 function applyEvent(state: TableState, event: TableEvent, random: () => number): Outcome {
@@ -43,6 +45,8 @@ function applyEvent(state: TableState, event: TableEvent, random: () => number):
     case "setRubberLimit":
     case "answerRubberLimit": return changeLimit(state, player, message);
     case "invalidateHand": return invalidateHand(state, player);
+    case "proposeSeatSwap": return proposeSwap(state, player);
+    case "answerSeatSwap": return answerSwap(state, player, message.id, message.approve);
     case "askAgreement":
     case "answerAgreement": {
       const seat = seatOf(state, player);

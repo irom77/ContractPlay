@@ -1620,6 +1620,31 @@ describe("OnlineTable connection", () => {
       });
     });
 
+    it("lets human partners propose, answer and see a seat swap", async () => {
+      const user = userEvent.setup();
+      const service = setup();
+      const partners = { ...seatedNorth, south: human("Sue") };
+      service.push(live(newGame(), { seats: partners }));
+      expect(within(menu()).queryByRole("button", { name: "Swap seats with partner", hidden: true })).toBeNull();
+      service.push(live(newGame(), { revision: 2, seats: partners, canProposeSwap: true }));
+      await user.click(screen.getByLabelText("Game menu", { selector: "summary" }));
+      await user.click(item("Swap seats with partner"));
+      expect(service.sent.at(-1)).toEqual({ type: "proposeSeatSwap" });
+
+      service.push(live(newGame(), { revision: 2, seats: partners, swapProposal: { id: 2, from: "north", to: "south" } }));
+      expect(screen.getByRole("group", { name: "Seat swap" }).textContent).toContain("Waiting for Sue to agree to swap seats");
+      await user.click(screen.getByRole("button", { name: "Withdraw" }));
+      expect(service.sent.at(-1)).toEqual({ type: "answerSeatSwap", id: 2, approve: false });
+
+      service.push(live(newGame(), { revision: 3, seats: partners, swapProposal: { id: 3, from: "south", to: "north" } }));
+      expect(screen.getByRole("group", { name: "Seat swap" }).textContent).toContain("Sue asks to swap seats with you");
+      await user.click(screen.getByRole("button", { name: "Swap seats" }));
+      expect(service.sent.at(-1)).toEqual({ type: "answerSeatSwap", id: 3, approve: true });
+
+      service.push(live(oneNoTrump(), { revision: 4, seats: partners, seatSwap: { reason: "turn", side: "NS" } }));
+      expect(screen.getByText("Bob and Sue swapped seats so partners take turns declaring.")).toBeTruthy();
+    });
+
     it("offers Auto play in the auction and card play, and shows it until the viewer stops it", async () => {
       const user = userEvent.setup();
       const service = setup();

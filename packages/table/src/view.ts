@@ -3,6 +3,7 @@ import type { Deal, HandRecord, Seat } from "@contractplay/core";
 import type { PublicGame, SeatInfo, TableSummary, TableView } from "@contractplay/protocol";
 import { sideOf } from "./claim.js";
 import { canDeal, readyNeeded } from "./hand.js";
+import { swapPartner } from "./partner-swap.js";
 import { betweenHands, scoringOf, seatOf, type PlayerId, type SeatState, type TableState } from "./state.js";
 
 const seatInfo = (state: TableState, s: SeatState, viewer?: PlayerId): SeatInfo => {
@@ -86,6 +87,8 @@ export function viewFor(state: TableState, player: PlayerId | undefined, session
   const nextHand = nextHandOf(state);
   const waitingOn = pending ? pending.responders.filter((seat) => !pending.accepted.includes(seat)) : [];
   const review = state.invalidation;
+  const proposal = state.swapProposal;
+  const canProposeSwap = !!player && !proposal && !state.pendingClaim && swapPartner(state, player) !== undefined;
   return {
     ...summaryOf(state),
     seats: seatsFor(state, player),
@@ -96,6 +99,10 @@ export function viewFor(state: TableState, player: PlayerId | undefined, session
       id: state.limitVote.id, maxHands: state.limitVote.maxHands, approved: state.limitVote.approved.length,
       required: state.limitVote.participants.length, voted: !!player && state.limitVote.approved.includes(player)
     } } : {}),
+    ...(proposal && (player === proposal.from || player === proposal.to)
+      ? { swapProposal: { id: proposal.id, from: seatOf(state, proposal.from)!, to: seatOf(state, proposal.to)! } } : {}),
+    ...(canProposeSwap ? { canProposeSwap: true as const } : {}),
+    ...(yourSeat && state.seatSwap?.hand === state.handNumber ? { seatSwap: { reason: state.seatSwap.reason, side: state.seatSwap.side } } : {}),
     ...(hostSeat ? { host: hostSeat } : {}),
     ...(yourSeat ? { yourSeat } : {}),
     ...(yourSeat && mine && betweenHands(state) ? { assistance: auto ? hints ? "Both" : "AutoPlay" : hints ? "Hints" : "Unaided" } : {}),

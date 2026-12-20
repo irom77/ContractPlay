@@ -2,7 +2,7 @@ import { isRubberLimit, botCharacter, cleanName, isBotTraits, isOwnCharacterId, 
 export { cleanName } from "@contractplay/core";
 import type { Aggression, BotTraits, Card, Deal, GameAction, GameState, HandRecord, Rubber, Seat, SkillLevel, Suit, TravellerRow } from "@contractplay/core";
 
-export const PROTOCOL_VERSION = 13;
+export const PROTOCOL_VERSION = 14;
 export const MAX_MESSAGE_BYTES = 4096;
 export const MAX_PLAYER_NAME = 20;
 export const MAX_TABLE_NAME = 40;
@@ -50,6 +50,12 @@ export type TableView = TableSummary & {
    */
   assistance?: "Hints" | "AutoPlay" | "Both" | "Unaided";
   limitVote?: { id: number; maxHands: number | null; approved: number; required: number; voted: boolean };
+  /** Shown to the two partners involved: `from` asked to swap seats with `to`. Answer with `answerSeatSwap`. */
+  swapProposal?: { id: number; from: Seat; to: Seat };
+  /** The viewer and their partner are both humans playing their own seats, so the viewer may send `proposeSeatSwap`. */
+  canProposeSwap?: true;
+  /** `side`'s partners swapped seats during this hand: to take turns declaring, or because both agreed. */
+  seatSwap?: { reason: "turn" | "agreed"; side: "NS" | "EW" };
   host?: Seat; yourSeat?: Seat; canDeal: boolean;
   nextHand?: { ready: Seat[]; waitingOn: Seat[] };
   game?: PublicGame;
@@ -91,6 +97,9 @@ export type ClientMessage =
   | { type: "invalidateHand" }
   | { type: "setRubberLimit"; maxHands: number | null; handNumber: number; revision: number }
   | { type: "answerRubberLimit"; id: number; approve: boolean }
+  /** Ask a human partner to swap seats; the partner accepts or declines with `answerSeatSwap`, and the proposer may withdraw with `approve: false`. */
+  | { type: "proposeSeatSwap" }
+  | { type: "answerSeatSwap"; id: number; approve: boolean }
   /** The host renames the table; `name` is cleaned and 1–MAX_TABLE_NAME characters. */
   | { type: "rename"; name: string }
   | { type: "askAgreement"; revision: number; defender: Seat; card?: Card }
@@ -178,12 +187,12 @@ export function parseClientMessage(raw: string): ClientMessage | undefined {
       return handNumber !== undefined && revision !== undefined && (data.maxHands === null || isRubberLimit(data.maxHands))
         ? { type: data.type, handNumber, revision, maxHands: data.maxHands } : undefined;
     }
-    case "answerRubberLimit": {
+    case "answerRubberLimit": case "answerSeatSwap": {
       const id = count(data.id);
       return id !== undefined && typeof data.approve === "boolean" ? { type: data.type, id, approve: data.approve } : undefined;
     }
     case "setHints": return typeof data.enabled === "boolean" ? { type: "setHints", enabled: data.enabled } : undefined;
-    case "leave": case "refresh": case "resume": case "autoPlay": case "takeBack": case "cancelHand": case "invalidateHand": case "withdrawClaim": return { type: data.type };
+    case "leave": case "refresh": case "resume": case "autoPlay": case "takeBack": case "cancelHand": case "invalidateHand": case "withdrawClaim": case "proposeSeatSwap": return { type: data.type };
     case "deal": {
       return { type: "deal" };
     }

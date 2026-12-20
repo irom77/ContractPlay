@@ -1,6 +1,7 @@
 import { applyAction, botCharacter, createDeck, createGameState, deal as dealCards, emptyRubber, nextRubberDeal, playContextFor, recordRubberHand, rewindTo, SEATS, shuffle, summarizeRubber } from "@contractplay/core";
 import type { BotConfig, GameAction, GameState, Seat, SkillLevel, Vulnerability } from "@contractplay/core";
 import { decisionsAfter, handWeight } from "./assistance.js";
+import { undoDeclarerTurn } from "./partner-swap.js";
 import { highCardPoints, chooseMiniBridgeContract, createBot } from "@contractplay/bots";
 import { REPLAY_FREQUENCY } from "@contractplay/protocol";
 import {
@@ -239,10 +240,12 @@ export function takeBack(state: TableState, player: PlayerId, at: number): Outco
   const game = state.game;
   const own = state.seats[mine];
   if (!game || betweenHands(state) || (own.kind === "human" && own.standIn !== undefined)) return refuse(state, "not-allowed");
-  for (let count = game.history.cursor - 1; count >= 0; count--) {
+  // Partners who swapped seats this hand may not undo what the other made from that seat before the swap.
+  const swapCursor = state.seatSwap?.hand === state.handNumber ? state.seatSwap.cursor : 0;
+  for (let count = game.history.cursor - 1; count >= swapCursor; count--) {
     const before = rewindTo(game, count);
     const decider = deciderOf({ ...state, game: before }, game.history.actions[count]!.seat);
-    if (decider === mine) return accept(withoutClaim(state), { game: before, decisions: state.decisions?.filter(d => d.cursor < count) ?? [], hintSeen: undefined, turnSince: at, lastHumanAt: at, trickJustCompleted: false });
+    if (decider === mine) return accept(withoutClaim(state), { game: before, decisions: state.decisions?.filter(d => d.cursor < count) ?? [], hintSeen: undefined, turnSince: at, lastHumanAt: at, trickJustCompleted: false, ...undoDeclarerTurn(state, count) });
     const s = state.seats[decider];
     if (s.kind === "human" && s.standIn === undefined) return refuse(state, "not-allowed");
   }
@@ -253,7 +256,7 @@ export function takeBack(state: TableState, player: PlayerId, at: number): Outco
 export function cancelHand(state: TableState, player: PlayerId, at: number): Outcome {
   if (!seatOf(state, player)) return refuse(state, "not-seated");
   if (state.host !== player || betweenHands(state)) return refuse(state, "not-allowed");
-  return accept(withoutGame(withoutClaim(state)), { seats: withoutAutoPlay(state.seats), turnSince: at, lastHumanAt: at, trickJustCompleted: false });
+  return accept(withoutGame(withoutClaim(state)), { seats: withoutAutoPlay(state.seats), ...undoDeclarerTurn(state), turnSince: at, lastHumanAt: at, trickJustCompleted: false });
 }
 
 export function applyBotEvent(state: TableState, revision: number, action: GameAction, at: number): Outcome {
