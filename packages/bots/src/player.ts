@@ -1579,6 +1579,13 @@ export class BeginnerBot implements BotPlayer {
       const suitOrder: readonly Suit[] = ["clubs", "diamonds", "hearts", "spades"];
       const openingRank = suitOrder.indexOf(openingSuit);
       const responseRank = suitOrder.indexOf(responseSuit);
+      // Show hearts first so responder can still bid spades at the one level.
+      if (
+        openingSuit === "clubs" && responseSuit === "diamonds" &&
+        auction.every(({ bid }) => bid === "pass" || bid === "1clubs" || bid === "1diamonds") &&
+        hand.filter(card => card.suit === "hearts").length === 4 &&
+        hand.filter(card => card.suit === "spades").length === 4
+      ) return "1hearts";
       const secondSuit = suitOrder
         .filter((suit) =>
           suit !== responseSuit && suitOrder.indexOf(suit) > openingRank && hand.filter((card) => card.suit === suit).length >= 4 &&

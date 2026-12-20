@@ -6,6 +6,7 @@ For a fix, link the plan or commit and use the date the fix landed. For an expla
 
 | Resolved | Report IDs | What changed | Commit |
 | --- | --- | --- | --- |
+| 2026-12-20 | `5711869b` | Hints and bots show hearts first with two four-card majors after an uncontested 1♣–1♦. | [Plan](docs/superpowers/plans/2026-12-20-feedback-bidding-hint.md) |
 | 2026-12-17 | Direct feedback | Matched the Hints toggle to the contract counter at phone and desktop sizes. | [0.1.33](CHANGES.md#0133---2026-12-17) |
 | 2026-12-17 | Direct feedback | Replaced the browser tooltip on the rubber counter with an in-table explanation of points remaining. | [0.1.31](CHANGES.md#0131---2026-12-17) |
 | 2026-12-17 | `c8c0787e` | Explained that 2♦ is natural and passable after a 1NT overcall. Jacoby transfers apply after a 1NT opening. | Explained |

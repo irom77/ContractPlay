@@ -249,6 +249,19 @@ describe("December export regressions", () => {
   const holding = (shape: string) => hand(...shape.split(".").flatMap((cards, i) =>
     [...cards].map(rank => `${["spades", "hearts", "diamonds", "clubs"][i]}:${rank}`)));
 
+  it.each(["SAYC", "2/1"] as const)("shows hearts first with two four-card majors after 1♣–1♦ in %s", async (style) => {
+    const prior = auction("P", "P", "1C", "P", "1D", "P");
+    const bot = createBot({ skill: "beginner", biddingStyle: style });
+    for (const cards of ["9842.AK95.K6.A76", "AK95.9842.K6.A76"]) {
+      const opener = holding(cards);
+      expect(await suggestBid(opener, prior, "south", style)).toMatchObject({
+        bid: "1hearts", reason: expect.stringContaining("four or more hearts")
+      });
+      expect(await bot.chooseBid(opener, prior, "south")).toBe("1hearts");
+    }
+    expect((await suggestBid(holding("9842.AK9.K6.A762"), prior, "south", style)).bid).toBe("1spades");
+  });
+
   it("recognizes Stayman after a strong rebid with leading passes", () => {
     const ask = ["P", "P", "2C", "P", "2D", "P", "2NT", "P", "3C"];
     expect(meaning(ask)).toContain("Stayman");

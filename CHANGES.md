@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.34 - 2026-12-20
+
+- After an uncontested 1♣–1♦, hints and bots now show hearts first with four cards in each major. This leaves partner room to bid 1♠.
+
 ## 0.1.33 - 2026-12-17
 
 - The Hints toggle now matches the compact width and height of the contract points counter.
