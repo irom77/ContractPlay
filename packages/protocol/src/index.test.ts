@@ -26,6 +26,9 @@ const valid: ClientMessage[] = [
   { type: "takeBack" },
   { type: "cancelHand" },
   { type: "invalidateHand" },
+  { type: "setRubberLimit", handNumber: 0, revision: 2, maxHands: 12 },
+  { type: "setRubberLimit", handNumber: 1, revision: 3, maxHands: null },
+  { type: "answerRubberLimit", id: 4, approve: true },
   { type: "claim", tricks: 0 },
   { type: "claim", tricks: 13 },
   { type: "answerClaim", accept: true, claimId: 7 },
@@ -178,4 +181,11 @@ describe("cleanName", () => {
     expect(cleanName("Ann \u{1F642}\u{1F0CF}", 20)).toBe("Ann \u{1F642}\u{1F0CF}");
     expect(cleanName("\u{1F469}\u200D\u{1F4BB}", 20)).toBe("\u{1F469}\u{1F4BB}");
   });
+});
+
+it("rejects missing or invalid rubber limits and malformed answers", () => {
+  for (const maxHands of [undefined, -1, 0, 1.5, 101, "12"]) {
+    expect(parse({ type: "setRubberLimit", maxHands, revision: 3, handNumber: 1 })).toBeUndefined();
+  }
+  expect(parse({ type: "answerRubberLimit", id: 3, approve: 1 })).toBeUndefined();
 });

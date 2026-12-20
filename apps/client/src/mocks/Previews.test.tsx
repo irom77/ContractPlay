@@ -504,8 +504,14 @@ const expectations: Record<string, () => Promise<void> | void> = {
   },
   "online-settings": async () => {
     const dialog = await screen.findByRole("dialog", { name: "Settings" });
-    expect(within(dialog).getByText(/Maximum hands per rubber/).textContent).toContain("12");
-    expect(within(dialog).queryByLabelText("Maximum hands per rubber")).toBeNull();
+    const user = userEvent.setup();
+    const limit = within(dialog).getByLabelText("Maximum hands per rubber") as HTMLSelectElement;
+    expect(limit.value).toBe("12");
+    await user.selectOptions(limit, "8");
+    await user.click(within(dialog).getByRole("button", { name: "Propose limit" }));
+    expect(dialog.textContent).toContain("1 of 2 approved");
+    await user.click(within(dialog).getByRole("button", { name: "Withdraw proposal" }));
+    expect((within(dialog).getByLabelText("Maximum hands per rubber") as HTMLSelectElement).value).toBe("12");
     expect(within(dialog).getByRole("checkbox", { name: "Bid with one tap" })).toBeTruthy();
   }
 };

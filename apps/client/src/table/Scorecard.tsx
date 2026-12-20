@@ -94,7 +94,7 @@ export function Scorecard({ summary, hands, names = compassSideNames, passedOut 
   passedOut = passedOut || !!hands.at(-1)?.passedOut;
   const last = passedOut ? undefined : hands.at(-1);
   const winner = summary.winner;
-  const dealsPlayed = summary.maxHands ? hands.filter(hand => !hand.invalidated).length : hands.length + (passedOut ? 1 : 0);
+  const dealsPlayed = summary.maxHands ? hands.filter(hand => !hand.invalidated).length : hands.length + (passedOut && !hands.at(-1)?.passedOut ? 1 : 0);
   const status = `${summary.maxHands ? `${dealsPlayed} of ${summary.maxHands} deals` : plural(dealsPlayed, "deal")} played · Games: ${names.NS.short} ${summary.gamesWon.NS}, ${names.EW.short} ${summary.gamesWon.EW} · ${summary.vulnerability === "None" ? "Neither side" : summary.vulnerability === "Both" ? "Both sides" : names[summary.vulnerability].short} vulnerable`;
   const lead: Side | undefined = summary.totals.NS === summary.totals.EW ? undefined : summary.totals.NS > summary.totals.EW ? "NS" : "EW";
   const lines = last ? breakdownLines(last, summary, names) : [];

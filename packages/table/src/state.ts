@@ -35,6 +35,9 @@ export type TableState = Readonly<{
   replay?: Readonly<{ dealId: string; record: HandRecord }>;
   /** A rubber table's rubber, from its first deal. A won rubber stays until the next deal starts a new one. */
   rubber?: Rubber;
+  /** A new limit selected after settlement. Null means unlimited. */
+  nextMaxHands?: number | null;
+  limitVote?: { id: number; maxHands: number | null; approved: readonly PlayerId[]; participants: readonly PlayerId[] };
   decisions?: readonly Decision[];
   hintSeen?: PlayerId | undefined;
   rubberWeights?: readonly { player: PlayerId; sum: number; count: number }[];

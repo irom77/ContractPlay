@@ -1,3 +1,4 @@
+import { changeLimit, checkLimitVote } from "./rubber-limit.js";
 import { cardId, explainableDefenders, SEATS, cleanName } from "@contractplay/core";
 import { BOT_AGREEMENTS } from "@contractplay/protocol";
 import { accept, refuse, seatOf, type Outcome, type TableEvent, type TableState } from "./state.js";
@@ -11,6 +12,11 @@ import { clearSeat, leave, rename, setBot, sit } from "./seats.js";
  * `random` shuffles the deck: production callers must supply a cryptographically secure source.
  */
 export function reduce(state: TableState, event: TableEvent, random: () => number): Outcome {
+  const result = applyEvent(state, event, random);
+  return result.state === state ? result : checkLimitVote(result);
+}
+
+function applyEvent(state: TableState, event: TableEvent, random: () => number): Outcome {
   switch (event.type) {
     case "bot": return applyBotEvent(state, event.revision, event.action, event.at);
     case "connect": return connect(state, event.player, event.name, event.at);
@@ -34,6 +40,8 @@ export function reduce(state: TableState, event: TableEvent, random: () => numbe
     case "setHints": return setHints(state, player, message.enabled);
     case "takeBack": return takeBack(state, player, at);
     case "cancelHand": return cancelHand(state, player, at);
+    case "setRubberLimit":
+    case "answerRubberLimit": return changeLimit(state, player, message);
     case "invalidateHand": return invalidateHand(state, player);
     case "askAgreement":
     case "answerAgreement": {

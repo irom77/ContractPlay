@@ -161,6 +161,19 @@ describe("OnlineTable seating", () => {
     expect(service.sent).toEqual([{ type: "sit", seat: "east" }]);
   });
 
+  it("lets a seated player review and approve a pending limit change", async () => {
+    const user = userEvent.setup();
+    const service = setup();
+    service.push(tableView({ yourSeat: "north", host: "east", seats: { ...seatedNorth, east: human("Alice") },
+      scoring: "rubber", rubber: { hands: [], lastDealer: "north", maxHands: 12 },
+      limitVote: { id: 8, maxHands: null, approved: 1, required: 2, voted: false } }));
+    await user.click(screen.getByRole("button", { name: "Review hand limit proposal" }));
+    const dialog = screen.getByRole("dialog", { name: "Settings" });
+    expect(dialog.textContent).toContain("from 12 to Unlimited");
+    await user.click(within(dialog).getByRole("button", { name: "Approve" }));
+    expect(service.sent).toEqual([{ type: "answerRubberLimit", id: 8, approve: true }]);
+  });
+
   it("offers the shared Settings panel from the seating screen", async () => {
     const user = userEvent.setup();
     const service = setup();

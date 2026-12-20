@@ -487,7 +487,7 @@ describe("rubber scoring", () => {
       t = passOut(t);
     }
     expect(seen).toEqual([["north", "None"], ["east", "None"], ["south", "None"]]);
-    expect(t.rubber!.hands).toEqual([]);
+    expect(t.rubber!.hands.map(hand => hand.passedOut)).toEqual([true, true, true]);
     expect(t.totals).toEqual({ ns: 0, ew: 0 });
     expect(viewFor(t, "p0")).toMatchObject({ scoring: "rubber", rubber: t.rubber });
   });

@@ -749,3 +749,19 @@ describe("renaming a table from the lobby", () => {
     expect((await stored(id))?.name).toBe("Account seats");
   });
 });
+
+it("persists a host limit change and shows it to a newly seated guest", async () => {
+  const id = await table();
+  const host = await seatGuest(id, secretA, "north");
+  const before = (await stored(id))!;
+  host.send({ type: "setRubberLimit", maxHands: 9, revision: before.revision, handNumber: before.handNumber });
+  expect((await host.view()).maxHands).toBe(9);
+  expect((await stored(id))?.rubber?.maxHands).toBe(9);
+  const guest = await socket(id);
+  guest.send({ type: "hello", version: PROTOCOL_VERSION, secret: secretB, name: "East" });
+  await guest.view();
+  guest.send({ type: "sit", seat: "east" });
+  expect(await guest.view()).toMatchObject({ yourSeat: "east", maxHands: 9, rubber: { maxHands: 9 } });
+  guest.ws.close();
+  host.ws.close();
+});

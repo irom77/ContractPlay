@@ -1,3 +1,4 @@
+import { LimitSettings } from "./LimitSettings.js";
 import { GameProgress } from "../table/GameProgress.js";
 import { usePreviewMode } from "../ContractPlayBrand.js";
 import { ExpertReplayButton } from "../table/ExpertReplay.js";
@@ -616,7 +617,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
     <section className="about-dialog menu-dialog" role="dialog" aria-modal="true" aria-label="Settings" onClick={(event) => event.stopPropagation()}>
       <h2>Settings</h2>
       <section className="menu-settings" aria-label="User settings">
-        {view?.scoring === "rubber" && <p>Maximum hands per rubber: <strong>{view.rubber?.maxHands ?? view.maxHands ?? "Unlimited"}</strong> (set when the table was created)</p>}
+        {view?.scoring === "rubber" && <LimitSettings key={JSON.stringify([view.maxHands, view.limitVote?.id, view.handNumber, victorySummary?.wonOn])} view={view} send={send} />}
         <UserPreferences handLayout={handLayout} onHandLayout={(next) => { setHandLayout(next); saveHandLayout(storage, next); }}
           oneTap={!confirmCallsOn} onOneTap={(oneTap) => { const next = !oneTap; setConfirmCallsOn(next); saveConfirmCalls(storage, next); }}
           biddingHistoryOrder={biddingHistoryOrder} onBiddingHistoryOrder={(next: BiddingHistoryOrder) => { setBiddingHistoryOrder(next); saveBiddingHistoryOrder(storage, next); }} />
@@ -627,6 +628,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
 
   const backButton = <button className="secondary-button" type="button" onClick={onLeave}>Back to lobby</button>;
   const statusLine = <>
+    {view?.limitVote && !view.limitVote.voted && !settingsOpen ? <button type="button" className="online-status" onClick={() => setSettingsOpen(true)}>Review hand limit proposal</button> : null}
     {status === "reconnecting" ? <p className="online-status" role="status">Reconnecting…</p> : null}
     {status === "reload" ? <div className="online-status" role="status">
       <span>ContractPlay was updated. Reload to keep playing.</span>

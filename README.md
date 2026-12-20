@@ -87,7 +87,9 @@ Windows and macOS desktop builds are on hold and will probably be deprecated in 
 
 ## Rubber hand limit
 
-Choose **Maximum hands per rubber** before starting a solo rubber or creating an online table. In **Menu → Settings**, you can change the current solo limit or view the fixed online limit. A new solo limit must allow at least one more deal beyond those already counted. Unlimited is the default. With a limit (1–100), passed-out deals count and invalidated hands are excluded. Winning a second game by the last deal earns the usual rubber bonus. Otherwise, the only side with a game earns 300 points and the only side with a current part-score earns 100. Both bonuses can go to the same side. The higher total wins, with equal totals a draw.
+Choose **Maximum hands per rubber** before starting a solo rubber or creating an online table. Change it in **Menu → Settings**. Online hosts can apply a limit directly before the first deal or between rubbers. During a rubber, the host proposes a change and every other seated human must approve. Select **Review hand limit proposal** to vote. Play continues under the existing limit until everyone agrees. A decline, a change of seated players, or reaching the proposed limit cancels the vote. A new limit must allow at least one more deal beyond those already counted.
+
+Unlimited is the default. With a limit (1–100), passed-out deals count and invalidated hands are excluded. Winning a second game by the last deal earns the usual rubber bonus. Otherwise, the only side with a game earns 300 points and the only side with a current part-score earns 100. Both bonuses can go to the same side. The higher total wins, with equal totals a draw.
 
 ## Project structure
 

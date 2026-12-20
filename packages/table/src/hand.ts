@@ -89,7 +89,7 @@ function startHand(state: TableState, at: number, random?: () => number): Outcom
   if (scoringOf(state) === "rubber") {
     // Rubber deals rotate the dealer from North and take vulnerability from games won; a won rubber starts a new one.
     // A replay keeps its own dealer but the rubber's vulnerability, and the rotation carries on as if it had not.
-    const next = nextRubberDeal(state.rubber ?? emptyRubber(), "north");
+    const next = nextRubberDeal(state.rubber ?? emptyRubber(), "north", state.nextMaxHands === null ? 0 : state.nextMaxHands);
     let game = createGameState({ deal, dealer: replayBoard?.record.dealer ?? next.dealer, vulnerability: next.vulnerability, mode: state.mode ?? "auction" });
     game = autoSelectMiniBridgeContract(game);
     const rubber = { ...next.rubber, activeHandId: rubberHandId(handNumber) };
@@ -102,7 +102,7 @@ function startHand(state: TableState, at: number, random?: () => number): Outcom
       const participant = { player: occupant.player, side: seat === "north" || seat === "south" ? "NS" as const : "EW" as const };
       return [participant];
     });
-    return accept(base, { handNumber, game, rubber, handParticipants, rubberWeights: newRubber ? [] : state.rubberWeights ?? [],
+    return accept(base, { handNumber, game, rubber, nextMaxHands: undefined, handParticipants, rubberWeights: newRubber ? [] : state.rubberWeights ?? [],
       ...(tracking ? { rubberTracking: true as const, rubberParticipants: previous, rubberHandParticipants } : { rubberTracking: undefined, rubberParticipants: undefined, rubberHandParticipants: undefined }),
       ...replay, turnSince: at, lastHumanAt: at, trickJustCompleted: false });
   }
@@ -171,7 +171,7 @@ export function record(state: TableState, action: GameAction, at: number, byHuma
   const game = result.state;
   const trickJustCompleted = action.type === "play" && game.phase === "play" && game.currentTrick.length === 0;
   let totals = state.totals;
-  const rubber = state.rubber && (game.phase === "complete" || game.phase === "passed-out") ? { rubber: recordRubberHand(state.rubber, rubberHandId(state.handNumber), game) } : {};
+  const rubber = state.rubber && (game.phase === "complete" || game.phase === "passed-out") ? { rubber: recordRubberHand(state.rubber, rubberHandId(state.handNumber), game, true) } : {};
   const decisions = decisionsAfter(state, action, deciderOf(state, action.seat));
   const weights = [...(state.rubberWeights ?? [])];
   if (game.phase === "complete" && state.rubberTracking) {

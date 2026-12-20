@@ -608,12 +608,18 @@ const laterScreens: readonly PreviewScreen[] = [
     build: () => solo(soloGame(8, moment(["north", "south"], 2)), { userSeat: "north", dialog: "rubber" })
   },
   {
-    id: "online-settings", title: "Online: settings", detail: "Online Settings shows the table’s fixed 12-hand rubber limit and your personal card and bidding preferences.",
+    id: "online-settings", title: "Online: settings", detail: "As host, change the 12-hand limit and propose it to the other seated player. Withdraw the proposal to try a different limit.",
     build: () => {
-      const people = { east: "Alex" };
-      const state = table("Friday club", people, others("east"));
+      const people = { east: "Alex", north: "Ann" };
+      const state = table("Friday club", people, ["south", "west"]);
       const hand = dealt({ ...state, rubber: { hands: [], maxHands: 12 } });
-      return { ...view(playUntil(bid(hand, 8), moment(["east"], 2)), "east", people), settingsOpen: true };
+      let current = playUntil(bid(hand, 8), moment(["east"], 2));
+      const who = player("east");
+      return { kind: "table", viewerName: people.east, view: viewFor(current, who), settingsOpen: true,
+        respond(message: Exclude<ClientMessage, { type: "hello" }>) {
+          current = reduce(current, { type: "message", player: who, message, at: AT }, () => 0.42).state;
+          return viewFor(current, who);
+        } };
     }
   }
 ];

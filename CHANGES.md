@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.39 - 2026-12-20
+
+- Online hosts can change the hand limit in Menu → Settings before or between rubbers. During a rubber, all seated human players must approve. You can review a proposal while play continues.
+
 ## 0.1.38 - 2026-12-20
 
 - Open UI preview #51 to see online Settings with a fixed 12-hand rubber limit. Solo Settings remains at #24.

@@ -1,8 +1,8 @@
-import { botCharacter, cleanName, isBotTraits, isOwnCharacterId, MAX_CHARACTER_NAME, RANKS, SEATS, SUITS } from "@contractplay/core";
+import { isRubberLimit, botCharacter, cleanName, isBotTraits, isOwnCharacterId, MAX_CHARACTER_NAME, RANKS, SEATS, SUITS } from "@contractplay/core";
 export { cleanName } from "@contractplay/core";
 import type { Aggression, BotTraits, Card, Deal, GameAction, GameState, HandRecord, Rubber, Seat, SkillLevel, Suit, TravellerRow } from "@contractplay/core";
 
-export const PROTOCOL_VERSION = 12;
+export const PROTOCOL_VERSION = 13;
 export const MAX_MESSAGE_BYTES = 4096;
 export const MAX_PLAYER_NAME = 20;
 export const MAX_TABLE_NAME = 40;
@@ -49,6 +49,7 @@ export type TableView = TableSummary & {
    * next hand is dealt once every present human has; `nextHand` lists the seats that have confirmed and those still awaited.
    */
   assistance?: "Hints" | "AutoPlay" | "Both" | "Unaided";
+  limitVote?: { id: number; maxHands: number | null; approved: number; required: number; voted: boolean };
   host?: Seat; yourSeat?: Seat; canDeal: boolean;
   nextHand?: { ready: Seat[]; waitingOn: Seat[] };
   game?: PublicGame;
@@ -88,6 +89,8 @@ export type ClientMessage =
   | { type: "handToBot"; seat: Seat } | { type: "resume" } | { type: "autoPlay" }
   | { type: "takeBack" } | { type: "cancelHand" }
   | { type: "invalidateHand" }
+  | { type: "setRubberLimit"; maxHands: number | null; handNumber: number; revision: number }
+  | { type: "answerRubberLimit"; id: number; approve: boolean }
   /** The host renames the table; `name` is cleaned and 1–MAX_TABLE_NAME characters. */
   | { type: "rename"; name: string }
   | { type: "askAgreement"; revision: number; defender: Seat; card?: Card }
@@ -169,6 +172,15 @@ export function parseClientMessage(raw: string): ClientMessage | undefined {
       if (data.character === undefined) return { type: "setBot", seat, skill };
       const character = typeof data.character === "string" ? botCharacter(data.character) : undefined;
       return character ? { type: "setBot", seat, skill: character.skill, character: character.id } : undefined;
+    }
+    case "setRubberLimit": {
+      const handNumber = count(data.handNumber), revision = count(data.revision);
+      return handNumber !== undefined && revision !== undefined && (data.maxHands === null || isRubberLimit(data.maxHands))
+        ? { type: data.type, handNumber, revision, maxHands: data.maxHands } : undefined;
+    }
+    case "answerRubberLimit": {
+      const id = count(data.id);
+      return id !== undefined && typeof data.approve === "boolean" ? { type: data.type, id, approve: data.approve } : undefined;
     }
     case "setHints": return typeof data.enabled === "boolean" ? { type: "setHints", enabled: data.enabled } : undefined;
     case "leave": case "refresh": case "resume": case "autoPlay": case "takeBack": case "cancelHand": case "invalidateHand": case "withdrawClaim": return { type: data.type };

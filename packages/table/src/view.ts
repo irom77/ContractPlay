@@ -19,7 +19,8 @@ const seatsFor = (state: TableState, viewer?: PlayerId): Record<Seat, SeatInfo> 
 
 export function summaryOf(state: TableState): TableSummary {
   const seats = seatsFor(state);
-  return { id: state.id, ...(state.benchmark ? { benchmark: true } : {}), name: state.name, style: state.style, mode: state.mode ?? "auction", scoring: scoringOf(state), ...(state.rubber?.maxHands ? { maxHands: state.rubber.maxHands } : {}), aggression: state.aggression ?? "normal", seats, handInProgress: !betweenHands(state) };
+  const maxHands = state.nextMaxHands === undefined ? state.rubber?.maxHands : state.nextMaxHands;
+  return { id: state.id, ...(state.benchmark ? { benchmark: true } : {}), name: state.name, style: state.style, mode: state.mode ?? "auction", scoring: scoringOf(state), ...(maxHands ? { maxHands } : {}), aggression: state.aggression ?? "normal", seats, handInProgress: !betweenHands(state) };
 }
 
 /**
@@ -91,6 +92,10 @@ export function viewFor(state: TableState, player: PlayerId | undefined, session
     listed: state.listed, revision: state.revision, handNumber: state.handNumber, totals: { ...state.totals },
     ...(state.rubber ? { rubber: state.rubber } : {}),
     ...(review ? { invalidation: { votes: review.votes.length, required: review.participants.length, eligible: !!player && review.participants.includes(player), voted: !!player && review.votes.includes(player), invalidated: review.invalidated } } : {}),
+    ...(state.limitVote && yourSeat ? { limitVote: {
+      id: state.limitVote.id, maxHands: state.limitVote.maxHands, approved: state.limitVote.approved.length,
+      required: state.limitVote.participants.length, voted: !!player && state.limitVote.approved.includes(player)
+    } } : {}),
     ...(hostSeat ? { host: hostSeat } : {}),
     ...(yourSeat ? { yourSeat } : {}),
     ...(yourSeat && mine && betweenHands(state) ? { assistance: auto ? hints ? "Both" : "AutoPlay" : hints ? "Hints" : "Unaided" } : {}),

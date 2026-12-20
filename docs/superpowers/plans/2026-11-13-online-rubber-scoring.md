@@ -24,3 +24,7 @@ Goal: online tables score rubber bridge, as solo play does, by default for new t
 ## Hand limit extension (2026-12-20)
 
 Store the optional limit on the rubber and carry it across online deals and resets. Core scoring settles unfinished rubbers and records the final deal even for a draw. Use that deal to reset the table and participant tracking. Report draws as half a point to the rating system.
+
+## Online limit changes (2026-12-20)
+
+The table reducer authorizes host changes and tracks seated human approvals by proposal ID. Views expose counts and the viewer’s vote. Retain passed-out deals even during unlimited play so a later limit counts them. After settlement, hold the next limit separately until the next rubber starts, preserving the finished scorecard and rating outcome.
