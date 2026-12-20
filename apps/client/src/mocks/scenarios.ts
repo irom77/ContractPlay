@@ -621,8 +621,31 @@ const laterScreens: readonly PreviewScreen[] = [
           return viewFor(current, who);
         } };
     }
+  },
+  {
+    id: "swap-propose", title: "Online: swap seats with partner", detail: "You declare 4♠ as North with Ann, a human partner, as dummy. With dummy face up, neither of you would see anything new, so the game menu offers Swap seats with partner. Choose it to ask Ann; Withdraw cancels the request.",
+    build: () => ({ ...swapPreview("north"), menuOpen: true })
+  },
+  {
+    id: "swap-answer", title: "Online: partner asks to swap seats", detail: "You are Ann, dummy at South, and Alex asks to swap seats. Choose Swap seats to take over North's hand and play the rest of 4♠, or Decline to stay.",
+    build: () => swapPreview("south", (state) => run(state, { type: "message", player: player("north"), message: { type: "proposeSeatSwap" }, at: AT }))
   }
 ];
+
+/**
+ * Alex (North) declares 4♠ with Ann (South), a human partner, as dummy, just after the opening lead. `viewer` sees the
+ * table, and the screen answers their messages with the real reducer, so a proposal or a swap plays out.
+ */
+function swapPreview(viewer: Seat, prepare: (state: TableState) => TableState = (state) => state): PreviewData {
+  const people: People = { north: "Alex", south: "Ann" };
+  let current = prepare(playUntil(bid(dealt(table("Friday club", people, ["east", "west"])), 8), moment(["south"], 0)));
+  const who = player(viewer);
+  return { kind: "table", viewerName: people[viewer]!, view: viewFor(current, who),
+    respond(message: Exclude<ClientMessage, { type: "hello" }>) {
+      current = reduce(current, { type: "message", player: who, message, at: AT }, () => 0.42).state;
+      return viewFor(current, who);
+    } };
+}
 
 /** A server-run benchmark table: four benchmark bots and the job marker the coordinator sets. */
 function benchmarkTable(): TableState {
@@ -643,7 +666,7 @@ export const previewCategories: readonly { name: string; ids: readonly string[] 
   { name: "Lobby, seating & sign-in", ids: ["lobby", "release-notes", "update-available", "seating", "solo-setup", "solo-characters", "email-sign-in", "email-link-sent", "benchmark-lobby"] },
   { name: "Bidding", ids: ["auction", "auction-hints", "solo-auction", "auction-confirm", "solo-minibridge"] },
   { name: "Card play", ids: ["declaring", "agreement-ask", "agreement-reply", "agreement-answered", "bot-declares", "defending-left", "defending-right", "queued", "solo-declaring", "solo-bot-declares", "solo-replayed-deal", "benchmark-watch"] },
-  { name: "Menus, claims & auto play", ids: ["game-menu", "auto-play", "claim-answer", "solo-auto-play", "solo-claim", "solo-menu", "solo-settings", "online-settings", "solo-hands"] },
+  { name: "Menus, claims & auto play", ids: ["game-menu", "auto-play", "claim-answer", "solo-auto-play", "solo-claim", "solo-menu", "solo-settings", "online-settings", "swap-propose", "swap-answer", "solo-hands"] },
   { name: "Results & scoring", ids: ["result", "rubber-score", "solo-scores", "rubber-won", "duplicate-session", "solo-result", "solo-rubber-won", "solo-field-result", "solo-replay-result", "online-replay-result", "result-waiting", "previous-result", "expert-choice", "expert-auction"] },
   { name: "Reviewing hands", ids: ["solo-review", "solo-original-play"] }
 ];

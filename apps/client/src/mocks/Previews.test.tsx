@@ -513,6 +513,22 @@ const expectations: Record<string, () => Promise<void> | void> = {
     await user.click(within(dialog).getByRole("button", { name: "Withdraw proposal" }));
     expect((within(dialog).getByLabelText("Maximum hands per rubber") as HTMLSelectElement).value).toBe("12");
     expect(within(dialog).getByRole("checkbox", { name: "Bid with one tap" })).toBeTruthy();
+  },
+  "swap-propose": async () => {
+    const user = userEvent.setup();
+    const menu = screen.getByRole("group", { name: "Game menu" });
+    await user.click(within(menu).getByRole("button", { name: "Swap seats with partner" }));
+    const request = await screen.findByRole("group", { name: "Seat swap" });
+    expect(request.textContent).toContain("Waiting for Ann to agree to swap seats");
+    await user.click(within(request).getByRole("button", { name: "Withdraw" }));
+    await waitFor(() => expect(screen.queryByRole("group", { name: "Seat swap" })).toBeNull());
+  },
+  "swap-answer": async () => {
+    const user = userEvent.setup();
+    const request = screen.getByRole("group", { name: "Seat swap" });
+    expect(request.textContent).toContain("Alex asks to swap seats with you");
+    await user.click(within(request).getByRole("button", { name: "Swap seats" }));
+    expect(await screen.findByText("Ann and Alex swapped seats.")).toBeTruthy();
   }
 };
 

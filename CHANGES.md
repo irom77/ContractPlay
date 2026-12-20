@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.44 - 2026-12-20
+
+- New UI previews show swapping seats with a human partner: #52 asks your partner from the game menu, and #53 is your partner's view, where they accept or decline.
+
 ## 0.1.43 - 2026-12-20
 
 - **Swap seats with partner** is now available only between hands, or while your side is declaring and dummy is face up, so a swap never shows either partner hidden cards. A hint you saw for your next card now counts for whoever takes over your seat.
