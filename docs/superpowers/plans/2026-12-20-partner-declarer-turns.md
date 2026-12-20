@@ -5,7 +5,7 @@ Source: player feedback "When humans are partners" (2026-12-20, from an online t
 ## Behaviour
 
 - **Automatic turns.** At an online table where both seats of a partnership are humans playing their own cards (no stand-in or Auto play), the table remembers which human last declared for that side. When the auction ends and the same human would declare for the side a second time in a row, the two partners swap seats before the opening lead, so the other human declares. Contracts the opponents declare and passed-out deals in between don't count or reset this.
-- **Agreed swaps.** Either human of such a partnership may propose swapping seats with their partner at any time. The partner can accept or decline. The proposer can withdraw. The swap happens only when the partner accepts. A pending claim blocks acceptance. A proposal lapses if either of them leaves or stops playing their own seat.
+- **Agreed swaps.** Either human of such a partnership may propose swapping seats with their partner, but only when a swap shows neither of them hidden cards: between hands, or during play by the declaring side once dummy is face up. A proposal lapses when that stops being true, for example when the next hand is dealt. A hint seen for the pending decision stays with the seat, so whoever moves in is counted as hinted. The partner can accept or decline. The proposer can withdraw. The swap happens only when the partner accepts. A pending claim blocks acceptance. A proposal lapses if either of them leaves or stops playing their own seat.
 - Neither feature applies at duplicate-session or benchmark tables.
 
 ## Design (packages/table)

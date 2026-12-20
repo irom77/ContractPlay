@@ -91,9 +91,12 @@ describe("human partners take turns declaring", () => {
   });
 });
 
+/** The opening lead's seat plays its first card. */
+const lead = (t: TableState) => act(t, { type: "play", seat: t.game!.currentActor, card: t.game!.hands[t.game!.currentActor][0]! });
+
 describe("agreed seat swaps between human partners", () => {
   it("swaps seats only when the partner accepts", () => {
-    let t = dealNext(partners());
+    let t = partners();
     expect(viewFor(t, "ann").canProposeSwap).toBe(true);
     t = sendOk(t, "ann", { type: "proposeSeatSwap" });
     const id = t.swapProposal!.id;
@@ -107,13 +110,36 @@ describe("agreed seat swaps between human partners", () => {
     expect([occupant(t, "north"), occupant(t, "south")]).toEqual(["ben", "ann"]);
     expect(t.swapProposal).toBeUndefined();
     expect(viewFor(t, "ann").seatSwap).toEqual({ reason: "agreed", side: "NS" });
-    // The auction goes on with Ben calling for North.
-    const north = t.game!.currentActor === "north";
-    if (north) expect(send(t, "ann", { type: "act", handNumber: t.handNumber, revision: t.revision, action: { type: "bid", seat: "north", bid: "pass" } }).refused).toBe("not-your-turn");
+  });
+
+  it("refuses swaps that would show a partner hidden cards", () => {
+    // A proposal made between hands lapses when the next hand is dealt.
+    expect(dealNext(sendOk(partners(), "ann", { type: "proposeSeatSwap" })).swapProposal).toBeUndefined();
+
+    let t = dealNext(partners());
+    expect(viewFor(t, "ann").canProposeSwap).toBeFalsy();
+    expect(send(t, "ann", { type: "proposeSeatSwap" }).refused).toBe("not-allowed");
+    t = auction(t, "north");
+    expect(send(t, "ann", { type: "proposeSeatSwap" }).refused).toBe("not-allowed");
+    // Once dummy is face up, the declaring partners have nothing left to hide from each other.
+    t = lead(t);
+    expect(viewFor(t, "ben").canProposeSwap).toBe(true);
+
+    const defending = lead(auction(dealNext(partners()), "east"));
+    expect(send(defending, "ann", { type: "proposeSeatSwap" }).refused).toBe("not-allowed");
+  });
+
+  it("leaves a hint seen for the pending decision with the seat", () => {
+    let t = lead(auction(dealNext(partners()), "north"));
+    t = sendOk(t, "ann", { type: "setHints", enabled: true });
+    t = sendOk(t, "ann", { type: "proposeSeatSwap" });
+    t = sendOk(t, "ben", { type: "answerSeatSwap", id: t.swapProposal!.id, approve: true });
+    expect(occupant(t, "north")).toBe("ben");
+    expect(t.hintSeen).toBe("ben");
   });
 
   it("lets the partner decline and the proposer withdraw", () => {
-    const t = sendOk(dealNext(partners()), "ann", { type: "proposeSeatSwap" });
+    const t = sendOk(partners(), "ann", { type: "proposeSeatSwap" });
     const id = t.swapProposal!.id;
     for (const player of ["ann", "ben"]) {
       const after = sendOk(t, player, { type: "answerSeatSwap", id, approve: false });
@@ -132,7 +158,7 @@ describe("agreed seat swaps between human partners", () => {
   });
 
   it("keeps a pending hand limit vote through the swap", () => {
-    let t = auction(dealNext(partners()), "north");
+    let t = lead(auction(dealNext(partners()), "north"));
     t = sendOk(t, "ann", { type: "setRubberLimit", maxHands: 6, handNumber: t.handNumber, revision: t.revision });
     expect(t.limitVote).toBeDefined();
     t = sendOk(t, "ann", { type: "proposeSeatSwap" });

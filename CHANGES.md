@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.43 - 2026-12-20
+
+- **Swap seats with partner** is now available only between hands, or while your side is declaring and dummy is face up, so a swap never shows either partner hidden cards. A hint you saw for your next card now counts for whoever takes over your seat.
+
 ## 0.1.42 - 2026-12-20
 
 - When two people are partners at an online table, they now take turns declaring. If the same partner would declare for your side twice in a row, you swap seats before the opening lead, so the other plays the hand. Hands the opponents declare in between don't count. You can also choose **Swap seats with partner** in the game menu, and you swap once your partner accepts.

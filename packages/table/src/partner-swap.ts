@@ -1,5 +1,5 @@
 import { partnership, SEATS, type Seat } from "@contractplay/core";
-import { accept, refuse, seatOf, withoutKeys, type Outcome, type PlayerId, type TableState } from "./state.js";
+import { accept, betweenHands, refuse, seatOf, withoutKeys, type Outcome, type PlayerId, type TableState } from "./state.js";
 
 const partnerSeat = (seat: Seat): Seat => SEATS[(SEATS.indexOf(seat) + 2) % 4]!;
 
@@ -12,10 +12,21 @@ function ownPlayer(state: TableState, seat: Seat): PlayerId | undefined {
   return occupant.kind === "human" && occupant.standIn === undefined ? occupant.player : undefined;
 }
 
-/** The partner `player` may swap seats with: both are humans playing their own seats at a table whose seats may move. */
+/**
+ * Whether partners at `seat` may agree to swap now without either learning hidden cards: between hands, or in the play
+ * when they are the declaring side and dummy is face up, so each has already seen what the other's seat shows.
+ */
+function swapRevealsNothing(state: TableState, seat: Seat): boolean {
+  const game = state.game;
+  if (!game || betweenHands(state)) return true;
+  return game.phase === "play" && !!game.contract && partnership(game.contract.declarer) === partnership(seat)
+    && (game.completedTricks.length > 0 || game.currentTrick.length > 0);
+}
+
+/** The partner `player` may agree to swap seats with now: both are humans playing their own seats, and a swap reveals no hidden cards. */
 export function swapPartner(state: TableState, player: PlayerId): { seat: Seat; partner: PlayerId } | undefined {
   const seat = seatOf(state, player);
-  if (fixedSeats(state) || !seat || ownPlayer(state, seat) !== player) return undefined;
+  if (fixedSeats(state) || !seat || ownPlayer(state, seat) !== player || !swapRevealsNothing(state, seat)) return undefined;
   const partner = ownPlayer(state, partnerSeat(seat));
   return partner === undefined ? undefined : { seat, partner };
 }
@@ -23,8 +34,15 @@ export function swapPartner(state: TableState, player: PlayerId): { seat: Seat; 
 /** The seats with `seat` and its partner's occupants exchanged, and the swap recorded so it cannot be taken back across. */
 function swapped(state: TableState, seat: Seat, reason: "turn" | "agreed") {
   const other = partnerSeat(seat);
+  // A hint seen, or shown, for a seat's pending decision stays with that seat: whoever moves into it decides with that help.
+  const hinted = [seat, other].find(s => {
+    const occupant = state.seats[s];
+    return occupant.kind === "human" && (state.hintSeen === occupant.player || !!occupant.hints);
+  });
+  const heir = hinted && state.seats[partnerSeat(hinted)];
   return {
     seats: { ...state.seats, [seat]: state.seats[other], [other]: state.seats[seat] },
+    ...(heir?.kind === "human" ? { hintSeen: heir.player } : {}),
     seatSwap: { hand: state.handNumber, cursor: state.game?.history.cursor ?? 0, reason, side: partnership(seat) }
   };
 }
