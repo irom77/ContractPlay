@@ -451,6 +451,7 @@ describe("bridge table", () => {
     expect(within(screen.getByRole("dialog", { name: "Settings" })).getByLabelText("Scoring")).toBeTruthy();
     await user.selectOptions(screen.getByLabelText("Maximum hands per rubber"), "12");
     expect(loadSoloData(window.localStorage).rubber?.maxHands).toBe(12);
+    expect(screen.getByText("Hand 1 of 12")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Close" }));
     chooseMenu("Scores");
     expect(within(screen.getByRole("dialog", { name: "Scores" })).getByRole("region", { name: "Scorecard" })).toBeTruthy();
@@ -786,6 +787,9 @@ describe("bridge table", () => {
 
     expect(screen.getByRole("region", { name: "Auction" })).toBeTruthy();
     expect(screen.getAllByRole("listitem")).toHaveLength(4);
+    expect(screen.getByText("Hand 1")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Next deal" }));
+    expect(await screen.findByText("Hand 2")).toBeTruthy();
   });
 
   it("renders playing cards with classic corner marks and a center suit", async () => {

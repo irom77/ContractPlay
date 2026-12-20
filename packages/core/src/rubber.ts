@@ -226,10 +226,10 @@ export function nextRubberDeal(rubber: Rubber, firstDealer: Seat, nextLimit = ru
  * Keeps the rubber in step with the hand being played for it: a finished hand is scored, and a hand taken back from its
  * end loses its score again. Hands that are not the rubber's active hand leave it unchanged.
  */
-export function recordRubberHand(rubber: Rubber, handId: string, game: GameState, countPasses = !!rubber.maxHands): Rubber {
+export function recordRubberHand(rubber: Rubber, handId: string, game: GameState): Rubber {
   if (rubber.activeHandId !== handId) return rubber;
   const existing = rubber.hands.some((hand) => hand.handId === handId);
-  if (game.phase === "passed-out" && countPasses) {
+  if (game.phase === "passed-out") {
     if (rubber.hands.some(hand => hand.handId === handId && hand.passedOut)) return rubber;
     return { ...rubber, hands: [...rubber.hands.filter(hand => hand.handId !== handId), { handId, passedOut: true, above: zero, below: zero }] };
   }

@@ -62,7 +62,7 @@ export type TableViewProps = {
   /** In MiniBridge contract choice, only declarer may see dummy. */
   showMiniBridgeDummy?: boolean;
   statusText: string; ariaLabel: string;
-  /** Where an imported board set stands, such as "Board 7 · 1 of 3", shown under the status in the top-right card. */
+  /** Current rubber hand or imported board position, shown under the status in the top-right card. */
   boardLabel?: string | undefined;
   /** Seats played by a bot: their seat badge is drawn as a computer instead of a circle. */
   botSeats?: readonly Seat[] | undefined;

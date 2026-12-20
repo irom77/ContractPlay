@@ -1,5 +1,5 @@
 import { LimitSettings } from "./LimitSettings.js";
-import { GameProgress } from "../table/GameProgress.js";
+import { GameProgress, rubberHandLabel } from "../table/GameProgress.js";
 import { usePreviewMode } from "../ContractPlayBrand.js";
 import { ExpertReplayButton } from "../table/ExpertReplay.js";
 import { useEffect, useRef, useState } from "react";
@@ -677,6 +677,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
   // The scorecard heads each column with the partnership's players; a passed-out hand just ended scores nothing.
   const sideNames = playerSideNames((seat) => { const info = view.seats[seat]; return info.kind === "human" ? info.name : info.kind === "bot" ? botName(info) : undefined; });
   const rubberVictoryNames = rubberVictorySide ? sideNames[rubberVictorySide].heading : "";
+  const handLabel = rubberSummary && view.rubber ? rubberHandLabel(view.rubber) : undefined;
   const cardHands = rubberSummary ? handsOnCard(view.rubber ?? emptyRubber(), rubberSummary) : [];
   const justPassedOut = !view.handInProgress && view.game?.phase === "passed-out";
   const scorecard = (actions?: React.ReactNode) => rubberSummary
@@ -816,6 +817,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
       <main className="app-shell">
         <div className={`game-layout online-table ${game.phase === "auction" || game.phase === "contract-choice" ? "auction-layout" : "play-layout"}`}>
           <TableView
+            boardLabel={handLabel}
             game={game}
             handLayout={handLayout}
             biddingHistoryOrder={biddingHistoryOrder}
@@ -921,6 +923,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
       <main className="app-shell">
         <div className="game-layout online-table play-layout result-layout">
           <TableView
+            boardLabel={handLabel}
             game={game}
             handLayout={handLayout}
             biddingHistoryOrder={biddingHistoryOrder}

@@ -324,6 +324,16 @@ describe("OnlineTable seating", () => {
     expect(service.sent).toEqual([{ type: "setHints", enabled: true }, { type: "setHints", enabled: false }]);
   });
 
+  it("shows the rubber hand number independently of the table deal count", () => {
+    const service = setup();
+    const points = { NS: 0, EW: 0 };
+    const earlier = { handId: "hand-6", above: points, below: points };
+    service.push(tableView({ scoring: "rubber", handInProgress: true, handNumber: 8, yourSeat: "north", seats: seatedNorth,
+      game: publicGame(newGame(), ["north"]), rubber: { activeHandId: "hand-8", maxHands: 12,
+        hands: [earlier, { ...earlier, handId: "hand-7", invalidated: true }] } }));
+    expect(screen.getByText("Hand 2 of 12")).toBeTruthy();
+  });
+
   it("explains calls with hints off, and shows points and a suggested call when hints are enabled", async () => {
     const user = userEvent.setup();
     const service = setup();

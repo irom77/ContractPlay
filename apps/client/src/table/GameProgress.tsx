@@ -1,5 +1,15 @@
 import { useEffect, useId, useState } from "react";
-import type { RubberSummary } from "@contractplay/core";
+import type { Rubber, RubberSummary } from "@contractplay/core";
+
+/** Count only earlier valid deals so recording the result never advances the displayed hand. */
+export function rubberHandLabel(rubber: Rubber): string {
+  let number = 1;
+  for (const hand of rubber.hands) {
+    if (hand.handId === rubber.activeHandId) break;
+    if (!hand.invalidated) number++;
+  }
+  return rubber.maxHands ? `Hand ${number} of ${rubber.maxHands}` : `Hand ${number}`;
+}
 
 export function GameProgress({ summary }: { summary: RubberSummary }) {
   const [open, setOpen] = useState(false);

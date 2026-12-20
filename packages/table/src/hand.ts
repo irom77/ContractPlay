@@ -171,7 +171,7 @@ export function record(state: TableState, action: GameAction, at: number, byHuma
   const game = result.state;
   const trickJustCompleted = action.type === "play" && game.phase === "play" && game.currentTrick.length === 0;
   let totals = state.totals;
-  const rubber = state.rubber && (game.phase === "complete" || game.phase === "passed-out") ? { rubber: recordRubberHand(state.rubber, rubberHandId(state.handNumber), game, true) } : {};
+  const rubber = state.rubber && (game.phase === "complete" || game.phase === "passed-out") ? { rubber: recordRubberHand(state.rubber, rubberHandId(state.handNumber), game) } : {};
   const decisions = decisionsAfter(state, action, deciderOf(state, action.seat));
   const weights = [...(state.rubberWeights ?? [])];
   if (game.phase === "complete" && state.rubberTracking) {

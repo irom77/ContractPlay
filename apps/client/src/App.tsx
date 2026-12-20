@@ -1,5 +1,5 @@
 import { RubberLimit } from "./RubberLimit.js";
-import { GameProgress } from "./table/GameProgress.js";
+import { GameProgress, rubberHandLabel } from "./table/GameProgress.js";
 import { ExpertReplayButton } from "./table/ExpertReplay.js";
 import { Agreements } from "./table/Agreements.js";
 import { AboutDialog, ContractPlayBrand } from "./ContractPlayBrand.js";
@@ -1372,7 +1372,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
           onCancelQueue={() => setQueued(undefined)}
           onQueue={(seat, card) => setQueued((current) => current?.seat === seat && cardId(current.card) === cardId(card) ? undefined : { handKey: currentHandId, seat, card })}
           statusText={statusText}
-          boardLabel={!isReviewing && boardSet ? boardLabel(boardSet) : undefined}
+          boardLabel={!isReviewing && boardSet ? boardLabel(boardSet) : inRubber ? rubberHandLabel(rubber) : undefined}
           ariaLabel={isReviewing ? "Hand review" : "Bridge table"}
           onBid={(bid) => { if (game) submitAction({ type: "bid", seat: game.currentActor, bid }); }}
           onChooseContract={(contractChoice) => { if (game) submitAction({ type: "chooseContract", seat: game.currentActor, ...contractChoice }); }}

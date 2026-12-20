@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.40 - 2026-12-20
+
+- The top-right status card now shows the current rubber hand in solo and online play, including the limit when set. Passed-out deals now count in unlimited solo rubbers too.
+
 ## 0.1.39 - 2026-12-20
 
 - Online hosts can change the hand limit in Menu → Settings before or between rubbers. During a rubber, all seated human players must approve. You can review a proposal while play continues.
