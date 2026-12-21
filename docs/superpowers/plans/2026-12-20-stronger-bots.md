@@ -1,0 +1,215 @@
+# Stronger ContractPlay bots: bidding, card play, measurement
+
+## Context
+
+The bots are rule stacks: Beginner → Intermediate → Advanced → Expert, each falling through to the level below, with a token-based agreement layer (`system.ts`) and trait dials (`traits.ts`) on top. The live Glicko-2 ladder shows Advanced and Expert overlap within noise (`docs/benchmark-rating-calibration.md`, "Live review"). Both tables reached the same contract on 84% of boards, so the bots' real weakness is probably card play, not bidding. The goal is a measurably stronger opt-in engine that does not regress latency, determinism, hidden-information safety, or the Worker CPU budget. TODO.md already lists "Double-dummy card play for bots (GIB-style)" and the BEN engine; this plan covers the first and shares infrastructure with the second.
+
+The first implementation step copies this plan to `docs/superpowers/plans/2026-12-20-stronger-bots.md` and links it from the TODO "Bots" section (CLAUDE.md rule).
+
+---
+
+## 1. Codebase audit (weaknesses found)
+
+### Information the bots receive
+- **`PlayContext.played` is a flat card list without seats** (`packages/core/src/game.ts:334`, type in `packages/core/src/bots.ts`). A bot cannot tell who showed out of a suit, who won which trick, or what partner signalled. Constrained sampling, count, and signals all need this. **This is the biggest blocker for anything better.**
+- `PlayContext` has no contract level or doubled state, dealer, or vulnerability. A bot cannot know how many tricks it needs, so it cannot play to make or beat the contract. (BEN plan Task 1 adds dealer, vulnerability and `BoardContext` but not the level or trick history.)
+
+### Card play (`packages/bots/src/play.ts`, `player.ts`)
+- The bots choose cards with no lookahead. The first heuristic that matches wins: `traitCard` → `expertCard` → `advancedCard` → Intermediate → Beginner.
+- `advancedCard` (play.ts:61-66) draws trumps with the highest trump whenever "ours > outstanding". It ignores ruffs in the short hand, entries, and trump control.
+- `expertCard` (play.ts:123-127) cashes every master from the longest suit greedily. This blocks suits and spends entries. Declarer never finesses, ducks, holds up, or plans an endplay or squeeze.
+- Discards (play.ts:137-140) throw the lowest non-master from the longest suit. They can unguard honours and do not watch dummy's long suit.
+- Intermediate follows "win as cheaply as possible, else play the lowest card" (player.ts:~2379), with no idea of second-hand or third-hand intent beyond traits.
+- **Opening leads** ignore the auction. Against a suit contract `ExpertBot.chooseCard` (player.ts:3657-3666) tries the top of a sequence, then 4th best, then the lowest card, and leads an ace it holds in that suit. Against NT it falls through to the Intermediate sequence or 4th-best logic over the whole hand. `trialLead` (`leadTrial.ts`) reads partner's suit but is experimental and only used by scripts.
+- `checkClaim` (`claim.ts`) is a correct bitmask double-dummy search with equivalent-card pruning. It has no transposition table and returns only a yes/no verdict, and it takes the full `GameState`. **It is the right base for a pure-TS solver**, but bot play must never call it with hidden hands.
+
+### Bidding (`player.ts` 3.7k lines, `system.ts`, `inference.ts`, `hints.ts`)
+- **A bid's meaning is written in three places that can drift apart:** the class rules in `player.ts` (sequence pattern matching such as `twoOverOneSideMajorFit`), `shownBy` (`inference.ts:189`), and the prose in `explainBid` (`hints.ts:61`). Nothing checks that a bot's hand matches what its bid claims.
+- `shownBy` records only **minimum** HCP and **minimum** lengths. It has no maximums and no denials: Stayman 2♦ denying a major, a limit raise capping strength, or a 1NT response denying a 4-card major. `knownValues` (inference.ts:404) therefore adds the partner's *minimum* to its own strength and underbids games and slams. A sampler cannot use these beliefs as they stand.
+- `createBot` (player.ts:3684) runs a layered override pipeline: `agreed` → class rule → `corrected` / `continued` / `forcedContinuation` / `values` → `adjustCall`. Forcing status is never declared; only the `forcedContinuation` fallback keeps the bot from passing a forcing bid.
+- Blackwood is plain 4-ace (`inference.ts:369`), not RKCB, and has no check for the trump queen.
+
+### Measurement (`apps/server/src/benchmark-double-dummy.ts`, `scripts/`)
+- The DD diagnostics already exist: `auctionGap`, `declarerShortfall`, `defenseExcess` in `diagnosticOutcome`. Admins compute them by hand with `apps/client/scripts/analyze-benchmark.mjs`. Two problems:
+  - `auctionGap` is `|score − par|`, so it mixes overbidding with underbidding.
+  - `recordAnalysis` gives the same gap to all four seats, so it cannot blame bidding loss on one profile when profiles are mixed at a table.
+- The offline scripts `scripts/review-play.mjs` (per-card DD loss, using `AnalysePlayPBN`), `audit-bots.mjs` and `lead-sample.mjs` exist but give no single repeatable baseline.
+- Live ladder margins are small: 1 IMP a board ≈ 38 rating points, and Advanced and Expert sit within one deviation. **The ladder is too slow and noisy to be the acceptance gate**, so it should only confirm results found offline.
+- Bots are deterministic today. Snapshot tests (`traits.regression.test.ts.snap`) and expert replays depend on that, so any sampling must be seeded.
+
+---
+
+## 2. Recommended phase plan (re-ordered)
+
+**Changes from the proposed order, and why:**
+1. **Phase 0 (new): information plumbing.** PIMC, show-out inference and making the contract are all impossible until `PlayContext` carries tricks with seats and the contract. It is cheap and unblocks everything else.
+2. **The endgame solver and PIMC share one engine.** An "exact endgame" for a bot with hidden cards is only exact if it **enumerates every remaining layout** of the unseen cards. That is PIMC with full enumeration instead of sampling. Build one TS DD engine plus a layout generator, enumerate late in the hand, and sample earlier.
+3. **A read-only belief state comes before PIMC, and well before any bidding rewrite.** PIMC without auction constraints is weak. A belief extractor that adds ranges and denials to `shownBy` is enough for sampling, and the bidding rules do not need to change first.
+4. **The bidding rewrite becomes incremental.** Each bid gets a declared meaning, and a conformance test checks the bidder's hand against it. Phase 1 data decides which categories of loss to fix first. Replacing 3.7k lines all at once would throw away tested behaviour and the snapshot baselines.
+5. **The board suite grows from 100–200 to 1000+ boards for IMP decisions.** Per-card DD loss converges quickly on 200 boards. An IMP difference of about 0.5 a board needs roughly 500–1000 paired boards for a 95% interval. Both sizes are kept: a quick DD suite and a full match suite.
+
+### Phase 0: Plumbing for the bots' view of the hand (small, ships alone)
+- **Core** (`packages/core/src/bots.ts`, `game.ts`): add the following to `PlayContext`:
+  - `tricks: readonly (readonly { seat: Seat; card: Card }[])[]` for completed tricks, with `played` kept as a derived field for compatibility;
+  - `contract?: Contract` (level and doubled state);
+  - `dealer?: Seat`;
+  - `vulnerability?: Vulnerability`.
+
+  Align with BEN plan Task 1 (`BoardContext`, core `isLegalCall`) so both plans add the same fields. Update `docs/superpowers/plans/2026-11-27-ben-bot-engine.md` to say so.
+- **Bots** (`packages/bots/src/random.ts`): add a seeded RNG (the same LCG as `lead-sample.mjs`). The seed is a hash of the visible context: own hand, auction, tricks and seat. Replays, snapshots and the benchmark then repeat exactly.
+- **Engine selection:** extend the BEN plan's `BotEngine` to `"rules" | "sim" | "ben"` on `BotConfig`. `createBot` routes to the new engine only when asked, so Beginner to Expert stay as they are.
+- **Test:** a hidden-information guard. The sim engine's entry point takes only `PlayContext`, and a test checks that swapping hidden cards between the unseen hands of an identical context never changes the choice.
+
+### Phase 1: Baseline and diagnostics harness (offline, Node)
+- `scripts/bot-bench.mjs` combines the logic of `review-play.mjs` and `audit-bots.mjs`, and uses the Node `bridge-dds` loader hook already in `review-play.mjs`. Its inputs:
+  - **DD suite:** 200 seeded generated deals plus the existing PBN fixtures. For each card, it records the DD trick loss by phase (lead, tricks 2–7, tricks 8–13) and by role (declarer or defender), plus how often each loss happens.
+  - **Match suite:** 1000 seeded deals played as a duplicate match. The candidate sits NS at table 1 and EW at table 2, against the baseline. It scores in IMPs (reuse the IMP table in `apps/server/src/benchmark-scoring.ts` or core `field.ts`) and reports a bootstrap 95% interval.
+  - **Isolation modes:** *play-only*, where both tables take the auction from the baseline and only card play differs, and *bid-only*, where both tables play with the same card engine (DD play via `AnalysePlayPBN`/`CalcDDTable` result). These separate bidding loss from play loss.
+- **Bidding-loss breakdown** for each partnership, not each seat, using DD tricks for the contract reached:
+  - categories: missed game, missed slam, overbid (DD down), wrong strain (a better DD score at the same level or lower), missed penalty or sacrifice against par, wrong-side declarer;
+  - each with its signed point loss against `DealerPar`.
+- Fix `diagnosticOutcome` and `recordAnalysis` (`benchmark-double-dummy.ts`) so the live ladder uses the same breakdown: a signed gap, given to the partnership. This needs a new metric version in the `benchmark_dd_metrics` migration.
+- **Output:** JSON with a stable schema, plus `docs/bot-strength-baseline.md` holding the Expert, Advanced, SAYC and 2/1 numbers. **Phase 1 data decides whether Phase 4 (play) or Phase 5 (bidding) comes next.**
+
+### Phase 2: Pure-TS double-dummy engine and endgame enumeration
+- New module `packages/bots/src/dd/`, platform-neutral and with no WASM, built from the `claim.ts` kernel:
+  ```ts
+  type Position = { hands: Uint16Array /*16 = seat*4+suit rank masks*/; trump: -1|0|1|2|3;
+                    leader: number; trick: readonly { seat: number; card: number }[] };
+  function solve(pos: Position, opts: { maxNodes: number }): number | "budget";       // max tricks for side to move
+  function scoreMoves(pos: Position, opts): ReadonlyMap<number /*card*/, number> | "budget";
+  ```
+  - Transposition table: a Zobrist hash of the remaining cards and the leader at trick boundaries, stored in a `Uint32Array` with bounds.
+  - Null-window search (MTD(f)-style) around a quick-tricks estimate.
+  - Move ordering: winners first, then low cards in the trick, then equivalent-rank pruning (already in `claim.ts`).
+  - `checkClaim` is then rebuilt on `solve` and keeps its public API.
+- **Layouts** (`packages/bots/src/dd/layouts.ts`): `layouts(context, belief?, { max, rng })` lists or samples splits of the unseen cards that are consistent with known voids (from Phase 0 `tricks`) and hand sizes. It enumerates exhaustively when the count is ≤ `max`.
+- **Endgame play for the `sim` engine:** when the enumerated layouts × the solve cost fit the budget (about ≤4–5 tricks left), choose the card with the best chance of making or beating the contract, and break ties by expected tricks. Otherwise fall back to the rules.
+- **Correctness gate:** `solve` matches `bridge-dds` trick for trick on 2000 random positions, from full deals down to endgames. The check runs as a script, not in CI, because the client owns `bridge-dds`. A small fixed fixture with DDS answers goes into `dd.test.ts` for CI.
+
+### Phase 3: Belief state (read-only) and opening-lead hardening
+- `packages/bots/src/belief.ts`:
+  ```ts
+  type Range = readonly [min: number, max: number];
+  type SeatBelief = Readonly<{ hcp: Range; len: Readonly<Record<Suit, Range>>; holds: readonly Card[]; lacks: readonly Card[] }>;
+  type Belief = Readonly<Record<Seat, SeatBelief>>;
+  function beliefFrom(context: PlayContext, style: Style): Belief; // auction + play
+  ```
+  - The auction part extends `shownBy` with maximums and denials. Each opening, response and rebid category in `inference.ts` gets an upper bound. Play inferences come from show-outs (`lacks`) and from cards that are known to be played.
+- **Sampler** (`layouts.ts`): dealing under constraints in two steps. First assign suit lengths inside the ranges, then fill ranks with rejection on HCP, then weight samples that break soft constraints (such as an off-system call) instead of rejecting them. When too many samples are rejected, the sampler loosens constraints step by step so it always returns something.
+- **Leads:** add `chooseLead(context, belief)` to `play.ts` and replace the Expert lead in `player.ts:3657`:
+  - Against NT: lead the 4th best of the longest and strongest suit. Lead the top of a sequence that has 3 or more cards (KQJ, QJT, KQT); the top of an interior sequence is planned.
+  - Lead partner's bid suit (promote `trialLead`).
+  - Against suit contracts: avoid leading away from an AQ tenace or an unsupported ace. Lead a singleton when holding a trump entry (the existing rule). Lead a trump after an auction that shows a 2-suiter with a preference.
+
+  The `sim` engine can later check the heuristic against 50–100 sampled layouts with `solve`. It overrides the heuristic only when the gain in DD defensive tricks is ≥ 0.15.
+- **Rules levels:** the lead heuristics can ship to Expert as a rules improvement, with a version bump, a CHANGES entry and an `explainPlay` reason for each lead.
+
+### Phase 4: PIMC card play (`sim` engine)
+- Inject a solver through core so `packages/bots` stays platform-neutral. It sits next to the existing `Solver` in `core/bots.ts`:
+  ```ts
+  interface DoubleDummySolver {
+    // tricks for each candidate card, per layout; may stop early at deadline
+    scoreLayouts(layouts: readonly FullDeal[], toPlay: PlayState, deadline: number): Promise<readonly (readonly number[])[]>;
+  }
+  ```
+  - Implementations: the TS engine from Phase 2 (default, and the only one available in the Worker), and WASM DDS `SolveBoardPBN` in the client Web Worker (`apps/client/src/doubleDummy.worker.ts` already loads `bridge-dds`).
+- **Decision:** sample N layouts (N = 20, rising to 50 when time allows) from the belief state. Choose the card with the highest chance of making or beating the contract (rubber and IMPs), then the highest expected tricks. Ties go to the card the rule bot would choose, so play stays natural and hints stay explainable.
+- **Known flaws of PIMC to handle:**
+  - Strategy fusion: the bot assumes it would always guess right later. Apply a small bonus to the rules engine's choice, and use exhaustive enumeration once layouts are few.
+  - Defenders "know" partner's cards: give defenders a lower confidence threshold before departing from the rules card.
+- **Budget:** spend at most a set amount of time or nodes on each turn. When it runs out, play the rules card, so a turn never stalls.
+- The `explainPlay` reason for the sim engine: "Makes the contract on 17 of 20 likely layouts."
+
+### Phase 5: Bidding with declared meanings (incremental)
+- `packages/bots/src/meaning.ts`:
+  ```ts
+  type Forcing = "none" | "invitational" | "oneRound" | "game";
+  type BidMeaning = Readonly<{ hcp: Range; len: Partial<Record<Suit, Range>>; forcing: Forcing; artificial?: boolean; denies?: readonly string[] }>;
+  function meaningOf(auction: readonly PublicBid[], index: number, style: Style): BidMeaning | undefined;
+  ```
+  - `belief.ts` consumes `meaningOf`, replacing the ranges added to `shownBy`, and `explainBid` produces its text from it. That leaves one source of meaning.
+- **Conformance harness:** over 10k seeded deals, every bot call must satisfy its own `meaningOf`. Any failure is either a bug in the rules or a wrong meaning, and both get fixed. Forcing violations, meaning a pass after a `oneRound` or `game` forcing call, must be zero. Add a hard check for this in `createBot`.
+- **Fixes in order of measured loss** from Phase 1. Likely candidates:
+  - `knownValues` uses partner's maximum and midpoint, not the minimum;
+  - RKCB 1430/3014 with the queen ask, replacing 4-ace Blackwood;
+  - game and slam decisions from the combined range.
+
+  Each fix gets its own commit, version bump and CHANGES entry.
+- **Optional, later:** for the `sim` engine only, in competitive decisions at the 4 level or higher and for doubles, sample about 30 layouts from the belief state. Then use `CalcDDTable` (WASM in the client) or the TS engine to compare `pass`, `double` and `bid on` by expected score.
+
+### Phase 6: Compute boundary and rollout
+- Solo: the `sim` engine first appears as an opt-in "Bot engine" setting, using the same setting the BEN plan defines.
+- Online tables: the decision follows section 3.
+- Benchmark ladder: add a `sim` profile version and bump `BENCHMARK_ENGINE_VERSION` (`apps/server/src/table-object.ts:25`). Only do this once the ladder can run the engine within budget.
+- Update TODO.md, CHANGES.md, the README bot description, and the BEN plan's interfaces as each phase lands.
+
+---
+
+## 3. Cloudflare Workers feasibility
+
+**To check before Phase 6:** the current Workers and Durable Objects CPU and memory limits. Understood limits: Free is about 10 ms CPU per invocation; Paid defaults to 30 s and can be configured higher; an isolate has about 128 MB. TODO.md already lists confirming free-plan CPU as open.
+
+| Bot turn | CPU (estimate, to measure in Phase 2/4) | Memory |
+|---|---|---|
+| Rules bot (today) | < 1 ms | negligible |
+| TS endgame, ≤ 4 tricks left, ≤ 70 layouts | ~1–15 ms | TT ≤ 4 MB |
+| TS endgame, 5–6 tricks left, enumerated | ~10–150 ms | ≤ 8 MB |
+| PIMC 20 layouts, early trick, TS engine | ~0.2–3 s | 8–16 MB |
+| PIMC 20 layouts, WASM DDS (browser) | ~0.1–1 s | DDS WASM heap, measure |
+| Sampled lead (50–100 layouts, TS) | ~0.3–3 s | 8–16 MB |
+
+**Recommended boundary:**
+- **Solo, in the browser Web Worker:** full PIMC with WASM DDS, a deadline of about 1.5 s per card, and the rules card as fallback. This needs no server cost.
+- **Online tables on a Durable Object:**
+  - **Free plan:** rules plus the TS endgame, capped at about 5 ms of nodes. Turn the endgame off if measurements break the limit.
+  - **Paid plan** (the owner's decision): TS PIMC with a CPU budget of about 300–500 ms per turn.
+  - **Either plan:** do not block the alarm or request on a slow turn.
+- **External service:** only if neural inference is wanted. Reuse the BEN service host behind the planned `/api/bots/*` proxy and Cloudflare Tunnel, and add a DDS endpoint there rather than running a second service. Do not build a separate native-DDS service for PIMC alone, because the browser already has WASM DDS.
+- **Benchmark:** the offline Node harness is the acceptance gate. The `sim` engine only joins the live ladder once online compute is settled.
+
+---
+
+## 4. Verification strategy
+
+**Every phase:**
+- `pnpm test`, `pnpm typecheck` and `pnpm lint` pass.
+- No illegal calls or cards across the 10k-deal harness.
+- The Beginner to Expert snapshot (`traits.regression.test.ts.snap`) does not change unless the change is intended and reviewed.
+- Runs are deterministic: the same seed gives byte-identical harness JSON.
+- Version bump and CHANGES.md entry for each change players will notice.
+
+| Phase | Metric | Acceptance |
+|---|---|---|
+| 0 | Hidden-info swap test; existing tests | Choice does not change; snapshots identical |
+| 1 | Harness reproducibility; baseline doc | Two runs identical; baseline report committed |
+| 2 | `solve` vs `bridge-dds` on 2000 positions | 100% equal trick counts |
+| 2 | Solver speed | p95 < 5 ms at ≤ 4 tricks left; record full-deal p50/p95 |
+| 2 | Endgame DD loss in tricks 9–13 (sim vs Expert) | ≥ 80% lower; no change before trick 9 |
+| 3 | Sampler | All layouts consistent with known voids and hand sizes; loosening rate < 5% on suite auctions |
+| 3 | Lead DD loss (trick 1, defenders) | Mean ≥ 20% lower than Expert baseline; `lead-sample.mjs` pairing ≥ 0 tricks/board, interval excludes negative |
+| 4 | Declarer shortfall, defence excess, tricks below DD | Each ≥ 30% lower than Expert |
+| 4 | Play-only match, 1000 boards | sim ≥ +0.5 IMP/board, 95% CI > 0 |
+| 4 | Latency | Solo p95 ≤ 1.5 s/card; timeout fallback ≤ 1% of turns |
+| 5 | Meaning conformance, 10k deals | ≥ 99% conformance; 0 forcing violations |
+| 5 | Bid-only match, 1000 boards | ≥ +0.3 IMP/board, CI > 0; each targeted loss category down; no other category up by more than noise |
+| 6 | Live ladder after rollout (sim profile vs Expert) | Rating gap > 2× combined deviation after enough sessions |
+| 6 | Online turns | CPU per turn within budget (Workers analytics); 0 stalled turns |
+
+**Main files to touch:**
+- `packages/core/src/{bots.ts,game.ts}`
+- `packages/bots/src/{play.ts,player.ts,claim.ts,inference.ts,hints.ts,leadTrial.ts}`
+- new `packages/bots/src/{random.ts,belief.ts,meaning.ts,dd/*}`
+- `apps/client/src/doubleDummy.worker.ts`
+- `apps/server/src/{benchmark-double-dummy.ts,table-object.ts}`
+- `packages/table/src/hand.ts:299`
+- `scripts/bot-bench.mjs`
+
+**Reuse:**
+- `checkClaim` kernel
+- `serializeDdsDeal` (`apps/client/src/ddsDeal.ts`)
+- Node `bridge-dds` loader hook (`scripts/review-play.mjs`)
+- `playContextFor`
+- `diagnosticOutcome`
+- the benchmark IMP scoring
+- `explainBid` / `explainPlay`
