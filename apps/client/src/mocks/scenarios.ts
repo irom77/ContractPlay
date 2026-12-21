@@ -1,6 +1,7 @@
 import { applyAction, createGameState, legalCards, RANKS, scoreRubberHand, SEATS, summarizeRubber, SUITS, type Bid, type Card, type Deal, type GameAction, type HandRecord, type GameState, type Rank, type Rubber, type Seat, type TravellerRow } from "@contractplay/core";
 import type { OwnCharacter, SavedHand, SoloData } from "@contractplay/persistence";
 import type { SoloPreview } from "../App.js";
+import type { SoloSetup } from "../soloSetup.js";
 import type { PartnerResult } from "../partnerResults.js";
 import type { ClientMessage, LobbyTable, TableView } from "@contractplay/protocol";
 import type { QueuedCard } from "../table/queuedCard.js";
@@ -134,10 +135,14 @@ const moment = (seats: readonly Seat[], tricks: number) => (game: GameState) =>
 
 export type PreviewData =
   | { kind: "expert"; game: GameState; stage: "choose" | "rebid" }
-  | { kind: "lobby"; release?: "unread" | "available"; viewerName: string; tables: LobbyTable[]; leaderboard?: LeaderboardRating[]; humanLeaderboard?: PlayerLeaderboardRating[]; asAdmin?: true }
+  | { kind: "lobby"; release?: "unread" | "available"; viewerName: string; tables: LobbyTable[]; leaderboard?: LeaderboardRating[]; humanLeaderboard?: PlayerLeaderboardRating[]; asAdmin?: true;
+      /** The remembered solo setup the Play panel shows, and whether every panel starts open. */
+      soloSetup?: Partial<SoloSetup>; expanded?: true }
   | { kind: "table"; viewerName: string; view: TableView; previousView?: TableView; respond?: (message: Exclude<ClientMessage, { type: "hello" }>) => TableView; hints?: boolean; menuOpen?: boolean; settingsOpen?: boolean; rubberOpen?: boolean; initialQueued?: QueuedCard; selectedCall?: Bid; ownCharacters?: readonly OwnCharacter[]; observer?: true }
   | { kind: "auth"; sent: boolean }
-  | { kind: "solo"; data: SoloData; scoring: "rubber" | "single"; table: Omit<SoloPreview, "storage">; partnerResults?: readonly PartnerResult[]; ownCharacters?: readonly OwnCharacter[] };
+  | { kind: "solo"; data: SoloData; scoring: "rubber" | "single"; table: Omit<SoloPreview, "storage">; partnerResults?: readonly PartnerResult[]; ownCharacters?: readonly OwnCharacter[];
+      /** The remembered solo setup (bot skill, Expert card play and so on) the table starts from. */
+      soloSetup?: Partial<SoloSetup> };
 
 export type PreviewScreen = { id: string; title: string; detail: string; build(): PreviewData };
 
@@ -160,7 +165,7 @@ function lobbyPreview(): Extract<PreviewData, { kind: "lobby" }> {
 
 const onlineScreens: readonly PreviewScreen[] = [
   {
-    id: "lobby", title: "Lobby", detail: "Signed in as Alex with Change name; Open tables (one mid-hand, and Beginners welcome, which you host from West, with open seats, conservative bots, and Careful Cora named at East, so it offers Rename beside Join) above the Play panel (Me and bots, or With other people, each with bot skill, bidding style and bot aggressiveness) and the duplicate session form (marked Experimental), all collapsed to their headers until clicked; below them the Human leaderboard panel lists individual ratings above the Bot leaderboard, and both are open. Click ⓘ beside Human leaderboard to see when Hints and AutoPlay reduce rating changes. Renaming yourself or the table here changes only the preview.",
+    id: "lobby", title: "Lobby", detail: "Signed in as Alex with Change name; Open tables (one mid-hand, and Beginners welcome, which you host from West, with open seats, conservative bots, and Careful Cora named at East, so it offers Rename beside Join) above the Play panel (Me and bots, or With other people, each with bot skill, bidding style and bot aggressiveness, and for Me and bots Expert card play) and the duplicate session form (marked Experimental), all collapsed to their headers until clicked; below them the Human leaderboard panel lists individual ratings above the Bot leaderboard, and both are open. Click ⓘ beside Human leaderboard to see when Hints and AutoPlay reduce rating changes. Renaming yourself or the table here changes only the preview.",
     build: () => lobbyPreview()
   },
   {
@@ -453,8 +458,8 @@ export const soloScreens: readonly PreviewScreen[] = [
     build: () => solo(soloGame(8, moment(["north", "south"], 2)), { userSeat: "north", menuOpen: true })
   },
   {
-    id: "solo-settings", title: "Solo: settings", detail: "Settings from the game menu: scoring, dealer, opponents, your seat, bot skill and style, cards fanned or in a line, hints, and forced cards.",
-    build: () => solo(soloGame(8, moment(["north", "south"], 2)), { userSeat: "north", dialog: "settings" })
+    id: "solo-settings", title: "Solo: settings", detail: "Settings from the game menu: scoring, dealer, opponents, your seat, bot skill and style, Expert card play (here Simulation (stronger): Expert bots try each card on 20 likely layouts before they play it), cards fanned or in a line, hints, and forced cards.",
+    build: () => ({ ...solo(soloGame(8, moment(["north", "south"], 2)), { userSeat: "north", dialog: "settings" }), soloSetup: { botSkill: "expert", botEngine: "sim" } })
   },
   {
     id: "solo-hands", title: "Solo: recent hands", detail: "Expand Repeated hands to compare five attempts with and without assistance. You can also review or export a finished hand, see your results with each named partner and against each named opponent, or import a PBN deal.",
@@ -629,6 +634,10 @@ const laterScreens: readonly PreviewScreen[] = [
   {
     id: "swap-answer", title: "Online: partner asks to swap seats", detail: "You are Ann, dummy at South, and Alex asks to swap seats. Choose Swap seats to take over North's hand and play the rest of 4♠, or Decline to stay.",
     build: () => swapPreview("south", (state) => run(state, { type: "message", player: player("north"), message: { type: "proposeSeatSwap" }, at: AT }))
+  },
+  {
+    id: "lobby-expert-play", title: "Lobby: Expert card play", detail: "The Play panel open for Me and bots against the three Expert characters, Sharp Kim as partner with Patient Pat and Daring Dex as opponents. Expert card play is set to Simulation (stronger): each Expert bot deals 20 likely layouts of the cards it can't see, solves them double dummy, and plays the card that makes or beats the contract most often. Switch it to Rules for the rule-based play; weaker bots always use the rules.",
+    build: () => ({ ...lobbyPreview(), expanded: true, soloSetup: { cast: { partner: "kim", left: "pat", right: "dex" }, botEngine: "sim" } })
   }
 ];
 
@@ -663,7 +672,7 @@ export const previewScreens: readonly PreviewScreen[] = [...onlineScreens, ...so
  * stay as they are. Every screen belongs to exactly one group.
  */
 export const previewCategories: readonly { name: string; ids: readonly string[] }[] = [
-  { name: "Lobby, seating & sign-in", ids: ["lobby", "release-notes", "update-available", "seating", "solo-setup", "solo-characters", "email-sign-in", "email-link-sent", "benchmark-lobby"] },
+  { name: "Lobby, seating & sign-in", ids: ["lobby", "release-notes", "update-available", "seating", "solo-setup", "solo-characters", "email-sign-in", "email-link-sent", "benchmark-lobby", "lobby-expert-play"] },
   { name: "Bidding", ids: ["auction", "auction-hints", "solo-auction", "auction-confirm", "solo-minibridge"] },
   { name: "Card play", ids: ["declaring", "agreement-ask", "agreement-reply", "agreement-answered", "bot-declares", "defending-left", "defending-right", "queued", "solo-declaring", "solo-bot-declares", "solo-replayed-deal", "benchmark-watch"] },
   { name: "Menus, claims & auto play", ids: ["game-menu", "auto-play", "claim-answer", "solo-auto-play", "solo-claim", "solo-menu", "solo-settings", "online-settings", "swap-propose", "swap-answer", "solo-hands"] },

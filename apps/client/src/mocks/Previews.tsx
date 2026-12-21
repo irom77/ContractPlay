@@ -40,7 +40,8 @@ function SoloPreviewScreen({ data }: { data: Extract<PreviewData, { kind: "solo"
   const preview = useMemo(() => {
     const storage = memoryStorage({ "contractplay.scoring": data.scoring,
       ...(data.partnerResults ? { "contractplay.partnerResults": JSON.stringify(data.partnerResults) } : {}),
-      ...(data.ownCharacters ? { "contractplay.ownCharacters": JSON.stringify(data.ownCharacters) } : {}) });
+      ...(data.ownCharacters ? { "contractplay.ownCharacters": JSON.stringify(data.ownCharacters) } : {}),
+      ...(data.soloSetup ? { "contractplay.soloSetup": JSON.stringify(data.soloSetup) } : {}) });
     saveSoloData(storage, data.data);
     return { storage, ...data.table };
   }, [data]);
@@ -60,7 +61,8 @@ function OnlineScreen({ data }: { data: Exclude<PreviewData, { kind: "solo" | "a
   const storage = useMemo(() => {
     const store = memoryStorage({
       ...(data.kind === "table" && data.hints ? { "contractplay.hints": "on" } : {}),
-      ...(data.kind === "table" && data.ownCharacters ? { "contractplay.ownCharacters": JSON.stringify(data.ownCharacters) } : {})
+      ...(data.kind === "table" && data.ownCharacters ? { "contractplay.ownCharacters": JSON.stringify(data.ownCharacters) } : {}),
+      ...(data.kind === "lobby" && data.soloSetup ? { "contractplay.soloSetup": JSON.stringify(data.soloSetup) } : {})
     });
     saveIdentity(store, data.viewerName);
     return store;
@@ -79,7 +81,7 @@ function OnlineScreen({ data }: { data: Exclude<PreviewData, { kind: "solo" | "a
       listPlayerLeaderboard: () => Promise.resolve(data.humanLeaderboard ?? []),
       benchmarkAdmin: previewBenchmarkAdmin };
   }, [data]);
-  if (data.kind === "lobby") return <Lobby baseUrl="preview" storage={storage} api={lobbyApi!} auth={data.asAdmin ? previewAdminAuth : previewAuth} onOpenTable={() => {}} onPlaySolo={() => {}} onRecentHands={() => {}} />;
+  if (data.kind === "lobby") return <Lobby baseUrl="preview" storage={storage} api={lobbyApi!} auth={data.asAdmin ? previewAdminAuth : previewAuth} onOpenTable={() => {}} onPlaySolo={() => {}} onRecentHands={() => {}} expandedPanels={data.expanded ?? false} />;
   return <OnlineTable account={null} baseUrl="preview" tableId={data.view.id} storage={storage} onLeave={() => {}} onRecentHands={() => {}} connect={connect!} initialSettingsOpen={data.settingsOpen ?? false} menuOpen={data.menuOpen ?? false} rubberOpen={data.rubberOpen ?? false} {...(data.previousView ? { initialReviewAt: data.view.handNumber } : {})} {...(data.initialQueued ? { initialQueued: data.initialQueued } : {})} {...(data.selectedCall ? { initialSelectedCall: data.selectedCall } : {})} {...(data.observer ? { observer: true as const, benchmarkAdmin: previewBenchmarkAdmin } : {})} />;
 }
 

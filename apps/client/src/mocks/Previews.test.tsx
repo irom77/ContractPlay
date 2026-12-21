@@ -254,6 +254,7 @@ const expectations: Record<string, () => Promise<void> | void> = {
     expect((within(dialog).getByRole("combobox", { name: "Opponents" }) as HTMLSelectElement).value).toBe("bots");
     expect(within(dialog).getByRole("checkbox", { name: "Play forced cards automatically" })).toBeTruthy();
     expect((within(dialog).getByRole("combobox", { name: "Cards" }) as HTMLSelectElement).value).toBe("fan");
+    expect((within(dialog).getByRole("combobox", { name: "Expert card play" }) as HTMLSelectElement).value).toBe("sim");
   },
   "solo-hands": async () => {
     const dialog = screen.getByRole("dialog", { name: "Recent hands" });
@@ -529,6 +530,11 @@ const expectations: Record<string, () => Promise<void> | void> = {
     expect(request.textContent).toContain("Alex asks to swap seats with you");
     await user.click(within(request).getByRole("button", { name: "Swap seats" }));
     expect(await screen.findByText("Ann and Alex swapped seats.")).toBeTruthy();
+  },
+  "lobby-expert-play": async () => {
+    const play = await screen.findByRole("form", { name: "Play" });
+    expect((within(play).getByRole("combobox", { name: "Expert card play" }) as HTMLSelectElement).value).toBe("sim");
+    expect(within(play).queryByRole("combobox", { name: "Bot skill" })).toBeNull();
   }
 };
 
