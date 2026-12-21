@@ -1,0 +1,67 @@
+{
+  "schema": "contractplay-lead-bench-v1",
+  "dds": "bridge-dds-1.4.0",
+  "config": {
+    "boards": 4000,
+    "seed": 20261222,
+    "leaders": [
+      "expert",
+      "sim"
+    ]
+  },
+  "leaders": {
+    "expert": {
+      "all": {
+        "leads": 3956,
+        "meanLoss": 0.299,
+        "bestLeadShare": 0.752
+      },
+      "notrump": {
+        "leads": 1172,
+        "meanLoss": 0.428,
+        "bestLeadShare": 0.695
+      },
+      "suit": {
+        "leads": 2784,
+        "meanLoss": 0.245,
+        "bestLeadShare": 0.776
+      },
+      "ci95": [
+        0.282,
+        0.318
+      ]
+    },
+    "sim": {
+      "all": {
+        "leads": 3956,
+        "meanLoss": 0.244,
+        "bestLeadShare": 0.797
+      },
+      "notrump": {
+        "leads": 1172,
+        "meanLoss": 0.365,
+        "bestLeadShare": 0.735
+      },
+      "suit": {
+        "leads": 2784,
+        "meanLoss": 0.193,
+        "bestLeadShare": 0.823
+      },
+      "ci95": [
+        0.228,
+        0.261
+      ]
+    }
+  },
+  "difference": {
+    "of": "sim - expert",
+    "mean": -0.055,
+    "ci95": [
+      -0.072,
+      -0.039
+    ],
+    "changed": 1947,
+    "better": 432,
+    "worse": 235
+  }
+}

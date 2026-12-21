@@ -83,3 +83,30 @@ Tricks given away against double-dummy, per hand:
 - **Nothing changes before the endgame.** The lead and tricks 1–7 are identical.
 - **Late-hand losses roughly halve for Expert and fall by about two-thirds for Advanced.** That is short of the plan's "80% lower" target. Part of the remaining loss is in trick 8, which the engine does not reach. The rest is loss no player can avoid without seeing all the cards, such as a guess that depends on the layout. Phase 3 (beliefs from the auction) and Phase 4 (sampling earlier in the hand) target those.
 - **Time per card** (Node, while the machine ran three matches and other work): p50 0.1 ms, p95 31 ms, p99 255 ms, and a worst case of 2.6 s. Rules cards take p95 0.4 ms. The node budget fixes the result, not the time, so the slow tail should be measured on real devices before the engine reaches players.
+
+## Phase 3: opening leads (2026-12-21)
+
+The `sim` engine's opening lead reads the auction (`packages/bots/src/lead.ts`, weights fitted to double-dummy results). Rules Expert keeps its old lead, which ignores the auction. Summary JSON is in [`bot-benchmarks/2026-12-21/`](bot-benchmarks/2026-12-21/) (`lead-bench.json`, `lead-match-*.json`).
+
+**Double-dummy lead loss** (`scripts/lead-bench.mjs`, 4000 boards of Expert auctions, seed 20261222, which the weights were not fitted on). These are the defenders' tricks given away by the lead, against the best lead:
+
+| Lead | All | Notrump | Suit contracts | Best lead found |
+|---|---|---|---|---|
+| Expert (rules) | 0.299 | 0.428 | 0.245 | 75% |
+| Expert + sim | **0.244** | **0.365** | **0.193** | 80% |
+
+The difference is −0.055 tricks a lead [−0.072, −0.039], or 18% fewer, against the plan's 20% target.
+
+**Real play** (one-off variant of `bot-bench.mjs`, play-only, Expert against Expert, with only the opening lead different):
+
+| Seed | Style | IMPs/board | 95% CI | Defence lead loss: new / old | All defence: new / old |
+|---|---|---|---|---|---|
+| 20261220 | SAYC | +0.09 | [−0.08, +0.26] | 0.258 / 0.326 | 1.578 / 1.629 |
+| 20261223 | SAYC | +0.06 | [−0.11, +0.23] | 0.229 / 0.299 | 1.597 / 1.600 |
+| 20261224 | 2/1 | +0.05 | [−0.11, +0.20] | 0.260 / 0.293 | 1.664 / 1.695 |
+| 20261225 | SAYC | −0.04 | [−0.20, +0.13] | 0.266 / 0.323 | 1.619 / 1.600 |
+
+- **The lead itself improves as much in play as it does on paper.**
+- **Most of that comes back in the later tricks.** All defensive play together improves by about 0.02 tricks a hand. The rules defence that follows was tuned around the old leads, and a double-dummy gain on the lead assumes a perfect continuation.
+- **The match gain is +0.04 IMPs a board over 4000 boards, which is not distinguishable from zero.** So the lead stays behind the `sim` engine.
+- **Sampling alone is weaker.** A simulated lead (DDS on 32 layouts sampled from the belief, best average) lost 0.285 tricks on 600 boards, where the old lead lost 0.307 and the fitted lead 0.255.

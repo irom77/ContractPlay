@@ -1,0 +1,60 @@
+{
+  "schema": "contractplay-bot-bench-v1",
+  "dds": "bridge-dds-1.4.0",
+  "config": {
+    "boards": 1000,
+    "seed": 20261223,
+    "mode": "play",
+    "candidate": "expert:SAYC",
+    "baseline": "expert:SAYC"
+  },
+  "match": {
+    "impsPerBoard": 0.062,
+    "ci95": [
+      -0.111,
+      0.233
+    ],
+    "totalImps": 62,
+    "boardsWon": 129,
+    "boardsLost": 133
+  },
+  "candidate": {
+    "bot": "expert:SAYC",
+    "auction": null,
+    "declarer": {
+      "hands": 986,
+      "tricksLostPerHand": 1.949,
+      "lead": 0,
+      "early": 1.418,
+      "late": 0.531,
+      "meanShortfall": 0.349
+    },
+    "defence": {
+      "hands": 986,
+      "tricksLostPerHand": 1.597,
+      "lead": 0.229,
+      "early": 1.006,
+      "late": 0.362
+    }
+  },
+  "baseline": {
+    "bot": "expert:SAYC",
+    "auction": null,
+    "declarer": {
+      "hands": 986,
+      "tricksLostPerHand": 1.94,
+      "lead": 0,
+      "early": 1.429,
+      "late": 0.511,
+      "meanShortfall": 0.343
+    },
+    "defence": {
+      "hands": 986,
+      "tricksLostPerHand": 1.6,
+      "lead": 0.299,
+      "early": 0.902,
+      "late": 0.4
+    }
+  },
+  "note": "One-off variant of scripts/bot-bench.mjs: both sides are Expert; the baseline makes the opening lead without the auction (the rules lead), the candidate with chooseLead. Everything else is the rules bot."
+}

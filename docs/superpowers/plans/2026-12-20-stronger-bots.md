@@ -111,6 +111,28 @@ The original sketch:
 - **Correctness gate:** `solve` matches `bridge-dds` trick for trick on 2000 random positions, from full deals down to endgames. The check runs as a script, not in CI, because the client owns `bridge-dds`. A small fixed fixture with DDS answers goes into `dd.test.ts` for CI.
 
 ### Phase 3: Belief state (read-only) and opening-lead hardening
+
+**Status (2026-12-21): done, but the new lead stays behind the `sim` engine.** It misses the shipping gate: real play shows no IMP gain that excludes zero. Rules Expert and Hints keep their old lead. What landed, and how it differs from the sketch below:
+- **Belief** (`packages/bots/src/belief.ts`):
+  - `auctionBounds(auction, seat, style)` returns one bound per rule. Each bound is a range of points or suit lengths, such as `open-1N` 15–17 balanced, `respond-raise` at most 10, `silent-defender` at most 16, or `pass-before-opening` at most 12.
+  - `beliefFrom(context, style)` intersects those bounds for each hidden seat. It adds the cards each hand has played and the suits it has shown out of, and clips the result to the 40 points and 13 cards per suit left in the deck. The player's own hand and any hand on view are exact.
+  - The minimums from `shownBy` are too tight: about 15% of bot hands fall below them. The belief relaxes them to the margins bot auctions keep and leaves `shownBy`, and so the bidding, unchanged.
+  - Conformance check: across 3000 Expert auctions, every rule holds for at least 97% of the hands it applies to. `belief.test.ts` asserts that under 2% of bounds miss overall.
+- **Sampler** (`sampleLayouts`): rejection sampling of seeded random deals that respect hand sizes, voids and the belief. When fewer than half of the requested layouts fit, it widens the ranges in steps and reports how far (`loosened`), so it always returns layouts the play allows. The strict step gets 70% of the tries.
+  - Measured on 1500 bot auctions with 64 layouts and 20,000 tries: 2.7% of leads needed widening (target under 5%), at about 5 ms per lead. The sketch's two-step dealer (lengths first, then ranks) was not needed.
+- **Leads** (`packages/bots/src/lead.ts`):
+  - `readLeadAuction` finds the suits partner, declarer and dummy bid naturally, a double of an artificial bid that asks for a lead, and a preference auction that calls for a trump lead.
+  - `leadOutlook` samples 64 layouts that fit the belief. It gives partner's expected length and points in each suit, and the declaring side's expected length.
+  - `leadChoice` scores each suit as a weighted sum of `leadFeatures`, then `cardToLead` picks the card by standard leads: top of a sequence or of touching honours, the inner sequence card against notrump, fourth best, and never underleading an ace against a suit contract.
+  - The weights (`LEAD_WEIGHTS`) come from a ridge fit to the double-dummy tricks each lead gave away on about 24,000 Expert auctions (`scripts/lead-bench.mjs --cache`). Hand-tuned weights overfit the boards they were tuned on.
+- **Engine switch:** `createBot` uses the new lead only when `engine` is `sim`. The `explainPlay` reasons for these leads ("Lead partner's suit." and so on) wait until the lead reaches the Hints.
+- **Results** (details in "Phase 3: opening leads" in `docs/bot-strength-baseline.md`):
+  - Double-dummy lead loss on 4000 boards the weights never saw (seed 20261222): 0.299 → 0.244 tricks a lead (−18%; difference CI [−0.072, −0.039]). The 20% target is just missed: suit contracts improve 21% and notrump 15%.
+  - In real play over 4000 boards (Expert against Expert, only the opening lead differs), the defenders' lead loss falls 18% (0.310 → 0.253). But they give most of it back in the following tricks: all defensive play together improves by only 0.02 tricks a hand, and the IMP gain is +0.04 a board [about −0.05, +0.13]. The gate's "interval excludes negative" is not met, so the lead is not shipped to Expert.
+  - A simulated lead (DDS on 32 sampled layouts, best average) lost 0.285 tricks on 600 boards. The old rules lost 0.307 and the fitted lead 0.255. **Sampling alone is worse than the fitted rules.** Phase 4 should use the rules choice as a prior rather than replace it whenever the samples disagree.
+- **Not done:** the auction belief has no denials beyond 1m openings (no five-card major) and 1NT responses to 1m (no four-card major). Inferences from the defenders' own signals wait for the signalling agreements in TODO.md.
+
+The original sketch:
 - `packages/bots/src/belief.ts`:
   ```ts
   type Range = readonly [min: number, max: number];

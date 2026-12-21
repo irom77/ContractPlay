@@ -5,6 +5,7 @@ import { adjustCall, traitCard } from "./traits.js";
 import { advancedCard, expertCard } from "./play.js";
 import { createSystem } from "./system.js";
 import { endgameCard } from "./dd/endgame.js";
+import { chooseLead } from "./lead.js";
 
 export interface ConventionSystem {
   readonly style: "SAYC" | "2/1";
@@ -3703,6 +3704,11 @@ export function createBot(config: BotConfig): BotPlayer {
       return isLegalCall(adjusted, auction, seat) ? adjusted : natural;
     },
     async chooseCard(context) {
+      if (config.engine === "sim") {
+        // The opening lead that reads the auction (see `lead.ts`).
+        const lead = chooseLead(context, config.biddingStyle === "2/1" ? "2/1" : "SAYC");
+        if (lead) return lead;
+      }
       const ruled = traitCard(context, traits) ?? await bot.chooseCard(context);
       return config.engine === "sim" ? endgameCard(context, ruled) ?? ruled : ruled;
     }

@@ -7,3 +7,5 @@ export * from "./random.js";
 export { DEFAULT_MAX_NODES, handMasks, scoreMoves, solveTricks, type DdOptions, type DdPlay, type DdPosition } from "./dd/solver.js";
 export { hiddenFacts, hiddenLayouts, visibleSeat, type Layout, type Layouts } from "./dd/layouts.js";
 export { ENDGAME_MAX_LAYOUTS, ENDGAME_MAX_NODES, ENDGAME_TRICKS, endgameCard, endgameChoice, type EndgameChoice } from "./dd/endgame.js";
+export { auctionBounds, beliefFrom, cardHcp, fits, sampleLayouts, type Belief, type Bound, type Range, type Sample, type SeatBelief } from "./belief.js";
+export { chooseLead, leadChoice, type LeadChoice } from "./lead.js";
