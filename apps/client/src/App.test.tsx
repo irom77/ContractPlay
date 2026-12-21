@@ -596,7 +596,8 @@ describe("bridge table", () => {
 
     expect(screen.queryAllByRole("button", { name: /^Play / })).toHaveLength(0);
     await waitFor(() => expect(screen.getByRole("region", { name: "Hand result" })).toBeTruthy(), { timeout: 8000 });
-    expect(loadSoloData(window.localStorage).currentGame!.phase).toBe("complete");
+    // The hand is saved by an effect that runs just after the result renders, so wait for the save as well.
+    await waitFor(() => expect(loadSoloData(window.localStorage).currentGame!.phase).toBe("complete"));
   }, 10_000);
 
   it("plays a forced card automatically after a short pause", async () => {
