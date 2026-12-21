@@ -23,3 +23,5 @@ Each side's row shows two circles, filled for games won (`NS ●○ 40/100`). Th
 In 0.1.46 the circles were replaced with words (`NS 1 game 40/100`) because empty circles can read as zeros. The reporter preferred the circles, so 0.1.47 restored the 0.1.45 counter.
 
 0.1.48 fix: the 0.1.45 `nowrap` rule for counter rows also matched the tooltip, a child `span`, so its text overflowed the box. The rule now excludes the tooltip, and a stylesheet test in `GameProgress.test.tsx` covers it.
+
+0.1.49 fix: "EW" is wider than "NS", so EW's circles sat about 2–4px to the right. The side label now has a fixed 1.7em width, which fits "EW", so both rows' circles line up. The stylesheet test covers it.

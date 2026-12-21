@@ -42,7 +42,7 @@ describe("rubber counter games won", () => {
 });
 
 describe("rubber counter styles", () => {
-  it("keeps the rows on one line but lets the tooltip wrap", () => {
+  it("keeps the rows on one line with aligned circles but lets the tooltip wrap", () => {
     const clientStyles = resolve(process.cwd(), "src/styles.css");
     const style = document.createElement("style");
     style.textContent = readFileSync(existsSync(clientStyles) ? clientStyles : resolve(process.cwd(), "apps/client/src/styles.css"), "utf8");
@@ -53,6 +53,12 @@ describe("rubber counter styles", () => {
       const [row] = counter().querySelectorAll(":scope > span:not([role])");
       expect(getComputedStyle(row!).whiteSpace).toBe("nowrap");
       expect(getComputedStyle(within(counter()).getByRole("tooltip")).whiteSpace).not.toBe("nowrap");
+      // NS and EW differ in width, so a fixed label width keeps both sides' circles in one column.
+      for (const label of counter().querySelectorAll(".side-label")) {
+        expect(getComputedStyle(label).display).toBe("inline-block");
+        expect(getComputedStyle(label).minWidth).toBe("1.7em");
+      }
+      expect(counter().querySelectorAll(".side-label")).toHaveLength(2);
     } finally {
       style.remove();
     }

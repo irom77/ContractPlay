@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.49 - 2026-12-20
+
+- In the rubber counter, the games-won circles for NS and EW now line up. EW's sat slightly to the right because "EW" is wider than "NS".
+
 ## 0.1.48 - 2026-12-20
 
 - Fixed the explanation that opens from the rubber counter: since 0.1.45 its text ran on one line past the edge of the box and over the cards. It wraps inside the box again.

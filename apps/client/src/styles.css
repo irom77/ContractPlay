@@ -1062,6 +1062,8 @@ dialog.agreements textarea { width: 100%; resize: vertical; font: inherit; }
 /* Keep each side's row on one line; the tooltip, also a child span, must still wrap. */
 .game-progress > span:not([role="tooltip"]) { white-space: nowrap; }
 .game-progress .games-won { color: var(--gold); font-size: .85em; letter-spacing: .05em; }
+/* NS and EW differ in width; a fixed label width lines up both sides' circles. */
+.game-progress .side-label { display: inline-block; min-width: 1.7em; }
 .dummy-on-right .game-progress { left: auto; right: calc(2 * var(--u)); }
 .game-progress [role="tooltip"] {
   position: absolute; bottom: 100%; left: 0; width: min(18em, 85vw);
