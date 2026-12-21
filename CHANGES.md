@@ -3,6 +3,7 @@
 ## 0.1.54 - 2026-12-21
 
 - With **Expert card play** on **Simulation** (the solo default), Expert bots now judge game and slam the same way they plan their cards. Before passing partner's part-score, or partner's game, a bot deals 20 likely sets of the other hands that fit the auction, solves each double dummy, and bids game (or slam) when it pays on average. In offline matches this gained about 0.2 IMPs a board, mostly from games and slams the rules missed. A bidding decision can take up to about a second.
+- The solo setting **Expert card play** is now called **Expert bots**, since its Simulation option now covers game and slam bidding as well as card play. Its options and your saved choice are unchanged.
 - Simulation Expert bots also no longer pass a call that forces them to bid, such as partner's jump shift short of game, and no longer pass with 17 or more points over an opponent's one-level opening or with 18 or more after partner's 1NT response.
 
 ## 0.1.53 - 2026-12-21

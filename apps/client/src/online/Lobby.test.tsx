@@ -478,7 +478,7 @@ describe("Lobby", () => {
     await user.selectOptions(screen.getByLabelText("Bidding style"), "2/1");
     await user.selectOptions(screen.getByLabelText("Bot aggressiveness"), "aggressive");
     await user.selectOptions(screen.getByLabelText("Scoring"), "single");
-    await user.selectOptions(screen.getByLabelText("Expert card play"), "rules");
+    await user.selectOptions(screen.getByLabelText("Expert bots"), "rules");
     await user.click(screen.getByRole("button", { name: "Play" }));
     expect(onPlaySolo).toHaveBeenCalledTimes(1);
     expect(createTable).not.toHaveBeenCalled();

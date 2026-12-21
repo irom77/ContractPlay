@@ -560,7 +560,7 @@ function LobbyTables({ resultsSynced, expandedPanels, identity, baseUrl, storage
               <label>Bot aggressiveness<select aria-label="Bot aggressiveness" value={soloSetup.botAggression} onChange={(event) => chooseSolo({ botAggression: event.target.value as Aggression })}>{aggressionOptions}</select></label>
             </> : null}
             <label>Bidding style<select aria-label="Bidding style" value={soloSetup.biddingStyle} onChange={(event) => chooseSolo({ biddingStyle: event.target.value as SoloSetup["biddingStyle"] })}><option value="SAYC">SAYC</option><option value="2/1">2/1</option></select></label>
-            <label>Expert card play<select aria-label="Expert card play" value={soloSetup.botEngine} onChange={(event) => chooseSolo({ botEngine: event.target.value as SoloSetup["botEngine"] })}>{botEngineOptions}</select></label>
+            <label>Expert bots<select aria-label="Expert bots" value={soloSetup.botEngine} onChange={(event) => chooseSolo({ botEngine: event.target.value as SoloSetup["botEngine"] })}>{botEngineOptions}</select></label>
             {soloResumes ? <p className="quiet-copy">Your unfinished solo hand will resume; these settings apply from the next deal.</p> : null}
             <label>Scoring<select aria-label="Scoring" value={soloSetup.scoring} onChange={(event) => chooseSolo({ scoring: event.target.value as SoloSetup["scoring"] })}><option value="rubber">Rubber bridge</option><option value="single">Single deals</option></select></label>
             {soloSetup.scoring === "rubber" && <RubberLimit value={soloSetup.maxHands} onChange={maxHands => chooseSolo({ maxHands })} />}

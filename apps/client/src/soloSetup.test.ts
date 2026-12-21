@@ -10,7 +10,7 @@ const memory = (entries: Record<string, string> = {}) => {
 const broken = { getItem: (): string | null => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } };
 
 describe("solo setup storage", () => {
-  it("defaults to bots, North, Beginner, SAYC, auction, Normal, rubber, simulated Expert card play", () => {
+  it("defaults to bots, North, Beginner, SAYC, auction, Normal, rubber, simulated Expert bots", () => {
     expect(loadSoloSetup(memory())).toEqual({ opponents: "bots", seat: "north", botSkill: "beginner", biddingStyle: "SAYC", gameMode: "auction", botAggression: "normal", cast: customCast, scoring: "rubber", botEngine: "sim" });
     expect(defaultSoloSetup).toEqual(loadSoloSetup(memory()));
   });

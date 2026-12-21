@@ -49,7 +49,7 @@ function SoloPreviewScreen({ data }: { data: Extract<PreviewData, { kind: "solo"
   return <App preview={preview} />;
 }
 
-/** A preview's solo setup as `saveSoloSetup` stores it (Expert card play under `expertPlay`). */
+/** A preview's solo setup as `saveSoloSetup` stores it (Expert bots under `expertPlay`). */
 function storedSetup({ botEngine, ...rest }: Partial<SoloSetup>): string {
   return JSON.stringify({ ...rest, ...(botEngine ? { expertPlay: botEngine } : {}) });
 }
