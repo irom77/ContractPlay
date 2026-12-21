@@ -104,8 +104,8 @@ h2, h3 { font-family: Georgia, serif; font-weight: 500; }
 .contract-badge > span { font-size: var(--text-s); font-weight: 700; color: #4b5953; }
 .contract-badge:disabled { cursor: default; }
 .contract-badge[aria-expanded="true"]:not(:disabled) { box-shadow: 0 0 0 3px var(--gold); }
-.status-pill { grid-column: 1 / -1; justify-self: stretch; color: var(--gold); font-size: var(--text-s); font-weight: 600; text-align: left; }
-.board-label { grid-column: 1 / -1; justify-self: stretch; color: var(--muted); font-size: var(--text-s); text-align: left; }
+.status-pill { grid-column: 1 / -1; justify-self: stretch; color: var(--gold); font-size: var(--text-s); font-weight: 600; text-align: center; }
+.board-label { grid-column: 1 / -1; justify-self: stretch; color: var(--muted); font-size: var(--text-s); text-align: center; }
 .table-status:is(.has-contract, :has(.hud-side)) .status-pill { margin-top: calc(.35 * var(--u)); border-top: 1px solid var(--line); padding-top: calc(.3 * var(--u)); }
 
 /* The last trick is a small badge with the card that won it; a click lays the whole trick out on the table, another clears it.

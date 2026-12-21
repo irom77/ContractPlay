@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.50 - 2026-12-20
+
+- In the top-right status card, the turn line (such as "Your play") and the hand or board line (such as "Hand 2") are now centered under the contract and scores, at solo and online tables.
+
 ## 0.1.49 - 2026-12-20
 
 - In the rubber counter, the games-won circles for NS and EW now line up. EW's sat slightly to the right because "EW" is wider than "NS".
