@@ -1,6 +1,6 @@
 # Show games won in the rubber counter
 
-Pending. From the enhancement report “Show number of contracts won” (2026-12-20, report `4506a6e2-4c3c-4f9d-bba1-838680194e4d`, version 0.1.40).
+Pending; reporter replied 2026-12-20. From the enhancement report “Show number of contracts won” (2026-12-20, report `4506a6e2-4c3c-4f9d-bba1-838680194e4d`, version 0.1.40).
 
 ## Evidence
 
