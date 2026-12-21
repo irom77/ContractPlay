@@ -26,6 +26,7 @@ import {
   requestHint,
   undoAction,
   type Aggression,
+  type BotEngine,
   type Bid,
   type GameMode,
   type GameState,
@@ -48,7 +49,7 @@ import { isNativeClient, openHandFiles, savePbnFile } from "./nativeFiles.js";
 import { FullscreenButton, useFullscreen } from "./table/FullscreenButton.js";
 import { ReloadButton } from "./table/ReloadButton.js";
 import { createHandName, savedHandName } from "./handNames.js";
-import { aggressionOptions, cardLabel, claimRejectedText, claimText, compactCallLabel, pendingClaimText, contractText, isCallAvailable, partnerOf, samePartnership, seatNames, seats } from "./table/labels.js";
+import { aggressionOptions, botEngineOptions, cardLabel, claimRejectedText, claimText, compactCallLabel, pendingClaimText, contractText, isCallAvailable, partnerOf, samePartnership, seatNames, seats } from "./table/labels.js";
 import { TableView } from "./table/TableView.js";
 import { useDealAnimation } from "./table/DealAnimation.js";
 import { bottomSeatFor } from "./table/bottomSeat.js";
@@ -64,6 +65,7 @@ import { loadBiddingHistoryOrder, saveBiddingHistoryOrder, type BiddingHistoryOr
 import { UserPreferences } from "./table/UserPreferences.js";
 import { FieldResult } from "./table/FieldResult.js";
 import { fetchReplay, replayNotice, useSoloResultPost } from "./replays.js";
+import { browserDoubleDummy } from "./botSolver.js";
 import { botSettingsAt, castCharacterAt, castHasCustom, loadSoloSetup, saveSoloSetup, soloSetupStored, type BotCast, type SoloScoring } from "./soloSetup.js";
 import { BotCastFields } from "./table/BotCastFields.js";
 import { castMemberName, editedNote, loadPartnerResults, opponentStats, opponentSummary, partnerResultOf, partnerStats, partnerSummary, recordPartnerResult, type PartnerResult } from "./partnerResults.js";
@@ -167,7 +169,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     // A hand left unfinished before setups were remembered was at a manual table, solo's old default: keep it there.
     : benchmarkPractice ? { ...loadSoloSetup(persistence.storage), opponents: "bots" as const, seat: benchmarkPractice.userSeat,
       botSkill: benchmarkPractice.botSkill, biddingStyle: benchmarkPractice.biddingStyle, botAggression: benchmarkPractice.botAggression,
-      cast: benchmarkPractice.cast, scoring: "single" as const }
+      cast: benchmarkPractice.cast, scoring: "single" as const, botEngine: "rules" as const }
     : !soloSetupStored(persistence.storage) && (soloData.currentGame?.phase === "auction" || soloData.currentGame?.phase === "contract-choice" || soloData.currentGame?.phase === "play")
       ? { ...loadSoloSetup(persistence.storage), opponents: "manual" as const, gameMode: soloData.currentGame.mode ?? "auction" }
       : loadSoloSetup(persistence.storage));
@@ -177,6 +179,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   const [biddingStyle, setBiddingStyle] = useState<"SAYC" | "2/1">(initialSetup.biddingStyle);
   const [gameMode] = useState<GameMode>(initialSetup.gameMode);
   const [botAggression, setBotAggression] = useState<Aggression>(initialSetup.botAggression);
+  const [botEngine, setBotEngine] = useState<BotEngine>(initialSetup.botEngine);
   const [cast, setCast] = useState<BotCast>(initialSetup.cast);
   const [partnerResults, setPartnerResults] = useState<readonly PartnerResult[]>(() => loadPartnerResults(persistence.storage));
   // Every character stored on this device; the player sees and plays only their own (see `charactersFor`).
@@ -208,8 +211,8 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   const [maxHands, setMaxHands] = useState(initialSetup.maxHands);
   const [scoring, setScoring] = useState<ScoringFormat>(initialSetup.scoring);
   useEffect(() => {
-    if (!frozen) saveSoloSetup(persistence.storage, { opponents: playAgainstBots ? "bots" : "manual", seat: userSeat, botSkill, biddingStyle, gameMode, botAggression, cast, scoring, maxHands });
-  }, [frozen, persistence, playAgainstBots, userSeat, botSkill, biddingStyle, gameMode, botAggression, cast, scoring, maxHands]);
+    if (!frozen) saveSoloSetup(persistence.storage, { opponents: playAgainstBots ? "bots" : "manual", seat: userSeat, botSkill, biddingStyle, gameMode, botAggression, cast, scoring, maxHands, botEngine });
+  }, [frozen, persistence, playAgainstBots, userSeat, botSkill, biddingStyle, gameMode, botAggression, cast, scoring, maxHands, botEngine]);
   const [rubber, setRubber] = useState<Rubber>(() => soloData.rubber ?? emptyRubber());
   const [boardSet, setBoardSet] = useState<BoardSet | undefined>(() => soloData.boardSet);
   const [boardSetLibrary, setBoardSetLibrary] = useState<readonly BoardSetLibraryEntry[]>(() => soloData.boardSetLibrary ?? []);
@@ -438,8 +441,9 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       if (cancelled) return;
       const actorSeat = turnState.currentActor;
       // Each seat's bot is its cast character, or the custom bot (as is the bot playing for the player on auto play).
-      const settings = botSettingsAt({ cast, botSkill, botAggression }, actorSeat, userSeat, ownCharacters);
-      const bot = createBot({ skill: settings.skill, partnerSkill: biddingSkill(partnerOf(actorSeat)), biddingStyle, aggression: settings.aggression, ...(settings.traits ? { traits: settings.traits } : {}) });
+      const settings = botSettingsAt({ cast, botSkill, botAggression, botEngine }, actorSeat, userSeat, ownCharacters);
+      const bot = createBot({ skill: settings.skill, partnerSkill: biddingSkill(partnerOf(actorSeat)), biddingStyle, aggression: settings.aggression,
+        ...(settings.traits ? { traits: settings.traits } : {}), engine: settings.engine }, settings.engine === "sim" ? { doubleDummy: browserDoubleDummy() } : {});
       const dummy = partnerOf(actorSeat);
       const action = turnState.phase === "contract-choice"
         ? { type: "chooseContract" as const, seat: actorSeat, ...chooseMiniBridgeContract(turnState.hands[actorSeat], turnState.hands[dummy], turnState.highCardPoints![actorSeat] + turnState.highCardPoints![dummy]) }
@@ -454,7 +458,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     };
     void decide();
     return () => { cancelled = true; };
-  }, [frozen, game, playAgainstBots, botsFinishing, temporaryTrick, userSeat, biddingStyle, botSkill, botAggression, cast, ownCharacters]);
+  }, [frozen, game, playAgainstBots, botsFinishing, temporaryTrick, userSeat, biddingStyle, botSkill, botAggression, botEngine, cast, ownCharacters]);
 
   const actor = game?.currentActor;
   const selectedHand = reviewHandId ? newestHands(soloData.completedHands).find((hand) => hand.id === reviewHandId) : undefined;
@@ -1056,7 +1060,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     {scoring === "single" || !rubberUnderway ? <label>{scoring === "rubber" ? "First dealer" : "Dealer"}<select aria-label="Dealer" value={dealer} onChange={(event) => setDealer(event.target.value as Seat)}>{seats.map((seat) => <option key={seat} value={seat}>{seatNames[seat]}</option>)}</select></label> : null}
     {scoring === "single" ? <label>Vulnerability<select aria-label="Vulnerability" value={vulnerability} onChange={(event) => setVulnerability(event.target.value as Vulnerability)}>{vulnerabilities.map((value) => <option key={value} value={value}>{value === "None" ? "None" : value === "Both" ? "Both" : `${value} vulnerable`}</option>)}</select></label> : null}
     <label>Opponents<select aria-label="Opponents" value={playAgainstBots ? "bots" : "manual"} onChange={(event) => setPlayAgainstBots(event.target.value === "bots")}><option value="manual">Manual table</option><option value="bots">Bots</option></select></label>
-    {playAgainstBots ? <><label>Your seat<select aria-label="Your seat" value={userSeat} onChange={(event) => setUserSeat(event.target.value as Seat)}>{seats.map((seat) => <option key={seat} value={seat}>{seatNames[seat]}</option>)}</select></label><BotCastFields cast={cast} onChange={setCast} records={castRecords} own={ownCharacters} onOwnChange={saveOwn} initialEditing={preview?.editingCharacter} />{castHasCustom(cast, ownCharacters) ? <><label>Bot skill<select aria-label="Bot skill" value={botSkill} onChange={(event) => setBotSkill(event.target.value as SkillLevel)}><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option><option value="expert">Expert</option></select></label><label>Bot aggressiveness<select aria-label="Bot aggressiveness" value={botAggression} onChange={(event) => setBotAggression(event.target.value as Aggression)}>{aggressionOptions}</select></label></> : null}<label>Bot bidding style<select aria-label="Bot bidding style" value={biddingStyle} onChange={(event) => setBiddingStyle(event.target.value as "SAYC" | "2/1")}><option value="SAYC">Basic SAYC</option><option value="2/1">Basic 2/1</option></select></label></> : null}
+    {playAgainstBots ? <><label>Your seat<select aria-label="Your seat" value={userSeat} onChange={(event) => setUserSeat(event.target.value as Seat)}>{seats.map((seat) => <option key={seat} value={seat}>{seatNames[seat]}</option>)}</select></label><BotCastFields cast={cast} onChange={setCast} records={castRecords} own={ownCharacters} onOwnChange={saveOwn} initialEditing={preview?.editingCharacter} />{castHasCustom(cast, ownCharacters) ? <><label>Bot skill<select aria-label="Bot skill" value={botSkill} onChange={(event) => setBotSkill(event.target.value as SkillLevel)}><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option><option value="expert">Expert</option></select></label><label>Bot aggressiveness<select aria-label="Bot aggressiveness" value={botAggression} onChange={(event) => setBotAggression(event.target.value as Aggression)}>{aggressionOptions}</select></label></> : null}<label>Bot bidding style<select aria-label="Bot bidding style" value={biddingStyle} onChange={(event) => setBiddingStyle(event.target.value as "SAYC" | "2/1")}><option value="SAYC">Basic SAYC</option><option value="2/1">Basic 2/1</option></select></label><label>Expert card play<select aria-label="Expert card play" value={botEngine} onChange={(event) => setBotEngine(event.target.value as BotEngine)}>{botEngineOptions}</select></label></> : null}
     <UserPreferences handLayout={handLayout} onHandLayout={chooseHandLayout} oneTap={!confirmCallsOn}
       onOneTap={(oneTap) => { const next = !oneTap; setConfirmCallsOn(next); saveConfirmCalls(persistence.storage, next); }}
       biddingHistoryOrder={biddingHistoryOrder} onBiddingHistoryOrder={(next: BiddingHistoryOrder) => { setBiddingHistoryOrder(next); saveBiddingHistoryOrder(persistence.storage, next); }} />

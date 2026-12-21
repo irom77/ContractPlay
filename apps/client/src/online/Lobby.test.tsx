@@ -478,10 +478,11 @@ describe("Lobby", () => {
     await user.selectOptions(screen.getByLabelText("Bidding style"), "2/1");
     await user.selectOptions(screen.getByLabelText("Bot aggressiveness"), "aggressive");
     await user.selectOptions(screen.getByLabelText("Scoring"), "single");
+    await user.selectOptions(screen.getByLabelText("Expert card play"), "sim");
     await user.click(screen.getByRole("button", { name: "Play" }));
     expect(onPlaySolo).toHaveBeenCalledTimes(1);
     expect(createTable).not.toHaveBeenCalled();
-    expect(loadSoloSetup(storage)).toEqual({ opponents: "bots", seat: "west", botSkill: "expert", biddingStyle: "2/1", gameMode: "auction", botAggression: "aggressive", cast: { partner: "custom", left: "custom", right: "custom" }, scoring: "single" });
+    expect(loadSoloSetup(storage)).toEqual({ opponents: "bots", seat: "west", botSkill: "expert", biddingStyle: "2/1", gameMode: "auction", botAggression: "aggressive", cast: { partner: "custom", left: "custom", right: "custom" }, scoring: "single", botEngine: "sim" });
   });
 
   it("seats named bots and hides the custom bot settings once no seat is custom", async () => {

@@ -66,6 +66,11 @@ export function traitSummary(traits: BotTraits): string {
 }
 /** The options for a bot aggressiveness select, Conservative to Aggressive. */
 export const aggressionOptions = AGGRESSIONS.map((value) => <option key={value} value={value}>{aggressionNames[value]}</option>);
+/** The options for how Expert bots choose their cards: by rules, or by simulating the likely layouts. */
+export const botEngineOptions = [
+  <option key="rules" value="rules">Rules</option>,
+  <option key="sim" value="sim">Simulation (stronger)</option>
+];
 /** The review/result line for a claim, counting the claimer's tricks among the tricks that remained. */
 export function claimText(claim: { seat: Seat; tricks: number }, declarer: Seat, remaining: number): string {
   const who = claim.seat === declarer ? `${seatNames[claim.seat]} (declarer)` : seatNames[claim.seat];

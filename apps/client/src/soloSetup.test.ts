@@ -10,14 +10,14 @@ const memory = (entries: Record<string, string> = {}) => {
 const broken = { getItem: (): string | null => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } };
 
 describe("solo setup storage", () => {
-  it("defaults to bots, North, Beginner, SAYC, auction, Normal, rubber", () => {
-    expect(loadSoloSetup(memory())).toEqual({ opponents: "bots", seat: "north", botSkill: "beginner", biddingStyle: "SAYC", gameMode: "auction", botAggression: "normal", cast: customCast, scoring: "rubber" });
+  it("defaults to bots, North, Beginner, SAYC, auction, Normal, rubber, rules card play", () => {
+    expect(loadSoloSetup(memory())).toEqual({ opponents: "bots", seat: "north", botSkill: "beginner", biddingStyle: "SAYC", gameMode: "auction", botAggression: "normal", cast: customCast, scoring: "rubber", botEngine: "rules" });
     expect(defaultSoloSetup).toEqual(loadSoloSetup(memory()));
   });
 
   it("round-trips every field", () => {
     const storage = memory();
-    const setup = { opponents: "manual", seat: "west", botSkill: "expert", biddingStyle: "2/1", gameMode: "minibridge", botAggression: "aggressive", cast: { partner: "bea", left: "custom", right: "tess" }, scoring: "single" } as const;
+    const setup = { opponents: "manual", seat: "west", botSkill: "expert", biddingStyle: "2/1", gameMode: "minibridge", botAggression: "aggressive", cast: { partner: "bea", left: "custom", right: "tess" }, scoring: "single", botEngine: "sim" } as const;
     saveSoloSetup(storage, setup);
     expect(loadSoloSetup(storage)).toEqual(setup);
     expect(storage.getItem("contractplay.scoring")).toBe("single");
@@ -58,13 +58,22 @@ describe("solo setup storage", () => {
     expect(castCharacterAt(cast, "west", "south", [])?.name).toBe("Timid Tess");
     expect(castCharacterAt(cast, "east", "south", [])).toBeUndefined();
     const setup = { cast, botSkill: "expert", botAggression: "normal" } as const;
-    expect(botSettingsAt(setup, "north", "south", [])).toEqual({ skill: "advanced", aggression: "aggressive" });
-    expect(botSettingsAt(setup, "west", "south", [])).toEqual({ skill: "beginner", aggression: "conservative" });
+    expect(botSettingsAt(setup, "north", "south", [])).toEqual({ skill: "advanced", aggression: "aggressive", engine: "rules" });
+    expect(botSettingsAt(setup, "west", "south", [])).toEqual({ skill: "beginner", aggression: "conservative", engine: "rules" });
     // A custom bot, and the bot playing the player's own cards on auto play, take the setup's own settings.
-    expect(botSettingsAt(setup, "east", "south", [])).toEqual({ skill: "expert", aggression: "normal" });
-    expect(botSettingsAt(setup, "south", "south", [])).toEqual({ skill: "expert", aggression: "normal" });
+    expect(botSettingsAt(setup, "east", "south", [])).toEqual({ skill: "expert", aggression: "normal", engine: "rules" });
+    expect(botSettingsAt(setup, "south", "south", [])).toEqual({ skill: "expert", aggression: "normal", engine: "rules" });
     expect(castHasCustom(cast, [])).toBe(true);
     expect(castHasCustom({ partner: "bea", left: "tess", right: "kim" }, [])).toBe(false);
+  });
+
+  it("gives simulated card play to Expert bots only", () => {
+    const setup = { cast: { partner: "bea", left: "custom", right: "custom" }, botSkill: "expert", botAggression: "normal", botEngine: "sim" } as const;
+    expect(botSettingsAt(setup, "east", "south", []).engine).toBe("sim");
+    expect(botSettingsAt(setup, "north", "south", []).engine).toBe("rules");
+    expect(botSettingsAt({ ...setup, botSkill: "advanced" }, "east", "south", []).engine).toBe("rules");
+    expect(loadSoloSetup(memory({ "contractplay.soloSetup": '{"botEngine":"sim"}' }))).toEqual({ ...defaultSoloSetup, botEngine: "sim" });
+    expect(loadSoloSetup(memory({ "contractplay.soloSetup": '{"botEngine":"ben"}' })).botEngine).toBe("rules");
   });
 
   const gina: OwnCharacter = { id: "own-abc123", name: "Gentle Gina", blurb: "Never doubles.", skill: "advanced",
@@ -81,14 +90,14 @@ describe("solo setup storage", () => {
   it("an own character plays with its own dials", () => {
     const setup = { cast: withGina, botSkill: "expert", botAggression: "aggressive" } as const;
     expect(castCharacterAt(withGina, "north", "south", [gina])?.name).toBe("Gentle Gina");
-    expect(botSettingsAt(setup, "north", "south", [gina])).toEqual({ skill: "advanced", aggression: "normal", traits: gina.traits });
+    expect(botSettingsAt(setup, "north", "south", [gina])).toEqual({ skill: "advanced", aggression: "normal", traits: gina.traits, engine: "rules" });
     expect(castHasCustom({ ...withGina, right: "kim" }, [gina])).toBe(false);
   });
 
   it("a missing own character plays as the custom bot", () => {
     const setup = { cast: withGina, botSkill: "expert", botAggression: "aggressive" } as const;
     expect(castCharacterAt(withGina, "north", "south", [])).toBeUndefined();
-    expect(botSettingsAt(setup, "north", "south", [{ ...gina, deleted: true }])).toEqual({ skill: "expert", aggression: "aggressive" });
+    expect(botSettingsAt(setup, "north", "south", [{ ...gina, deleted: true }])).toEqual({ skill: "expert", aggression: "aggressive", engine: "rules" });
     expect(castHasCustom({ ...withGina, right: "kim" }, [])).toBe(true);
   });
 });

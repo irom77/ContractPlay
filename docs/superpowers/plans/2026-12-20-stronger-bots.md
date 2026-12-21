@@ -151,6 +151,31 @@ The original sketch:
 - **Rules levels:** the lead heuristics can ship to Expert as a rules improvement, with a version bump, a CHANGES entry and an `explainPlay` reason for each lead.
 
 ### Phase 4: PIMC card play (`sim` engine)
+**Status (2026-12-21): done; offered in solo as "Expert card play: Simulation (stronger)".**
+- **Interface:** `DoubleDummySolver.scoreCards(positions)` in `core/bots.ts`. Each `DoubleDummyPosition` holds every seat's remaining cards, the trump, the leader and the trick in progress. The answer is each legal card's tricks for the side to play, keyed by `cardId`, or undefined for a position it could not solve. The solver is passed to `createBot(config, { doubleDummy, pimc })`, so `BotConfig` stays plain data.
+- **Implementations:**
+  - `tsDoubleDummy` (pure TS, with a node budget), for tests and for the Worker later;
+  - `ddsSolver` in `scripts/lib/dds.mjs` (Node WASM, for benchmarks);
+  - `browserDoubleDummy` in `apps/client/src/botSolver.ts`: WASM DDS in its own Web Worker, with a 1.2 s budget per card.
+- **Decision** (`pimc.ts`):
+  - Only after the opening lead, and only when the legal cards play differently (`distinctCards` groups cards whose in-between ranks are the player's own or gone).
+  - It samples 20 layouts with `sampleLayouts`, seeded by `contextSeed`.
+  - A card's value is mean tricks plus 2 × its share of layouts that make or beat the contract.
+  - The rules card stands unless another is worth more than 0.1 above it for declarer, or 0.25 for a defender. That is the plan's guard against strategy fusion and against defenders playing as if they could see partner's cards.
+  - The endgame enumeration (Phase 2) still takes over with 5 tricks or fewer.
+  - With fewer than half the layouts solved, or a solver error, the rules card is played.
+- **Results** (details in "Phase 4" in `docs/bot-strength-baseline.md`):
+  - Play-only matches against Expert: SAYC +3.94 IMPs a board [+3.66, +4.22] on 1000 boards, and 2/1 +4.00 [+3.62, +4.38] on 500.
+  - Tricks given away against double dummy: declarer 1.81 → 0.67 (−63%), defence 1.37 → 0.96 (−30%).
+  - Node timing under heavy load: p95 0.3 s and p99 1.2 s per card.
+  - All acceptance rows pass. Latency still needs measuring on real phones.
+- **In the app:** a solo setting, "Expert card play", with Rules or Simulation (stronger). It applies to bots at Expert skill only (custom Expert bots and Expert characters), and benchmark practice always uses rules. Online tables and the benchmark ladder still use rules (Phase 6).
+- **Not done:**
+  - Hints and `explainPlay` still explain the rules card, so there is no "Makes the contract on 17 of 20 likely layouts" yet.
+  - There is no 50-layout mode when time allows.
+  - Expert's bidding is unchanged.
+
+The original sketch:
 - Inject a solver through core so `packages/bots` stays platform-neutral. It sits next to the existing `Solver` in `core/bots.ts`:
   ```ts
   interface DoubleDummySolver {

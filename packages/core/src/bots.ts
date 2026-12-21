@@ -84,6 +84,28 @@ export interface Solver {
   recommendPlays(context: PlayContext): Promise<readonly Card[]>;
 }
 
+/** One complete layout of the remaining cards, with the trick in progress, for a double-dummy solver to score. */
+export type DoubleDummyPosition = Readonly<{
+  /** Every seat's remaining cards, without the cards already played to the trick in progress. */
+  hands: Readonly<Record<Seat, Hand>>;
+  trump?: Suit;
+  /** The seat that led the trick in progress (or leads next when it is empty). */
+  leader: Seat;
+  currentTrick: readonly TrickCard[];
+}>;
+
+/**
+ * A double-dummy solver the `sim` engine can be given: the bots package stays platform-neutral, and each host plugs in
+ * what it has (WASM DDS in the browser or Node, or the pure-TS engine).
+ */
+export interface DoubleDummySolver {
+  /**
+   * For each position, the tricks the side to play takes from here, the trick in progress included, after each of its
+   * legal cards, keyed by `cardId`. A position it could not solve (out of time or budget) is undefined.
+   */
+  scoreCards(positions: readonly DoubleDummyPosition[]): Promise<readonly (ReadonlyMap<string, number> | undefined)[]>;
+}
+
 export async function requestHint(context: PlayContext, solver?: Solver): Promise<readonly Card[]> {
   const legalCards = context.ledSuit && context.hand.some((card) => card.suit === context.ledSuit)
     ? context.hand.filter((card) => card.suit === context.ledSuit)

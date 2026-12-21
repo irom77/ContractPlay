@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.52 - 2026-12-21
+
+- Solo has a new setting, **Expert card play**, in the lobby's Play panel and in solo Settings. Choose **Simulation (stronger)** and Expert bots plan each card: they deal 20 likely layouts of the cards they can't see, solve each double dummy, and play the card that makes or beats the contract most often. In offline matches they won about 4 IMPs a board against the Rules Expert, giving away well under half as many tricks as declarer. They still see only their own cards and dummy. A card can take up to about a second to choose. It applies to bots at Expert skill (custom Expert bots and Patient Pat, Sharp Kim and Daring Dex); other bots, online tables and Hints keep the rules. The default stays **Rules**.
+
 ## 0.1.51 - 2026-12-21
 
 - On the bot leaderboard, a profile's double-dummy diagnostics now judge the auction for the bot's own partnership: IMPs lost against par per table, the net result, and the kinds of loss (for example missed game or overbid). Before, every seat at a table got the same absolute gap, so a bot was charged for its opponents' bidding. Older benchmark jobs show these figures once an admin refreshes them.

@@ -1,5 +1,5 @@
 import { isRubberLimit } from "@contractplay/core";
-import { AGGRESSIONS, type Aggression, type BotTraits, type GameMode, type Seat, type SkillLevel } from "@contractplay/core";
+import { AGGRESSIONS, type Aggression, type BotEngine, type BotTraits, type GameMode, type Seat, type SkillLevel } from "@contractplay/core";
 import { BOT_CHARACTERS, type BotCharacter } from "@contractplay/bots";
 import { isOwnCharacterId, type OwnCharacter } from "@contractplay/persistence";
 import { rosterCharacter } from "./ownCharacters.js";
@@ -13,10 +13,12 @@ export type BotCast = Readonly<{ partner: CastChoice; left: CastChoice; right: C
 export const CAST_ROLES = ["partner", "left", "right"] as const;
 export type CastRole = typeof CAST_ROLES[number];
 /** How the next solo hand is set up; the lobby's Play panel writes it and solo reads it. */
-export type SoloSetup = Readonly<{ opponents: SoloOpponents; seat: Seat; botSkill: SkillLevel; biddingStyle: "SAYC" | "2/1"; gameMode: GameMode; botAggression: Aggression; cast: BotCast; scoring: SoloScoring; maxHands?: number | undefined }>;
+export type SoloSetup = Readonly<{ opponents: SoloOpponents; seat: Seat; botSkill: SkillLevel; biddingStyle: "SAYC" | "2/1"; gameMode: GameMode; botAggression: Aggression; cast: BotCast; scoring: SoloScoring; maxHands?: number | undefined;
+  /** How bots at Expert skill choose their cards: by rules, or by simulating likely layouts (`sim`). */
+  botEngine: BotEngine }>;
 
 export const customCast: BotCast = { partner: "custom", left: "custom", right: "custom" };
-export const defaultSoloSetup: SoloSetup = { opponents: "bots", seat: "north", botSkill: "beginner", biddingStyle: "SAYC", gameMode: "auction", botAggression: "normal", cast: customCast, scoring: "rubber" };
+export const defaultSoloSetup: SoloSetup = { opponents: "bots", seat: "north", botSkill: "beginner", biddingStyle: "SAYC", gameMode: "auction", botAggression: "normal", cast: customCast, scoring: "rubber", botEngine: "rules" };
 
 const setupKey = "contractplay.soloSetup";
 /** Scoring keeps the key it had before the rest of the setup was remembered. */
@@ -51,11 +53,14 @@ export function castCharacterAt(cast: BotCast, seat: Seat, userSeat: Seat, own: 
 }
 
 /** How the bot in this seat plays: its character's skill, aggressiveness and dials, or the setup's own for a custom bot. */
-export function botSettingsAt(setup: Pick<SoloSetup, "cast" | "botSkill" | "botAggression">, seat: Seat, userSeat: Seat,
-  own: readonly OwnCharacter[]): { skill: SkillLevel; aggression: Aggression; traits?: Partial<BotTraits> } {
+export function botSettingsAt(setup: Pick<SoloSetup, "cast" | "botSkill" | "botAggression"> & { botEngine?: BotEngine }, seat: Seat, userSeat: Seat,
+  own: readonly OwnCharacter[]): { skill: SkillLevel; aggression: Aggression; traits?: Partial<BotTraits>; engine: BotEngine } {
   const character = castCharacterAt(setup.cast, seat, userSeat, own);
-  if (!character) return { skill: setup.botSkill, aggression: setup.botAggression };
-  return { skill: character.skill, aggression: character.aggression, ...(character.traits ? { traits: character.traits } : {}) };
+  const skill = character?.skill ?? setup.botSkill;
+  // Simulated card play is Expert's: a weaker bot keeps its rules, so it still plays like itself.
+  const engine: BotEngine = setup.botEngine === "sim" && skill === "expert" ? "sim" : "rules";
+  if (!character) return { skill, aggression: setup.botAggression, engine };
+  return { skill, aggression: character.aggression, ...(character.traits ? { traits: character.traits } : {}), engine };
 }
 
 /** Whether any seat is a custom bot (or a character this device doesn't hold), so the setup's own skill and aggressiveness still matter. */
@@ -81,7 +86,8 @@ export function loadSoloSetup(storage: Pick<Storage, "getItem">): SoloSetup {
     botAggression: pick(stored.botAggression, AGGRESSIONS, defaultSoloSetup.botAggression),
     ...(isRubberLimit(stored.maxHands) ? { maxHands: stored.maxHands } : {}),
     cast: readCast(stored.cast),
-    scoring: read(storage, scoringKey) === "single" ? "single" : "rubber"
+    scoring: read(storage, scoringKey) === "single" ? "single" : "rubber",
+    botEngine: pick<BotEngine>(stored.botEngine, ["rules", "sim"], defaultSoloSetup.botEngine)
   };
 }
 

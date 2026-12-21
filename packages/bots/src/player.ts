@@ -1,4 +1,4 @@
-import { SEATS, cardId, resolveTraits, type Bid, type BotConfig, type BotPlayer, type Hand, type PlayContext, type PublicBid, type Seat, type Suit } from "@contractplay/core";
+import { SEATS, cardId, resolveTraits, type Bid, type BotConfig, type BotPlayer, type DoubleDummySolver, type Hand, type PlayContext, type PublicBid, type Seat, type Suit } from "@contractplay/core";
 import { puppetStayman } from "./notrump.js";
 import { forcedContinuation, strongOpenerRebid } from "./forcing.js";
 import { adjustCall, traitCard } from "./traits.js";
@@ -6,6 +6,7 @@ import { advancedCard, expertCard } from "./play.js";
 import { createSystem } from "./system.js";
 import { endgameCard } from "./dd/endgame.js";
 import { chooseLead } from "./lead.js";
+import { pimcChoice, type PimcOptions } from "./pimc.js";
 
 export interface ConventionSystem {
   readonly style: "SAYC" | "2/1";
@@ -3683,7 +3684,13 @@ export function createRuleBot(config: BotConfig): BotPlayer {
  * Should a rule ever choose a call the auction no longer allows, the bot passes instead, so a table never waits on a
  * call that cannot be made. Its trait dials then bend the chosen call or card (see `traits.ts`).
  */
-export function createBot(config: BotConfig): BotPlayer {
+export type BotServices = Readonly<{
+  /** A double-dummy solver for the `sim` engine's card play by sampling (see `pimc.ts`); without it the rules play. */
+  doubleDummy?: DoubleDummySolver;
+  pimc?: PimcOptions;
+}>;
+
+export function createBot(config: BotConfig, services: BotServices = {}): BotPlayer {
   const bot = createRuleBot(config);
   const traits = resolveTraits(config);
   return {
@@ -3710,7 +3717,12 @@ export function createBot(config: BotConfig): BotPlayer {
         if (lead) return lead;
       }
       const ruled = traitCard(context, traits) ?? await bot.chooseCard(context);
-      return config.engine === "sim" ? endgameCard(context, ruled) ?? ruled : ruled;
+      if (config.engine !== "sim") return ruled;
+      const endgame = endgameCard(context, ruled);
+      if (endgame) return endgame;
+      if (!services.doubleDummy) return ruled;
+      const style = config.biddingStyle === "2/1" ? "2/1" : "SAYC";
+      return (await pimcChoice(context, services.doubleDummy, ruled, style, services.pimc))?.card ?? ruled;
     }
   };
 }

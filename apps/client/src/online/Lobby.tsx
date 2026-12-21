@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { loadSoloData, type OwnCharacter, type StorageLike } from "@contractplay/persistence";
 import type { Aggression } from "@contractplay/core";
 import { MAX_PLAYER_NAME, MAX_TABLE_NAME, type LobbyTable, type SeatInfo, type TableMode, type TableScoring, type TableStyle } from "@contractplay/protocol";
-import { aggressionNames, aggressionOptions, botName, seatNames, seats } from "../table/labels.js";
+import { aggressionNames, aggressionOptions, botEngineOptions, botName, seatNames, seats } from "../table/labels.js";
 import { boardSetFromPbn } from "../boardSet.js";
 import { castHasCustom, loadSoloSetup, saveSoloSetup, type SoloSetup } from "../soloSetup.js";
 import { BotCastFields } from "../table/BotCastFields.js";
@@ -560,6 +560,7 @@ function LobbyTables({ resultsSynced, expandedPanels, identity, baseUrl, storage
               <label>Bot aggressiveness<select aria-label="Bot aggressiveness" value={soloSetup.botAggression} onChange={(event) => chooseSolo({ botAggression: event.target.value as Aggression })}>{aggressionOptions}</select></label>
             </> : null}
             <label>Bidding style<select aria-label="Bidding style" value={soloSetup.biddingStyle} onChange={(event) => chooseSolo({ biddingStyle: event.target.value as SoloSetup["biddingStyle"] })}><option value="SAYC">SAYC</option><option value="2/1">2/1</option></select></label>
+            <label>Expert card play<select aria-label="Expert card play" value={soloSetup.botEngine} onChange={(event) => chooseSolo({ botEngine: event.target.value as SoloSetup["botEngine"] })}>{botEngineOptions}</select></label>
             {soloResumes ? <p className="quiet-copy">Your unfinished solo hand will resume; these settings apply from the next deal.</p> : null}
             <label>Scoring<select aria-label="Scoring" value={soloSetup.scoring} onChange={(event) => chooseSolo({ scoring: event.target.value as SoloSetup["scoring"] })}><option value="rubber">Rubber bridge</option><option value="single">Single deals</option></select></label>
             {soloSetup.scoring === "rubber" && <RubberLimit value={soloSetup.maxHands} onChange={maxHands => chooseSolo({ maxHands })} />}

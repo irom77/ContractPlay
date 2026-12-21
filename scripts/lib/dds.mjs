@@ -23,3 +23,31 @@ export function ddsDeal(deal) {
   return "N:" + SEATS.map((seat) => SUITS.map((suit) => deal[seat].filter((card) => card.suit === suit)
     .sort((a, b) => RANKS.indexOf(b.rank) - RANKS.indexOf(a.rank)).map((card) => card.rank).join("")).join(".")).join(" ");
 }
+
+/**
+ * The bots' `DoubleDummySolver` on WASM DDS, for offline runs of the `sim` engine. `stats.ms` and `stats.solves` count
+ * the time spent, so a benchmark can report it.
+ */
+export function ddsSolver(stats = { ms: 0, solves: 0 }) {
+  return {
+    stats,
+    async scoreCards(positions) {
+      return positions.map((position) => {
+        const trick = [0, 1, 2].map((slot) => position.currentTrick[slot]?.card);
+        const started = performance.now();
+        const solved = dds.SolveBoardPBN({ trump: position.trump ? SUITS.indexOf(position.trump) : 4, first: SEATS.indexOf(position.leader),
+          currentTrickSuit: trick.map((card) => card ? SUITS.indexOf(card.suit) : 0),
+          currentTrickRank: trick.map((card) => card ? RANKS.indexOf(card.rank) + 2 : 0),
+          remainCards: ddsDeal(position.hands) }, -1, 3, 1);
+        stats.ms += performance.now() - started;
+        stats.solves += 1;
+        const scores = new Map();
+        for (let card = 0; card < solved.cards; card += 1) {
+          const ranks = [solved.rank[card], ...[...Array(15).keys()].filter((rank) => solved.equals[card] & (1 << rank))];
+          for (const rank of ranks) scores.set(`${SUITS[solved.suit[card]]}:${RANKS[rank - 2]}`, solved.score[card]);
+        }
+        return scores;
+      });
+    }
+  };
+}

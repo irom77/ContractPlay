@@ -1,0 +1,275 @@
+{
+  "note": "Tuning variant: as pimc-match-sayc seeds 20261230..20261233 with --margin 0.05,0.1. Paired with the default on the same 500 boards: +0.14 IMPs/board [-0.04, +0.32].",
+  "shards": [
+    {
+      "config": {
+        "boards": 125,
+        "seed": 20261230,
+        "mode": "play",
+        "candidate": "expert:SAYC:normal:sim",
+        "baseline": "expert:SAYC",
+        "pimc": {
+          "samples": 20,
+          "contractWeight": 2,
+          "margin": {
+            "declarer": 0.05,
+            "defender": 0.1
+          }
+        }
+      },
+      "match": {
+        "impsPerBoard": 4.272,
+        "ci95": [
+          3.544,
+          5.024
+        ],
+        "totalImps": 534,
+        "boardsWon": 99,
+        "boardsLost": 2
+      },
+      "candidate": {
+        "bot": "expert:SAYC:normal:sim",
+        "auction": null,
+        "declarer": {
+          "hands": 125,
+          "tricksLostPerHand": 0.656,
+          "lead": 0,
+          "early": 0.512,
+          "late": 0.144,
+          "meanShortfall": -0.784
+        },
+        "defence": {
+          "hands": 125,
+          "tricksLostPerHand": 0.808,
+          "lead": 0.208,
+          "early": 0.512,
+          "late": 0.088
+        }
+      },
+      "baseline": {
+        "bot": "expert:SAYC",
+        "auction": null,
+        "declarer": {
+          "hands": 125,
+          "tricksLostPerHand": 1.736,
+          "lead": 0,
+          "early": 1.376,
+          "late": 0.36,
+          "meanShortfall": 0.928
+        },
+        "defence": {
+          "hands": 125,
+          "tricksLostPerHand": 1.44,
+          "lead": 0.288,
+          "early": 0.92,
+          "late": 0.232
+        }
+      }
+    },
+    {
+      "config": {
+        "boards": 125,
+        "seed": 20261231,
+        "mode": "play",
+        "candidate": "expert:SAYC:normal:sim",
+        "baseline": "expert:SAYC",
+        "pimc": {
+          "samples": 20,
+          "contractWeight": 2,
+          "margin": {
+            "declarer": 0.05,
+            "defender": 0.1
+          }
+        }
+      },
+      "match": {
+        "impsPerBoard": 4.096,
+        "ci95": [
+          3.336,
+          4.88
+        ],
+        "totalImps": 512,
+        "boardsWon": 92,
+        "boardsLost": 7
+      },
+      "candidate": {
+        "bot": "expert:SAYC:normal:sim",
+        "auction": null,
+        "declarer": {
+          "hands": 123,
+          "tricksLostPerHand": 0.789,
+          "lead": 0,
+          "early": 0.577,
+          "late": 0.211,
+          "meanShortfall": -0.528
+        },
+        "defence": {
+          "hands": 123,
+          "tricksLostPerHand": 0.87,
+          "lead": 0.203,
+          "early": 0.472,
+          "late": 0.195
+        }
+      },
+      "baseline": {
+        "bot": "expert:SAYC",
+        "auction": null,
+        "declarer": {
+          "hands": 123,
+          "tricksLostPerHand": 1.805,
+          "lead": 0,
+          "early": 1.455,
+          "late": 0.35,
+          "meanShortfall": 0.935
+        },
+        "defence": {
+          "hands": 123,
+          "tricksLostPerHand": 1.317,
+          "lead": 0.317,
+          "early": 0.732,
+          "late": 0.268
+        }
+      }
+    },
+    {
+      "config": {
+        "boards": 125,
+        "seed": 20261232,
+        "mode": "play",
+        "candidate": "expert:SAYC:normal:sim",
+        "baseline": "expert:SAYC",
+        "pimc": {
+          "samples": 20,
+          "contractWeight": 2,
+          "margin": {
+            "declarer": 0.05,
+            "defender": 0.1
+          }
+        }
+      },
+      "match": {
+        "impsPerBoard": 4.176,
+        "ci95": [
+          3.36,
+          5.016
+        ],
+        "totalImps": 522,
+        "boardsWon": 94,
+        "boardsLost": 11
+      },
+      "candidate": {
+        "bot": "expert:SAYC:normal:sim",
+        "auction": null,
+        "declarer": {
+          "hands": 125,
+          "tricksLostPerHand": 0.704,
+          "lead": 0,
+          "early": 0.536,
+          "late": 0.168,
+          "meanShortfall": -0.704
+        },
+        "defence": {
+          "hands": 125,
+          "tricksLostPerHand": 0.904,
+          "lead": 0.192,
+          "early": 0.544,
+          "late": 0.168
+        }
+      },
+      "baseline": {
+        "bot": "expert:SAYC",
+        "auction": null,
+        "declarer": {
+          "hands": 125,
+          "tricksLostPerHand": 1.752,
+          "lead": 0,
+          "early": 1.44,
+          "late": 0.312,
+          "meanShortfall": 0.848
+        },
+        "defence": {
+          "hands": 125,
+          "tricksLostPerHand": 1.408,
+          "lead": 0.32,
+          "early": 0.84,
+          "late": 0.248
+        }
+      }
+    },
+    {
+      "config": {
+        "boards": 125,
+        "seed": 20261233,
+        "mode": "play",
+        "candidate": "expert:SAYC:normal:sim",
+        "baseline": "expert:SAYC",
+        "pimc": {
+          "samples": 20,
+          "contractWeight": 2,
+          "margin": {
+            "declarer": 0.05,
+            "defender": 0.1
+          }
+        }
+      },
+      "match": {
+        "impsPerBoard": 4.216,
+        "ci95": [
+          3.448,
+          5.056
+        ],
+        "totalImps": 527,
+        "boardsWon": 89,
+        "boardsLost": 4
+      },
+      "candidate": {
+        "bot": "expert:SAYC:normal:sim",
+        "auction": null,
+        "declarer": {
+          "hands": 124,
+          "tricksLostPerHand": 0.653,
+          "lead": 0,
+          "early": 0.5,
+          "late": 0.153,
+          "meanShortfall": -0.661
+        },
+        "defence": {
+          "hands": 124,
+          "tricksLostPerHand": 0.96,
+          "lead": 0.185,
+          "early": 0.605,
+          "late": 0.169
+        }
+      },
+      "baseline": {
+        "bot": "expert:SAYC",
+        "auction": null,
+        "declarer": {
+          "hands": 124,
+          "tricksLostPerHand": 1.774,
+          "lead": 0,
+          "early": 1.355,
+          "late": 0.419,
+          "meanShortfall": 0.815
+        },
+        "defence": {
+          "hands": 124,
+          "tricksLostPerHand": 1.315,
+          "lead": 0.282,
+          "early": 0.839,
+          "late": 0.194
+        }
+      }
+    }
+  ],
+  "combined": {
+    "boards": 500,
+    "impsPerBoard": 4.19,
+    "ci95": [
+      3.798,
+      4.584
+    ],
+    "boardsWon": 374,
+    "boardsLost": 24
+  }
+}

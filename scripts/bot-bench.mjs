@@ -1,19 +1,22 @@
 // Offline bot strength harness (Phase 1 of docs/superpowers/plans/2026-12-20-stronger-bots.md). Run after pnpm build:
 //   node scripts/bot-bench.mjs [--boards 200] [--seed 20261220] [--candidate expert:SAYC] [--baseline advanced:SAYC]
 //                              [--mode full|play|bid] [--out report.json] [--rows]
+//                              [--samples 20] [--weight 2] [--margin 0.1,0.25]
 // A bot is skill:style[:aggression[:engine]], with engine rules (default) or sim. Each board is played at two tables: the candidate sits North–South at table A and
 // East–West at table B. Modes: full plays both auctions and both hands; play gives both tables the baseline's auction so
 // only card play differs; bid scores both auctions by double-dummy tricks so only bidding differs. IMPs are the
 // candidate's. Double-dummy analysis (bridge-dds) sees all hands here only, after each board is over.
+// A sim bot plays by sampling (PIMC) with WASM DDS; --samples, --weight and --margin set its PimcOptions.
 // The same arguments always give the same JSON; timing goes to stderr.
 import { writeFileSync } from "node:fs";
 import { SEATS, applyAction, createDeck, createGameState, contractText, deal, impsFor, partnership, playContextFor, shuffle, tricksWonBySide } from "../packages/core/dist/index.js";
-import { createBot, seededRandom } from "../packages/bots/dist/index.js";
+import { PIMC_DEFAULTS, createBot, seededRandom } from "../packages/bots/dist/index.js";
 import { auctionDiagnosis, cardLosses, ddTricks, playPhase } from "../packages/benchmark/dist/index.js";
-import { DDS_SOURCE, cardCode, dds, ddsDeal, ddsStrains, direction, vulnerable } from "./lib/dds.mjs";
+import { DDS_SOURCE, cardCode, dds, ddsDeal, ddsSolver, ddsStrains, direction, vulnerable } from "./lib/dds.mjs";
 
 const SCHEMA = "contractplay-bot-bench-v1";
-const options = { boards: "200", seed: "20261220", candidate: "expert:SAYC", baseline: "advanced:SAYC", mode: "full", out: "", rows: false };
+const options = { boards: "200", seed: "20261220", candidate: "expert:SAYC", baseline: "advanced:SAYC", mode: "full", out: "", rows: false,
+  samples: String(PIMC_DEFAULTS.samples), weight: String(PIMC_DEFAULTS.contractWeight), margin: `${PIMC_DEFAULTS.margin.declarer},${PIMC_DEFAULTS.margin.defender}` };
 for (let index = 2; index < process.argv.length; index += 1) {
   const flag = process.argv[index].replace(/^--/, "");
   if (!(flag in options)) throw Error(`Unknown option --${flag}`);
@@ -30,11 +33,18 @@ function parseBot(text) {
   return { skill, biddingStyle, aggression, engine };
 }
 const engines = { candidate: parseBot(options.candidate), baseline: parseBot(options.baseline) };
+const [declarerMargin, defenderMargin] = options.margin.split(",").map(Number);
+const pimc = { samples: Number(options.samples), contractWeight: Number(options.weight), margin: { declarer: declarerMargin, defender: defenderMargin } };
+if (!Number.isInteger(pimc.samples) || pimc.samples < 1 || [pimc.contractWeight, declarerMargin, defenderMargin].some((value) => !Number.isFinite(value))) {
+  throw Error("--samples must be a positive integer, --weight a number and --margin two numbers");
+}
+/** The solver the sim engine samples with; its time is reported on stderr only. */
+const solver = ddsSolver();
 /** Seats for a table: which engine plays North–South. */
 const seating = (ns) => Object.fromEntries(SEATS.map((seat) => [seat, partnership(seat) === "NS" ? ns : ns === "candidate" ? "baseline" : "candidate"]));
 const botsFor = (seats) => Object.fromEntries(SEATS.map((seat) => {
   const partner = SEATS[(SEATS.indexOf(seat) + 2) % 4];
-  return [seat, Object.assign(createBot({ ...engines[seats[seat]], partnerSkill: engines[seats[partner]].skill }), { engineName: seats[seat] })];
+  return [seat, Object.assign(createBot({ ...engines[seats[seat]], partnerSkill: engines[seats[partner]].skill }, { doubleDummy: solver, pimc }), { engineName: seats[seat] })];
 }));
 
 function advance(state, action) {
@@ -156,7 +166,8 @@ function engineSummary(engine) {
 
 const imps = rows.map((row) => row.imps);
 const report = {
-  schema: SCHEMA, dds: DDS_SOURCE, config: { boards: boardCount, seed, mode: options.mode, candidate: options.candidate, baseline: options.baseline },
+  schema: SCHEMA, dds: DDS_SOURCE, config: { boards: boardCount, seed, mode: options.mode, candidate: options.candidate, baseline: options.baseline,
+    ...(Object.values(engines).some((bot) => bot.engine === "sim") ? { pimc } : {}) },
   match: { impsPerBoard: round(imps.reduce((a, b) => a + b, 0) / imps.length), ci95: bootstrap(imps).map((value) => round(value)),
     totalImps: imps.reduce((a, b) => a + b, 0), boardsWon: imps.filter((value) => value > 0).length, boardsLost: imps.filter((value) => value < 0).length },
   candidate: engineSummary("candidate"), baseline: engineSummary("baseline"),
@@ -168,4 +179,5 @@ const percentile = (values, share) => values.length ? [...values].sort((a, b) =>
 for (const [engine, times] of Object.entries(cardTimes)) {
   process.stderr.write(`${engine} card ms: p50 ${percentile(times, 0.5)}, p95 ${percentile(times, 0.95)}, p99 ${percentile(times, 0.99)}, max ${percentile(times, 1)}\n`);
 }
+if (solver.stats.solves) process.stderr.write(`DDS: ${solver.stats.solves} solves, ${(solver.stats.ms / solver.stats.solves).toFixed(1)} ms each\n`);
 process.stderr.write(`done: ${boardCount} boards in ${((Date.now() - started) / 1000).toFixed(1)} s\n`);

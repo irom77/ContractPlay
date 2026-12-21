@@ -18,7 +18,7 @@ export type EndgameChoice = Readonly<{ card: Card; layouts: number; makes: numbe
 const sideOf = (seat: Seat): number => SEATS.indexOf(seat) % 2;
 const code = (card: Card): number => RANKS.indexOf(card.rank) * 4 + SUITS.indexOf(card.suit);
 
-function legal(context: PlayContext): Card[] {
+export function legal(context: PlayContext): Card[] {
   const led = context.currentTrick[0]?.card.suit;
   const following = led ? context.hand.filter((card) => card.suit === led) : [];
   return following.length ? following : [...context.hand];
@@ -33,6 +33,18 @@ function trickWinner(trick: readonly Readonly<{ seat: Seat; card: Card }>[], tru
   return best.seat;
 }
 
+/**
+ * Tricks the player's side still needs from here, counting the trick in progress: to make the contract when declaring,
+ * to beat it when defending. Undefined without the contract.
+ */
+export function tricksNeeded(context: PlayContext): number | undefined {
+  const level = context.contract?.level;
+  if (level === undefined || !context.declarer || !context.tricks) return undefined;
+  const mySide = sideOf(context.seat);
+  const won = context.tricks.filter((trick) => sideOf(trickWinner(trick, context.trump)) === mySide).length;
+  return (sideOf(context.declarer) === mySide ? level + 6 : 8 - level) - won;
+}
+
 /** The endgame card with how it scored, or undefined when the position is outside the endgame or the budget. */
 export function endgameChoice(context: PlayContext, preferred?: Card): EndgameChoice | undefined {
   if (!context.tricks || !context.declarer || context.hand.length === 0 || context.hand.length > ENDGAME_TRICKS) return undefined;
@@ -41,12 +53,7 @@ export function endgameChoice(context: PlayContext, preferred?: Card): EndgameCh
   if (!found?.complete || !found.layouts.length) return undefined;
 
   const trump = context.trump;
-  const mySide = sideOf(context.seat);
-  const won = context.tricks.filter((trick) => sideOf(trickWinner(trick, trump)) === mySide).length;
-  const declaring = sideOf(context.declarer) === mySide;
-  const level = context.contract?.level;
-  // Tricks still needed from here, counting the one in progress: to make the contract, or to beat it.
-  const need = level === undefined ? undefined : (declaring ? level + 6 : 8 - level) - won;
+  const need = tricksNeeded(context);
 
   const leader = context.currentTrick[0]?.seat ?? context.seat;
   const trick = context.currentTrick.map(({ seat, card }) => ({ seat: SEATS.indexOf(seat), suit: SUITS.indexOf(card.suit), rank: RANKS.indexOf(card.rank) }));

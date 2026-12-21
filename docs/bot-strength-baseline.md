@@ -110,3 +110,23 @@ The difference is −0.055 tricks a lead [−0.072, −0.039], or 18% fewer, aga
 - **Most of that comes back in the later tricks.** All defensive play together improves by about 0.02 tricks a hand. The rules defence that follows was tuned around the old leads, and a double-dummy gain on the lead assumes a perfect continuation.
 - **The match gain is +0.04 IMPs a board over 4000 boards, which is not distinguishable from zero.** So the lead stays behind the `sim` engine.
 - **Sampling alone is weaker.** A simulated lead (DDS on 32 layouts sampled from the belief, best average) lost 0.285 tricks on 600 boards, where the old lead lost 0.307 and the fitted lead 0.255.
+
+## Phase 4: card play by sampling (2026-12-21)
+
+The `sim` engine now plays every card after the opening lead by sampling (PIMC, `packages/bots/src/pimc.ts`). It deals 20 layouts of the unseen cards that fit the auction and the play (`sampleLayouts`), solves each with double-dummy DDS, and plays the card worth most: tricks plus 2 for each layout where it makes or beats the contract. The rules card stands unless another card is worth more than 0.1 (declarer) or 0.25 (defender) above it. The endgame enumeration still takes over with 5 tricks or fewer. Benchmarks give the bot WASM DDS through `scripts/lib/dds.mjs`; summary JSON is in [`bot-benchmarks/2026-12-21/`](bot-benchmarks/2026-12-21/) (`pimc-*.json`).
+
+| Candidate vs baseline | Mode | Boards | IMPs/board | 95% CI | Boards won/lost |
+|---|---|---|---|---|---|
+| Expert + sim vs Expert, SAYC | play only | 1000 | **+3.94** | [+3.66, +4.22] | 740 / 37 |
+| Expert + sim vs Expert, 2/1 | play only | 500 | **+4.00** | [+3.62, +4.38] | 387 / 26 |
+
+Tricks given away against double-dummy, per hand (SAYC match; the baseline's figures are for its play against the candidate):
+
+| Bot | Declarer: all | tricks 1–7 | tricks 8–13 | net shortfall | Defence: all | lead | tricks 1–7 | tricks 8–13 |
+|---|---|---|---|---|---|---|---|---|
+| Expert | 1.81 | 1.42 | 0.39 | 0.85 | 1.37 | 0.32 | 0.80 | 0.25 |
+| Expert + sim | **0.67** | 0.51 | 0.16 | −0.70 | **0.96** | 0.23 | 0.57 | 0.16 |
+
+- **Declarer gives away 63% fewer tricks, and the defence 30% fewer.** That meets the plan's 30% target for both. Declarer's net shortfall is negative because the rules defenders give tricks away.
+- **The margins hardly matter.** Smaller margins (0.05 and 0.1) gained +0.14 IMPs a board [−0.04, +0.32] on the same 500 boards, and a contract weight of 4 gained +0.07 [−0.04, +0.18]. Neither is significant, so the defaults stay.
+- **Time per card** (Node, 8 matches at once on one machine): p50 6 ms, p95 0.3 s, p99 1.2 s, worst 5.8 s; DDS took 6.4 ms a solve on average under that load and about 2.4 ms alone. In Chromium the worker solved 20 full deals in 0.27 s, loading WASM included. The browser solver stops at 1.2 s a card; past that the bot decides on the layouts solved, or plays the rules card when fewer than half are.
