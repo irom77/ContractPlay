@@ -33,10 +33,11 @@ const slides = [
   { file: "auto-play", mock: 21 },
   { file: "result", mock: 26 },
   { file: "replay", mock: 32 },
-  // The lobby opens with both panels collapsed; the tour shows them open.
+  // The lobby opens with both panels collapsed; the tour shows them open. Pick each panel's toggle by the panel it
+  // controls: a name match such as /^Play/ also catches "Play with last settings".
   { file: "lobby", mock: 1, prepare: async (page) => {
-    await page.getByRole("button", { name: /^Open tables/ }).click();
-    await page.getByRole("button", { name: /^Play/ }).click();
+    await page.locator('button[aria-controls="lobby-open-tables"]').click();
+    await page.locator('button[aria-controls="lobby-play"]').click();
   } }
 ];
 
