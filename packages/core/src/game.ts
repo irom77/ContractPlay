@@ -331,7 +331,11 @@ export function playContextFor(state: GameState, seat: Seat = state.currentActor
     ...(contract && contract.strain !== "notrump" ? { trump: contract.strain } : {}),
     ...(contract ? { declarer: contract.declarer } : {}),
     ...(visibleSeat ? { visibleHand: state.hands[visibleSeat] } : {}),
-    played: state.completedTricks.flatMap((trick) => trick.map((play) => play.card))
+    played: state.completedTricks.flatMap((trick) => trick.map((play) => play.card)),
+    tricks: state.completedTricks,
+    ...(contract ? { contract } : {}),
+    dealer: state.dealer,
+    vulnerability: state.vulnerability
   };
 }
 

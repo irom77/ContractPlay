@@ -1,5 +1,8 @@
 import { cardId, type Card, type Hand, type Seat, type Suit } from "./cards.js";
 import type { Bid } from "./history.js";
+import type { Contract } from "./game.js";
+import type { TrickCard } from "./rules.js";
+import type { Vulnerability } from "./types.js";
 
 export type SkillLevel = "beginner" | "intermediate" | "advanced" | "expert";
 export type BiddingStyle = "SAYC" | "2/1" | (string & {});
@@ -57,6 +60,12 @@ export type PlayContext = Readonly<{
   visibleHand?: Hand;
   /** Every card played to the tricks already completed. */
   played?: readonly Card[];
+  /** The tricks already completed, in order, each with the seat that played every card. */
+  tricks?: readonly (readonly TrickCard[])[];
+  /** The final contract, with its level and whether it is doubled, so a player knows how many tricks it needs. */
+  contract?: Contract;
+  dealer?: Seat;
+  vulnerability?: Vulnerability;
 }>;
 
 export interface BotPlayer {

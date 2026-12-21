@@ -182,6 +182,55 @@ describe("playContextFor", () => {
     expect(dummyToPlay.ledSuit).toBe(lead.suit);
     expect(playContextFor(afterLead, "west").visibleHand).toEqual(afterLead.hands.south);
   });
+
+  it("never reveals the hands the player cannot see", () => {
+    let state = bid(initial(), "north", "1hearts");
+    for (const seat of ["east", "south", "west"] as const) state = bid(state, seat, "pass");
+    const swapHidden = (game: typeof state): typeof state | undefined => {
+      const actor = game.currentActor;
+      const { visibleHand } = playContextFor(game, actor);
+      const visible = Object.entries(game.hands).find(([, hand]) => hand === visibleHand)?.[0];
+      const [first, second] = (["north", "east", "south", "west"] as const).filter((seat) => seat !== actor && seat !== visible && game.hands[seat].length);
+      if (!first || !second) return undefined;
+      const a = game.hands[first][0]!, b = game.hands[second][0]!;
+      const swap = (hand: readonly Card[], from: Card, to: Card) => hand.map((card) => card === from ? to : card);
+      const hands = { ...game.hands, [first]: swap(game.hands[first], a, b), [second]: swap(game.hands[second], b, a) };
+      const initialDeal = { ...game.initialDeal, [first]: swap(game.initialDeal[first], a, b), [second]: swap(game.initialDeal[second], b, a) };
+      return { ...game, hands, initialDeal };
+    };
+    let checked = 0;
+    for (let step = 0; step < 52; step += 1) {
+      const swapped = swapHidden(state);
+      if (swapped) {
+        checked += 1;
+        expect(swapped).not.toEqual(state);
+        expect(playContextFor(swapped)).toEqual(playContextFor(state));
+      }
+      const seat = state.currentActor;
+      const led = state.currentTrick[0]?.card.suit;
+      state = play(state, seat, state.hands[seat].find((held) => held.suit === led) ?? state.hands[seat][0]!);
+      if (state.phase !== "play") break;
+    }
+    expect(checked).toBeGreaterThan(40);
+  });
+
+  it("carries the board, the contract, and each completed trick with the seat that played every card", () => {
+    let state = bid(initial(), "north", "1hearts");
+    for (const seat of ["east", "south", "west"] as const) state = bid(state, seat, "pass");
+    const before = playContextFor(state);
+    expect(before).toMatchObject({ dealer: state.dealer, vulnerability: state.vulnerability, contract: state.contract, tricks: [] });
+
+    for (let index = 0; index < 4; index += 1) {
+      const seat = state.currentActor;
+      const led = state.currentTrick[0]?.card.suit;
+      const card = state.hands[seat].find((held) => held.suit === led) ?? state.hands[seat][0]!;
+      state = play(state, seat, card);
+    }
+    const after = playContextFor(state);
+    expect(after.tricks).toEqual(state.completedTricks);
+    expect(after.tricks?.[0]?.map(({ seat }) => seat)).toEqual(["east", "south", "west", "north"]);
+    expect(after.played).toEqual(state.completedTricks[0]!.map(({ card }) => card));
+  });
 });
 
 describe("claims", () => {

@@ -67,7 +67,7 @@
   - `export type BotEngine = "rules" | "ben"`, and `BotConfig` gains `engine?: BotEngine`.
   - `export type BoardContext = Readonly<{ vulnerability: Vulnerability }>`.
   - `BotPlayer.chooseBid(hand: Hand, auction: readonly PublicBid[], seat: Seat, board?: BoardContext): Promise<Bid>`.
-  - `PlayContext` gains `dealer?: Seat`, `vulnerability?: Vulnerability` and `auction?: readonly PublicBid[]`.
+  - `PlayContext` gains `dealer?: Seat`, `vulnerability?: Vulnerability` and `auction?: readonly PublicBid[]`. Done on 2026-12-20 by Phase 0 of [`2026-12-20-stronger-bots.md`](2026-12-20-stronger-bots.md), which also added `contract` and `tricks` (completed tricks with seats); `auction` was already present. This task still adds `BoardContext`, `BotEngine` and core `isLegalCall`.
   - `export function isLegalCall(bid: Bid, auction: readonly PublicBid[], seat: Seat): boolean` in core `rules.ts`, exported from the core index. It is the same logic as `player.ts:23`.
 
 - [ ] **Step 1: Write failing tests**

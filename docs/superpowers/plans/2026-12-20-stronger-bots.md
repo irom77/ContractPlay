@@ -49,6 +49,8 @@ The first implementation step copies this plan to `docs/superpowers/plans/2026-1
 5. **The board suite grows from 100–200 to 1000+ boards for IMP decisions.** Per-card DD loss converges quickly on 200 boards. An IMP difference of about 0.5 a board needs roughly 500–1000 paired boards for a 95% interval. Both sizes are kept: a quick DD suite and a full match suite.
 
 ### Phase 0: Plumbing for the bots' view of the hand (small, ships alone)
+
+**Status (2026-12-20): done**, except the engine setting. `PlayContext` now carries `tricks`, `contract`, `dealer` and `vulnerability`, filled by `playContextFor` and the online client's `publicPlayContext`. Seeded randomness is in `packages/bots/src/random.ts` (`seededRandom`, `contextSeed`). The hidden-information guard is a `playContextFor` test in `packages/core/src/game.test.ts`: swapping cards between hands the player cannot see leaves the context unchanged at every play of a hand. `BotEngine` is deferred to Phase 2, when the first `sim` code exists, so the config never offers an engine that does nothing.
 - **Core** (`packages/core/src/bots.ts`, `game.ts`): add the following to `PlayContext`:
   - `tricks: readonly (readonly { seat: Seat; card: Card }[])[]` for completed tricks, with `played` kept as a derived field for compatibility;
   - `contract?: Contract` (level and doubled state);

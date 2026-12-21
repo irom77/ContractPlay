@@ -287,7 +287,11 @@ function publicPlayContext(game: PublicGame): PlayContext {
     ...(contract?.strain !== "notrump" && contract ? { trump: contract.strain } : {}),
     ...(contract ? { declarer: contract.declarer } : {}),
     ...(visibleHand ? { visibleHand } : {}),
-    played: game.completedTricks.flatMap((trick) => trick.map(({ card }) => card))
+    played: game.completedTricks.flatMap((trick) => trick.map(({ card }) => card)),
+    tricks: game.completedTricks,
+    ...(contract ? { contract } : {}),
+    dealer: game.dealer,
+    vulnerability: game.vulnerability
   };
 }
 
