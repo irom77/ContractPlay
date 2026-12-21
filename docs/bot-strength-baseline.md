@@ -61,3 +61,25 @@ node scripts/bot-bench.mjs --boards 1000 --candidate expert:SAYC --baseline adva
 ## Live ladder diagnostics
 
 Since 0.1.51 the live ladder uses the same diagnosis (`packages/benchmark/src/diagnostics.ts`) in `apps/server/src/benchmark-double-dummy.ts`, as metric version `dd-metrics-v2`: a signed gap, its IMPs and a category for each seat's partnership. Before that, an absolute gap went to all four seats. Older jobs are rebuilt from their stored baselines with `POST /api/admin/benchmarks/jobs/{jobId}/double-dummy`.
+
+## Phase 2: endgame engine (2026-12-21)
+
+The `sim` engine is the rules bot plus the double-dummy endgame. With at most 5 tricks left, it lists every layout of the unseen cards and plays the card that makes or beats the contract on the most layouts (`packages/bots/src/dd/endgame.ts`). A bot written `skill:style:aggression:sim` uses it. Summary JSON is in [`bot-benchmarks/2026-12-21/`](bot-benchmarks/2026-12-21/). The bidding is unchanged, so the full and play-only matches against Expert reach the same contracts and give the same result.
+
+| Candidate vs baseline | Mode | IMPs/board | 95% CI | Boards won/lost |
+|---|---|---|---|---|
+| Expert + sim vs Expert | full (= play only) | +1.34 | [+1.16, +1.52] | 340 / 22 |
+| Advanced + sim vs Advanced | full | +3.29 | [+3.04, +3.55] | 693 / 9 |
+
+Tricks given away against double-dummy, per hand:
+
+| Bot | Declarer: tricks 1–7 | tricks 8–13 | net shortfall | Defence: lead | tricks 1–7 | tricks 8–13 |
+|---|---|---|---|---|---|---|
+| Expert | 1.44 | 0.47 | 0.50 | 0.33 | 0.86 | 0.42 |
+| Expert + sim | 1.44 | **0.24** | 0.08 | 0.33 | 0.86 | **0.23** |
+| Advanced | 1.91 | 1.24 | 0.91 | 0.39 | 1.44 | 0.81 |
+| Advanced + sim | 1.91 | **0.45** | −0.27 | 0.39 | 1.44 | **0.42** |
+
+- **Nothing changes before the endgame.** The lead and tricks 1–7 are identical.
+- **Late-hand losses roughly halve for Expert and fall by about two-thirds for Advanced.** That is short of the plan's "80% lower" target. Part of the remaining loss is in trick 8, which the engine does not reach. The rest is loss no player can avoid without seeing all the cards, such as a guess that depends on the layout. Phase 3 (beliefs from the auction) and Phase 4 (sampling earlier in the hand) target those.
+- **Time per card** (Node, while the machine ran three matches and other work): p50 0.1 ms, p95 31 ms, p99 255 ms, and a worst case of 2.6 s. Rules cards take p95 0.4 ms. The node budget fixes the result, not the time, so the slow tail should be measured on real devices before the engine reaches players.

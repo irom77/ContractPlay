@@ -76,6 +76,25 @@ The first implementation step copies this plan to `docs/superpowers/plans/2026-1
 - **Output:** JSON with a stable schema, plus `docs/bot-strength-baseline.md` holding the Expert, Advanced, SAYC and 2/1 numbers. **Phase 1 data decides whether Phase 4 (play) or Phase 5 (bidding) comes next.**
 
 ### Phase 2: Pure-TS double-dummy engine and endgame enumeration
+
+**Status (2026-12-21): done, except rebuilding `checkClaim` on the solver (deferred; it works today).** What landed, and how it differs from the sketch below:
+- **Solver** (`packages/bots/src/dd/solver.ts`): `solveTricks(position, options)` and `scoreMoves(position, options)`.
+  - Positions use bitmask hands; a move is encoded `rank*4+suit`.
+  - The search is alpha-beta on yes/no "can North–South take *n* tricks" questions, and an exact count searches up or down from a guess.
+  - It uses a Zobrist transposition table at trick boundaries, plays one card per run of equivalent cards (merged across cards already gone), and gives each ply its own trick slots.
+  - `maxNodes` caps the work so results do not depend on the device. Past the cap the solver answers `undefined` and the caller falls back to the rules.
+- **Correctness gate** (`scripts/dd-check.mjs`, seed 20261221): every legal card in 2000 random positions with 1–8 tricks left (6213 cards) matched `bridge-dds` `SolveBoardPBN`, plus a sample with 9–13 tricks left. CI checks 60 of those positions against stored DDS answers (`dd/dds-fixture.ts`).
+- **Speed** (Node, one core, mean per position): 0.8 ms with 1–4 tricks left, 2.5 ms with 5–6, 38 ms with 7–8, and seconds for full hands (DDS takes about 10 ms). **The TS solver is an endgame engine.** Phase 4 PIMC early in the hand needs WASM DDS in the browser, and the Worker can afford only endgames.
+- **Layouts** (`dd/layouts.ts`): `hiddenFacts(context)` takes only what the bot can see (unseen cards, hand sizes, show-out voids). `hiddenLayouts` lists every split when there are at most `max`, and otherwise samples them with a seeded generator.
+- **Endgame** (`dd/endgame.ts`): with at most 5 tricks left and at most 300 layouts, the `sim` engine plays the card that makes or beats the contract on the most layouts, then the card with the most tricks on average; remaining ties keep the rules card. It shares one budget of 1.5 million nodes across layouts.
+- **Engine switch:** `BotConfig.engine: "rules" | "sim"` (core `BotEngine`). `createBot` asks the endgame only when the engine is `sim`. Nothing in the app sets it yet.
+- **Results** (1000 boards; details in "Phase 2: endgame engine" in `docs/bot-strength-baseline.md`):
+  - Expert + sim beats Expert by +1.34 IMPs a board [+1.16, +1.52]. Advanced + sim beats Advanced by +3.29.
+  - Expert's loss in tricks 8–13 falls from 0.47 to 0.24 as declarer and from 0.42 to 0.23 on defence. That misses the 80% target below, partly because trick 8 is outside the engine.
+  - Tricks 1–7 do not change, which meets the "no change before trick 9" gate.
+  - The solver averages 0.8 ms with 4 or fewer tricks left; its p95 was not measured separately. With the machine loaded, sim cards took p95 31 ms, p99 255 ms and at worst 2.6 s, so measure the time on real devices before exposing the engine.
+
+The original sketch:
 - New module `packages/bots/src/dd/`, platform-neutral and with no WASM, built from the `claim.ts` kernel:
   ```ts
   type Position = { hands: Uint16Array /*16 = seat*4+suit rank masks*/; trump: -1|0|1|2|3;

@@ -36,7 +36,13 @@ export const TRAIT_PRESETS: Readonly<Record<Aggression, BotTraits>> = {
  * `aggression` is missing from callers that predate it, and then means Normal. `traits` sets single dials over the
  * aggressiveness preset.
  */
-export type BotConfig = Readonly<{ skill: SkillLevel; partnerSkill?: SkillLevel; biddingStyle: BiddingStyle; aggression?: Aggression; traits?: Partial<BotTraits> }>;
+/**
+ * How a bot chooses its cards. `rules` is the skill level's written rules. `sim` keeps them and adds double-dummy
+ * analysis of every layout the play allows once few tricks are left (see `packages/bots/src/dd`). Missing means rules.
+ */
+export type BotEngine = "rules" | "sim";
+export const BOT_ENGINES: readonly BotEngine[] = ["rules", "sim"];
+export type BotConfig = Readonly<{ skill: SkillLevel; partnerSkill?: SkillLevel; biddingStyle: BiddingStyle; aggression?: Aggression; traits?: Partial<BotTraits>; engine?: BotEngine }>;
 
 /** The dials a bot plays with: its aggressiveness preset, then each dial its config sets. */
 export function resolveTraits(config: Pick<BotConfig, "aggression" | "traits">): BotTraits {

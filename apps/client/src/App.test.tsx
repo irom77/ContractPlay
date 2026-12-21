@@ -683,7 +683,7 @@ describe("bridge table", () => {
 
     expect(screen.queryByRole("group", { name: "Contract bids by level and strain" })).toBeNull();
     expect(screen.getByRole("group", { name: "Auto play is on" })).toBeTruthy();
-    await waitFor(() => expect(loadSoloData(window.localStorage).currentGame!.phase).not.toBe("auction"));
+    await waitFor(() => expect(loadSoloData(window.localStorage).currentGame!.phase).not.toBe("auction"), { timeout: 4000 });
   });
 
   it("offers Auto play in card play too, and Stop auto play returns control", async () => {

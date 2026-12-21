@@ -1,0 +1,141 @@
+{
+  "schema": "contractplay-bot-bench-v1",
+  "dds": "bridge-dds-1.4.0",
+  "config": {
+    "boards": 1000,
+    "seed": 20261220,
+    "mode": "full",
+    "candidate": "advanced:SAYC:normal:sim",
+    "baseline": "advanced:SAYC"
+  },
+  "match": {
+    "impsPerBoard": 3.289,
+    "ci95": [
+      3.035,
+      3.551
+    ],
+    "totalImps": 3289,
+    "boardsWon": 693,
+    "boardsLost": 9
+  },
+  "candidate": {
+    "bot": "advanced:SAYC:normal:sim",
+    "auction": {
+      "sides": 2000,
+      "impsLostPerSide": 2.556,
+      "losses": {
+        "missed-slam": {
+          "count": 108,
+          "imps": -1375
+        },
+        "overbid": {
+          "count": 188,
+          "imps": -1310
+        },
+        "missed-game": {
+          "count": 149,
+          "imps": -1139
+        },
+        "outbid": {
+          "count": 167,
+          "imps": -1063
+        },
+        "wrong-strain": {
+          "count": 55,
+          "imps": -75
+        },
+        "missed-sacrifice": {
+          "count": 21,
+          "imps": -69
+        },
+        "passed-out": {
+          "count": 12,
+          "imps": -48
+        },
+        "missed-penalty": {
+          "count": 16,
+          "imps": -30
+        },
+        "wrong-declarer": {
+          "count": 3,
+          "imps": -3
+        }
+      }
+    },
+    "declarer": {
+      "hands": 988,
+      "tricksLostPerHand": 2.359,
+      "lead": 0,
+      "early": 1.914,
+      "late": 0.445,
+      "meanShortfall": -0.27
+    },
+    "defence": {
+      "hands": 988,
+      "tricksLostPerHand": 2.248,
+      "lead": 0.385,
+      "early": 1.439,
+      "late": 0.424
+    }
+  },
+  "baseline": {
+    "bot": "advanced:SAYC",
+    "auction": {
+      "sides": 2000,
+      "impsLostPerSide": 2.556,
+      "losses": {
+        "missed-slam": {
+          "count": 108,
+          "imps": -1375
+        },
+        "overbid": {
+          "count": 188,
+          "imps": -1310
+        },
+        "missed-game": {
+          "count": 149,
+          "imps": -1139
+        },
+        "outbid": {
+          "count": 167,
+          "imps": -1063
+        },
+        "wrong-strain": {
+          "count": 55,
+          "imps": -75
+        },
+        "missed-sacrifice": {
+          "count": 21,
+          "imps": -69
+        },
+        "passed-out": {
+          "count": 12,
+          "imps": -48
+        },
+        "missed-penalty": {
+          "count": 16,
+          "imps": -30
+        },
+        "wrong-declarer": {
+          "count": 3,
+          "imps": -3
+        }
+      }
+    },
+    "declarer": {
+      "hands": 988,
+      "tricksLostPerHand": 3.156,
+      "lead": 0,
+      "early": 1.914,
+      "late": 1.242,
+      "meanShortfall": 0.908
+    },
+    "defence": {
+      "hands": 988,
+      "tricksLostPerHand": 2.63,
+      "lead": 0.385,
+      "early": 1.439,
+      "late": 0.806
+    }
+  }
+}

@@ -4,6 +4,7 @@ import { forcedContinuation, strongOpenerRebid } from "./forcing.js";
 import { adjustCall, traitCard } from "./traits.js";
 import { advancedCard, expertCard } from "./play.js";
 import { createSystem } from "./system.js";
+import { endgameCard } from "./dd/endgame.js";
 
 export interface ConventionSystem {
   readonly style: "SAYC" | "2/1";
@@ -3701,6 +3702,9 @@ export function createBot(config: BotConfig): BotPlayer {
       const adjusted = adjustCall(natural, system.h, system.v, traits, () => forcedContinuation(hand, auction, seat, style) === undefined);
       return isLegalCall(adjusted, auction, seat) ? adjusted : natural;
     },
-    chooseCard: async (context) => traitCard(context, traits) ?? bot.chooseCard(context)
+    async chooseCard(context) {
+      const ruled = traitCard(context, traits) ?? await bot.chooseCard(context);
+      return config.engine === "sim" ? endgameCard(context, ruled) ?? ruled : ruled;
+    }
   };
 }

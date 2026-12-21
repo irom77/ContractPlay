@@ -1,7 +1,7 @@
 // Offline bot strength harness (Phase 1 of docs/superpowers/plans/2026-12-20-stronger-bots.md). Run after pnpm build:
 //   node scripts/bot-bench.mjs [--boards 200] [--seed 20261220] [--candidate expert:SAYC] [--baseline advanced:SAYC]
 //                              [--mode full|play|bid] [--out report.json] [--rows]
-// A bot is skill:style[:aggression]. Each board is played at two tables: the candidate sits North–South at table A and
+// A bot is skill:style[:aggression[:engine]], with engine rules (default) or sim. Each board is played at two tables: the candidate sits North–South at table A and
 // East–West at table B. Modes: full plays both auctions and both hands; play gives both tables the baseline's auction so
 // only card play differs; bid scores both auctions by double-dummy tricks so only bidding differs. IMPs are the
 // candidate's. Double-dummy analysis (bridge-dds) sees all hands here only, after each board is over.
@@ -24,17 +24,17 @@ if (!Number.isInteger(boardCount) || boardCount < 1 || !Number.isInteger(seed)) 
 if (!["full", "play", "bid"].includes(options.mode)) throw Error("--mode must be full, play or bid");
 
 function parseBot(text) {
-  const [skill, biddingStyle = "SAYC", aggression = "normal"] = text.split(":");
+  const [skill, biddingStyle = "SAYC", aggression = "normal", engine = "rules"] = text.split(":");
   if (!["beginner", "intermediate", "advanced", "expert"].includes(skill) || !["SAYC", "2/1"].includes(biddingStyle) ||
-    !["conservative", "normal", "aggressive"].includes(aggression)) throw Error(`Bad bot ${text}`);
-  return { skill, biddingStyle, aggression };
+    !["conservative", "normal", "aggressive"].includes(aggression) || !["rules", "sim"].includes(engine)) throw Error(`Bad bot ${text}`);
+  return { skill, biddingStyle, aggression, engine };
 }
 const engines = { candidate: parseBot(options.candidate), baseline: parseBot(options.baseline) };
 /** Seats for a table: which engine plays North–South. */
 const seating = (ns) => Object.fromEntries(SEATS.map((seat) => [seat, partnership(seat) === "NS" ? ns : ns === "candidate" ? "baseline" : "candidate"]));
 const botsFor = (seats) => Object.fromEntries(SEATS.map((seat) => {
   const partner = SEATS[(SEATS.indexOf(seat) + 2) % 4];
-  return [seat, createBot({ ...engines[seats[seat]], partnerSkill: engines[seats[partner]].skill })];
+  return [seat, Object.assign(createBot({ ...engines[seats[seat]], partnerSkill: engines[seats[partner]].skill }), { engineName: seats[seat] })];
 }));
 
 function advance(state, action) {
@@ -49,11 +49,15 @@ async function bidOut(state, bots) {
   }
   return state;
 }
+/** Milliseconds each engine spent choosing each card, reported on stderr only. */
+const cardTimes = { candidate: [], baseline: [] };
 async function playOut(state, bots) {
   const plays = [];
   while (state.phase === "play") {
     const seat = state.currentActor;
+    const started = performance.now();
     const card = await bots[seat].chooseCard(playContextFor(state, seat));
+    cardTimes[bots[seat].engineName]?.push(performance.now() - started);
     plays.push({ seat, card });
     state = advance(state, { type: "play", seat, card });
   }
@@ -160,4 +164,8 @@ const report = {
 };
 const text = JSON.stringify(report, null, 2) + "\n";
 if (options.out) writeFileSync(options.out, text); else process.stdout.write(text);
+const percentile = (values, share) => values.length ? [...values].sort((a, b) => a - b)[Math.min(values.length - 1, Math.floor(values.length * share))].toFixed(2) : "-";
+for (const [engine, times] of Object.entries(cardTimes)) {
+  process.stderr.write(`${engine} card ms: p50 ${percentile(times, 0.5)}, p95 ${percentile(times, 0.95)}, p99 ${percentile(times, 0.99)}, max ${percentile(times, 1)}\n`);
+}
 process.stderr.write(`done: ${boardCount} boards in ${((Date.now() - started) / 1000).toFixed(1)} s\n`);
