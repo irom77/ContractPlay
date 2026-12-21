@@ -6,6 +6,7 @@ For a fix, link the plan or commit and use the date the fix landed. For an expla
 
 | Resolved | Report IDs | What changed | Commit |
 | --- | --- | --- | --- |
+| 2026-12-20 | `562a2c7f` | [Planned: center the turn and hand lines in the status card.](docs/superpowers/plans/2026-12-20-feedback-center-status-text.md) | Replied |
 | 2026-12-20 | `4506a6e2` | [The rubber counter shows games won by each side.](docs/superpowers/plans/2026-12-20-feedback-games-won.md) | [0.1.45](CHANGES.md#0145---2026-12-20) |
 | 2026-12-20 | `40ac208d` | Fixed missed game raises after interference over a major-suit overcall of a weak two. | [0.1.35](https://github.com/irom77/ContractPlay/commit/b2884df37736dcd87ede33bf0466876aec89feb4) |
 | 2026-12-20 | `5711869b` | Hints and bots show hearts first with two four-card majors after an uncontested 1♣–1♦. | [0.1.34](https://github.com/irom77/ContractPlay/commit/2c330a976b06ea1de9ca778a77aafa074200369f) |

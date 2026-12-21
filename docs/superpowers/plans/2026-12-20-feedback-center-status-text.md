@@ -1,6 +1,6 @@
 # Center the turn and hand lines in the status card
 
-Pending. From the enhancement report “Your play and Hand 2 to be centered” (2026-12-20, report `562a2c7f-b54e-4be8-ba8c-b0a7c0f9f8b0`, version 0.1.40).
+Pending; reporter replied 2026-12-20. From enhancement report “Your play and Hand 2 to be centered” (2026-12-20, report `562a2c7f-b54e-4be8-ba8c-b0a7c0f9f8b0`, version 0.1.40).
 
 ## Evidence
 
