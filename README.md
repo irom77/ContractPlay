@@ -51,11 +51,11 @@
 <p align="center">Play, learn, and review contract bridge.</p>
 
 <p align="center">
-  <img src="docs/screenshots/bidding.png" alt="Solo bidding against bots on Hand 2: partner's 1♠ and East's pass around the bidding box, with South’s hand along the bottom and contract points opposite Hints" width="49%" />
-  <img src="docs/screenshots/play.png" alt="Card play: the contract, trick count and Hand 2 in the status card, dummy across the table, a highlighted defender’s card in the current trick, the last trick beside the winner’s place and contract points at left" width="49%" />
+  <img src="docs/screenshots/bidding.png" alt="Solo bidding against bots on Hand 2: partner's 1♠ and East's pass around the bidding box, with South’s hand along the bottom and contract points with games won opposite Hints" width="49%" />
+  <img src="docs/screenshots/play.png" alt="Card play: the contract, trick count and Hand 2 in the status card, dummy across the table, a highlighted defender’s card in the current trick, the last trick beside the winner’s place and contract points with games won at left" width="49%" />
 </p>
 <p align="center">
-  <img src="docs/screenshots/hints.png" alt="Hints switched on for Hand 2: a HINTS badge beside your seat, high-card points, the suggested bid with its reason, partner’s opening bid explained and contract points at left" width="49%" />
+  <img src="docs/screenshots/hints.png" alt="Hints switched on for Hand 2: a HINTS badge beside your seat, high-card points, the suggested bid with its reason, partner’s opening bid explained and contract points with games won at left" width="49%" />
 </p>
 
 ---

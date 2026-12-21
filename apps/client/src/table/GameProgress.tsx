@@ -25,9 +25,12 @@ export function GameProgress({ summary }: { summary: RubberSummary }) {
 
   const game = summary.games.at(-1);
   if (!game || game.winner) return null;
+  const won = summary.gamesWon;
+  const gamesLabel = (["NS", "EW"] as const)
+    .map(side => `${side} ${won[side]} ${won[side] === 1 ? "game" : "games"} won`).join(", ");
 
   return <button type="button" className="game-progress"
-    aria-label={`Contract points toward game, NS ${game.below.NS}, EW ${game.below.EW}`}
+    aria-label={`Contract points toward game, NS ${game.below.NS}, EW ${game.below.EW}. Games won: ${gamesLabel}`}
     aria-describedby={open ? tooltipId : undefined}
     onPointerEnter={event => { if (event.pointerType === "mouse") setOpen(true); }}
     onPointerLeave={event => { if (event.pointerType === "mouse") setOpen(false); }}
@@ -35,13 +38,16 @@ export function GameProgress({ summary }: { summary: RubberSummary }) {
     onBlur={() => setOpen(false)}
     onClick={event => { event.currentTarget.focus(); setOpen(true); }}>
     {(["NS", "EW"] as const).map(side =>
-      <span key={side}>{side} <strong>{game.below[side]}</strong>/100</span>
+      <span key={side}>{side} <span className="games-won" aria-hidden="true">
+        {[0, 1].map(index => index < won[side] ? "●" : "○").join("")}
+      </span> <strong>{game.below[side]}</strong>/100</span>
     )}
     {open && <span id={tooltipId} role="tooltip">
       <strong>Contract points toward game</strong>
       NS needs {100 - game.below.NS} more points.<br />
       EW needs {100 - game.below.EW} more points.<br />
-      Partial contracts add up until one side reaches 100. Then both counters reset.
+      Partial contracts add up until one side reaches 100. Then both counters reset.<br />
+      Games won: NS {won.NS}, EW {won.EW}. The first side to win two games wins the rubber.
     </span>}
   </button>;
 }

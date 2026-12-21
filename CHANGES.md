@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.45 - 2026-12-20
+
+- The rubber counter in the bottom-left corner now shows how many games each side has won, as two circles per side that fill in as games are won, next to the points toward the current game. Its explanation also says that the first side to win two games wins the rubber. The Hints switch is slightly wider to match.
+
 ## 0.1.44 - 2026-12-20
 
 - New UI previews show swapping seats with a human partner: #52 asks your partner from the game menu, and #53 is your partner's view, where they accept or decline.

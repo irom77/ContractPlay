@@ -1,6 +1,6 @@
 # Show games won in the rubber counter
 
-Pending; reporter replied 2026-12-20. From the enhancement report “Show number of contracts won” (2026-12-20, report `4506a6e2-4c3c-4f9d-bba1-838680194e4d`, version 0.1.40).
+Implemented in 0.1.45 (reporter replied 2026-12-20). From the enhancement report “Show number of contracts won” (2026-12-20, report `4506a6e2-4c3c-4f9d-bba1-838680194e4d`, version 0.1.40).
 
 ## Evidence
 
@@ -12,8 +12,10 @@ The counter should show games won by each side alongside the current part scores
 
 ## Implementation and verification
 
-- [ ] Extend `GameProgress` to show `summary.gamesWon` for NS and EW in a compact form (for example `NS ●○ 40/100`). Keep the counter as tall as the Hints toggle, and widen it only if necessary.
-- [ ] Mention games won in the `aria-label` and tooltip, for example “EW has won 1 game; 2 games win the rubber.”
-- [ ] Add `GameProgress` tests for 0–0, 1–0 and 1–1 games, covering the visible text, label and tooltip.
-- [ ] Check the counter in solo (`App.tsx`) and online (`OnlineTable.tsx`) at phone and desktop sizes. Confirm the dummy-on-right placement and the online offset still fit.
-- [ ] Bump the version, add a `CHANGES.md` entry and a `FEEDBACK.md` row, then refresh the README screenshots if the counter appears in them.
+- [x] Extend `GameProgress` to show `summary.gamesWon` for NS and EW in a compact form (for example `NS ●○ 40/100`). Keep the counter as tall as the Hints toggle, and widen it only if necessary.
+- [x] Mention games won in the `aria-label` and tooltip, for example “EW has won 1 game; 2 games win the rubber.”
+- [x] Add `GameProgress` tests for 0–0, 1–0 and 1–1 games, covering the visible text, label and tooltip.
+- [x] Check the counter in solo (`App.tsx`) and online (`OnlineTable.tsx`) at phone and desktop sizes. Confirm the dummy-on-right placement and the online offset still fit.
+- [x] Bump the version, add a `CHANGES.md` entry and a `FEEDBACK.md` row, then refresh the README screenshots if the counter appears in them.
+
+Each side's row shows two circles, filled for games won (`NS ●○ 40/100`). The circles are hidden from screen readers, and the label reads out the games won instead. The counter and the Hints switch both widened from 6.8em to 8.4em so that rows don't wrap. Chromium checks covered solo bidding and play at 960×600, and online play at 960×600 and 390×844, including the online phone offset. The README screenshots were refreshed. The sign-in tour images were not, because `scripts/capture-sign-in-tour.mjs` failed waiting for a Play button, which is unrelated to this change.
