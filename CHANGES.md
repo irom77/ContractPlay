@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.48 - 2026-12-20
+
+- Fixed the explanation that opens from the rubber counter: since 0.1.45 its text ran on one line past the edge of the box and over the cards. It wraps inside the box again.
+
 ## 0.1.47 - 2026-12-20
 
 - The rubber counter shows games won as two small circles again, one filling in for each game a side wins, in place of the words from 0.1.46. The counter and the Hints switch are back to their 0.1.45 width.

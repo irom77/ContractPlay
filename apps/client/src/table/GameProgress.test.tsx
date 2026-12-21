@@ -1,10 +1,15 @@
 // @vitest-environment jsdom
+// @ts-expect-error Client typechecking excludes Node built-ins; Vitest executes this test in Node.
+import { existsSync, readFileSync } from "node:fs";
+// @ts-expect-error Client typechecking excludes Node built-ins; Vitest executes this test in Node.
+import { resolve } from "node:path";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { RubberSummary } from "@contractplay/core";
 import { afterEach, describe, expect, it } from "vitest";
 import { GameProgress } from "./GameProgress.js";
 
 afterEach(cleanup);
+declare const process: { cwd(): string };
 
 function summary(gamesWon: { NS: number; EW: number }, below = { NS: 40, EW: 0 }): RubberSummary {
   return {
@@ -33,5 +38,23 @@ describe("rubber counter games won", () => {
     const tip = within(counter()).getByRole("tooltip").textContent;
     expect(tip).toContain("Games won: NS 0, EW 1. The first side to win two games wins the rubber.");
     expect(tip).toContain("NS needs 60 more points.");
+  });
+});
+
+describe("rubber counter styles", () => {
+  it("keeps the rows on one line but lets the tooltip wrap", () => {
+    const clientStyles = resolve(process.cwd(), "src/styles.css");
+    const style = document.createElement("style");
+    style.textContent = readFileSync(existsSync(clientStyles) ? clientStyles : resolve(process.cwd(), "apps/client/src/styles.css"), "utf8");
+    document.head.append(style);
+    try {
+      render(<GameProgress summary={summary({ NS: 0, EW: 0 })} />);
+      fireEvent.click(counter());
+      const [row] = counter().querySelectorAll(":scope > span:not([role])");
+      expect(getComputedStyle(row!).whiteSpace).toBe("nowrap");
+      expect(getComputedStyle(within(counter()).getByRole("tooltip")).whiteSpace).not.toBe("nowrap");
+    } finally {
+      style.remove();
+    }
   });
 });

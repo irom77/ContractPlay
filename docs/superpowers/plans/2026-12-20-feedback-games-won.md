@@ -21,3 +21,5 @@ The counter should show games won by each side alongside the current part scores
 Each side's row shows two circles, filled for games won (`NS ●○ 40/100`). The circles are hidden from screen readers, and the label reads out the games won instead. The counter and the Hints switch both widened from 6.8em to 8.4em so that rows don't wrap. Chromium checks covered solo bidding and play at 960×600, and online play at 960×600 and 390×844, including the online phone offset. The README screenshots and sign-in tour images were refreshed.
 
 In 0.1.46 the circles were replaced with words (`NS 1 game 40/100`) because empty circles can read as zeros. The reporter preferred the circles, so 0.1.47 restored the 0.1.45 counter.
+
+0.1.48 fix: the 0.1.45 `nowrap` rule for counter rows also matched the tooltip, a child `span`, so its text overflowed the box. The rule now excludes the tooltip, and a stylesheet test in `GameProgress.test.tsx` covers it.
