@@ -197,6 +197,33 @@ The original sketch:
 - The `explainPlay` reason for the sim engine: "Makes the contract on 17 of 20 likely layouts."
 
 ### Phase 5: Bidding with declared meanings (incremental)
+
+**Status (2026-12-21): first step done (0.1.54).** What landed, and how it differs from the sketch below:
+- **Meanings** (`packages/bots/src/meaning.ts`, `reading.ts`):
+  - `meaningOf(auction, index, style)` gives a call's `BidMeaning`: the points and suit lengths the caller has shown by then (the belief's `auctionBounds`, so bidding, sampling and the check share one reading), its forcing status (`none`, `oneRound`, `game`) and whether it is artificial.
+  - `readCall` classifies forcing calls: 2♣ openings and positive responses, Stayman and transfers, new suits by an unpassed responder, two over one (game in 2/1), jump shifts, reverses, cue-bids of the opponents' suit, negative doubles, the fourth suit, a new minor after 1NT, Blackwood and the king ask. It marks transfer completions, Stayman's 2♦, the fourth suit, the new minor and ace and king answers artificial, so they show no length.
+  - `forcedToBid(auction, seat)` says when a pass would break a force: partner's forcing call with the next opponent passing, or a game force below game with the opponents silent.
+  - The belief gained maximums for limited calls: limit raises, responder's pass, preference, rebid and invitation after a one-level response, opener's jump rebids and 2NT, opener declining an invitation, and raises of weak twos. Strong takeout doubles and 2♣ openings on playing strength widen their ranges.
+  - `explainBid` still has its own text; generating it from `meaningOf` is not done.
+- **Conformance** (`scripts/bid-conformance.mjs`, 10,000 seeded deals per style, four Expert `sim` bots):
+  - 99.1% of calls lie inside the ranges they show (SAYC 817 and 2/1 828 of about 92,000 calls are outside), meeting the 99% target. Rules Expert is also at 99.1%.
+  - Forcing passes: 0 with the `sim` engine. Rules Expert passes 3 game forces in 10,000 deals; its bidding is unchanged.
+  - `meaning.test.ts` checks 300 deals in CI.
+- **Bidding fixes, `sim` engine only** (`createBot`):
+  - `keepBidding` replaces a forcing pass with game in a known fit, notrump or the cheapest natural call.
+  - `strongPass` acts with a strong hand the rules pass: 17+ over a one-level opening (1NT, a suit or a double), and opener with 18+ over partner's 1NT response.
+  - Together these change about 2 boards in 1000 (−0.01 IMPs a board), so they are correctness fixes, not a gain.
+- **Game and slam by simulation** (`simBid.ts`, `sim` engine with a solver):
+  - When the rules would pass partner's part-score, the bot deals 20 layouts of the other three hands that fit the auction, solves each double dummy in partner's contract and in game (and 3NT over a minor), and bids game when it gains more than 0.5 IMPs a board on average (scored non-vulnerable: `chooseBid` does not see the vulnerability). Over partner's game it compares small slam the same way.
+  - `DoubleDummySolver.scoreCards(positions, { best: true })` asks DDS for the best card only, about 3× faster on full deals.
+  - It does not stop short of a game the rules bid. On 1200 auctions that branch predicted +2.0 IMPs a decision but lost 1.3: those games made 94% of the time. Raising, it predicted +1.9 and gained 1.1.
+- **Results** (details in "Phase 5" in `docs/bot-strength-baseline.md`):
+  - Bid-only, Expert + sim vs Expert: SAYC +0.11 [−0.05, +0.27] and +0.19 [+0.03, +0.36] on two seeds of 1000 boards; 2/1 +0.13 [−0.04, +0.29]. Missed games fall about 28% and missed slams 10%; overbids rise. That misses the +0.3 gate.
+  - In real play (both sides Expert + sim, only the candidate bidding by simulation; `--bid-sim candidate --skip-equal`): +0.16 [−0.02, +0.33] and +0.21 [+0.05, +0.38] on the same two seeds, about +0.18 a board pooled [+0.06, +0.30]. About 11% of boards differ. The gain is real but below the gate, and ships with the `sim` engine (solo's Simulation).
+  - Time: about 20 ms a full-deal solve in Node, so 0.4–0.8 s a decision (20 or 40 solves). The browser solver's 1.2 s budget applies.
+- **Not done:** RKCB, `knownValues` from partner's range, competitive decisions by simulation, `explainBid` from `meaningOf`, simulated bid hints, and the vulnerability in `chooseBid`.
+
+The original sketch:
 - `packages/bots/src/meaning.ts`:
   ```ts
   type Forcing = "none" | "invitational" | "oneRound" | "game";

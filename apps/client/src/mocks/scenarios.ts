@@ -458,7 +458,7 @@ export const soloScreens: readonly PreviewScreen[] = [
     build: () => solo(soloGame(8, moment(["north", "south"], 2)), { userSeat: "north", menuOpen: true })
   },
   {
-    id: "solo-settings", title: "Solo: settings", detail: "Settings from the game menu: scoring, dealer, opponents, your seat, bot skill and style, Expert card play (here Simulation (stronger): Expert bots try each card on 20 likely layouts before they play it), cards fanned or in a line, hints, and forced cards.",
+    id: "solo-settings", title: "Solo: settings", detail: "Settings from the game menu: scoring, dealer, opponents, your seat, bot skill and style, Expert card play (here Simulation (stronger): Expert bots try each card on 20 likely layouts before they play it, and judge game and slam the same way), cards fanned or in a line, hints, and forced cards.",
     build: () => ({ ...solo(soloGame(8, moment(["north", "south"], 2)), { userSeat: "north", dialog: "settings" }), soloSetup: { botSkill: "expert", botEngine: "sim" } })
   },
   {
@@ -636,7 +636,7 @@ const laterScreens: readonly PreviewScreen[] = [
     build: () => swapPreview("south", (state) => run(state, { type: "message", player: player("north"), message: { type: "proposeSeatSwap" }, at: AT }))
   },
   {
-    id: "lobby-expert-play", title: "Lobby: Expert card play", detail: "The Play panel open for Me and bots against the three Expert characters, Sharp Kim as partner with Patient Pat and Daring Dex as opponents. Expert card play is set to Simulation (stronger): each Expert bot deals 20 likely layouts of the cards it can't see, solves them double dummy, and plays the card that makes or beats the contract most often. Switch it to Rules for the rule-based play; weaker bots always use the rules.",
+    id: "lobby-expert-play", title: "Lobby: Expert card play", detail: "The Play panel open for Me and bots against the three Expert characters, Sharp Kim as partner with Patient Pat and Daring Dex as opponents. Expert card play is set to Simulation (stronger): each Expert bot deals 20 likely layouts of the cards it can't see, solves them double dummy, and plays the card that makes or beats the contract most often. In the auction they deal the other hands the same way to decide whether to bid game or slam. Switch it to Rules for the rule-based play; weaker bots always use the rules.",
     build: () => ({ ...lobbyPreview(), expanded: true, soloSetup: { cast: { partner: "kim", left: "pat", right: "dex" }, botEngine: "sim" } })
   }
 ];

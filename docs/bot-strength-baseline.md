@@ -130,3 +130,32 @@ Tricks given away against double-dummy, per hand (SAYC match; the baseline's fig
 - **Declarer gives away 63% fewer tricks, and the defence 30% fewer.** That meets the plan's 30% target for both. Declarer's net shortfall is negative because the rules defenders give tricks away.
 - **The margins hardly matter.** Smaller margins (0.05 and 0.1) gained +0.14 IMPs a board [−0.04, +0.32] on the same 500 boards, and a contract weight of 4 gained +0.07 [−0.04, +0.18]. Neither is significant, so the defaults stay.
 - **Time per card** (Node, 8 matches at once on one machine): p50 6 ms, p95 0.3 s, p99 1.2 s, worst 5.8 s; DDS took 6.4 ms a solve on average under that load and about 2.4 ms alone. In Chromium the worker solved 20 full deals in 0.27 s, loading WASM included. The browser solver stops at 1.2 s a card; past that the bot decides on the layouts solved, or plays the rules card when fewer than half are.
+
+## Phase 5: bid meanings and simulated game and slam decisions (2026-12-21)
+
+The `sim` engine now bids with three additions (`packages/bots/src/meaning.ts`, `strongPass.ts`, `simBid.ts`): it never passes a forcing call, it acts with strong hands the rules pass, and it judges game and slam by simulation. To judge game or slam, it deals 20 layouts of the other three hands that fit the auction and solves each double dummy. It bids game over partner's part-score, or slam over partner's game, when that gains more than 0.5 IMPs a board on average. Summary JSON is in [`bot-benchmarks/2026-12-21/`](bot-benchmarks/2026-12-21/) (`conformance-*.json`, `simbid-*.json`).
+
+**Conformance** (`node scripts/bid-conformance.mjs --deals 10000 --bot expert:SAYC:normal:sim`): 99.1% of calls lie inside the point and length ranges they show, in both SAYC and 2/1, and no bot passes a forcing call. Rules Expert passes a game force 3 times in 10,000 deals.
+
+| Candidate vs baseline | Mode | Seed | Boards | IMPs/board | 95% CI |
+|---|---|---|---|---|---|
+| Expert + sim vs Expert, SAYC | bid only | 20261220 | 1000 | +0.11 | [−0.05, +0.27] |
+| Expert + sim vs Expert, SAYC | bid only | 20261224 | 1000 | +0.19 | [+0.03, +0.36] |
+| Expert + sim vs Expert, 2/1 | bid only | 20261220 | 1000 | +0.13 | [−0.04, +0.29] |
+| Expert + sim vs Expert, SAYC, margin 1.0 | bid only | 20261220 | 1000 | +0.15 | [−0.00, +0.29] |
+| Expert + sim, simulated bidding vs rules bidding | full | 20261220 | 1000 | +0.16 | [−0.02, +0.33] |
+| Expert + sim, simulated bidding vs rules bidding | full | 20261224 | 1000 | +0.21 | [+0.05, +0.38] |
+
+The full matches give both sides the sim card play and keep the baseline to rules bidding (`--bid-sim candidate`). Boards whose two auctions match are not played (`--skip-equal`, 883 and 894 boards), because identical auctions give identical play.
+
+Bidding losses against double-dummy par, SAYC seed 20261220, count over 1000 boards × 2 tables:
+
+| Bot | Lost per side | Missed game | Missed slam | Overbid |
+|---|---|---|---|---|
+| Expert | 2.59 | 150 (−1155) | 107 (−1364) | 190 (−1313) |
+| Expert + sim | 2.56 | 108 (−857) | 97 (−1213) | 238 (−1677) |
+
+- **Bidding game and slam by simulation gains about 0.18 IMPs a board in real play** (two seeds pooled, about [+0.06, +0.30]). That is short of the plan's +0.3 target, but it is a gain, and it ships with the `sim` engine.
+- **The belief needed maximums first.** A first version had no limits for limited calls and also stopped short of the rules' games. Its samples gave partner about 2.5 points too many when it raised to game, and the match was flat (+0.00 [−0.18, +0.18]).
+- **Stopping short of the rules' games loses.** On 1200 auctions, the stops the simulation wanted predicted +2.0 IMPs each but lost 1.3, because the games made 94% of the time. Raising predicted +1.9 and gained 1.1, so only raising is used.
+- **Forcing and strong-pass fixes are correctness, not strength:** they change about 2 boards in 1000.

@@ -39,12 +39,12 @@ function getWorker(): Worker {
 
 export function browserDoubleDummy(budgetMs = BOT_SOLVER_BUDGET_MS): DoubleDummySolver {
   return {
-    scoreCards(positions) {
+    scoreCards(positions, options) {
       const id = ++nextId;
       return new Promise((resolve, reject) => {
         waiting.set(id, { resolve, reject });
         try {
-          getWorker().postMessage({ id, boards: positions.map(ddsBoard), budgetMs });
+          getWorker().postMessage({ id, boards: positions.map(ddsBoard), budgetMs, best: options?.best ?? false });
         } catch (cause) {
           waiting.delete(id);
           reject(cause instanceof Error ? cause : new Error(String(cause)));

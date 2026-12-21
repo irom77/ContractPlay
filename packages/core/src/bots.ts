@@ -101,9 +101,11 @@ export type DoubleDummyPosition = Readonly<{
 export interface DoubleDummySolver {
   /**
    * For each position, the tricks the side to play takes from here, the trick in progress included, after each of its
-   * legal cards, keyed by `cardId`. A position it could not solve (out of time or budget) is undefined.
+   * legal cards, keyed by `cardId`. A position it could not solve (out of time or budget) is undefined. With `best`,
+   * the solver may score only the best card (or cards), which is much faster for a full deal: enough for a caller that
+   * needs only the most tricks the side to play can take.
    */
-  scoreCards(positions: readonly DoubleDummyPosition[]): Promise<readonly (ReadonlyMap<string, number> | undefined)[]>;
+  scoreCards(positions: readonly DoubleDummyPosition[], options?: Readonly<{ best?: boolean }>): Promise<readonly (ReadonlyMap<string, number> | undefined)[]>;
 }
 
 export async function requestHint(context: PlayContext, solver?: Solver): Promise<readonly Card[]> {

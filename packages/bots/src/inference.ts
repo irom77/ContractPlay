@@ -184,7 +184,7 @@ function agreedSuit(v: View, asker: readonly Token[], replier: readonly Token[])
 }
 
 /** True when a 4NT bid asks for aces rather than inviting a notrump slam. */
-function isBlackwood(bidderBefore: readonly Token[], partnerBefore: readonly Token[]): boolean {
+export function isBlackwood(bidderBefore: readonly Token[], partnerBefore: readonly Token[]): boolean {
   const lastOfPartner = [...partnerBefore].reverse().find((token) => rank(token) > 0);
   const anySuit = [...bidderBefore, ...partnerBefore].some((token) => rank(token) > 0 && isSuit(token[1]));
   return anySuit && lastOfPartner?.[1] !== "N";

@@ -1,7 +1,8 @@
 import { SEATS, SUITS, cardId, type Card, type PlayContext, type PublicBid, type Seat, type Suit } from "@contractplay/core";
-import { createView, isSuit, levelOf, rank, type Letter, type Style } from "./auction.js";
+import { createView, isGame, isSuit, levelOf, rank, type Letter, type Style } from "./auction.js";
 import { hiddenFacts, visibleSeat, type Layout } from "./dd/layouts.js";
 import { shownBy } from "./inference.js";
+import { readCall } from "./reading.js";
 
 /**
  * What a player can work out about the other hands from the auction and the play: a high-card-point range and a
@@ -28,13 +29,24 @@ export function auctionBounds(auction: readonly PublicBid[], seat: Seat, style: 
   const shown = shownBy(v, "me");
   // `shownBy` is the bidding rules' own coarse reading, and bot hands fall short of it often enough (about 15% of
   // seats in bot auctions) that its minimums are relaxed here to the margins those auctions keep.
-  const hcpFloor = shown.min <= 8 ? Math.max(0, shown.min - 2) : shown.min >= 21 ? 15 : shown.min - 4;
-  const lengthFloor = (length: number): number => length >= 6 ? length - 2 : length === 4 ? 3 : length;
-  const bounds: Bound[] = [{ rule: "shown", hcp: [hcpFloor, 37], len: Object.fromEntries((Object.keys(SUIT) as Letter[])
-    .filter((letter) => shown.len[letter] > 0).map((letter) => [SUIT[letter], [lengthFloor(shown.len[letter]), 13]])) }];
-  if (v.iPassed) bounds.push({ rule: "pass-before-opening", hcp: [0, 12] });
   const { tokens } = v;
   const turn = tokens.length;
+  const mine = tokens.map((token, at) => ({ token, at })).filter(({ at }) => at % 4 === turn % 4);
+  // Calls that say nothing about the suit they name (a transfer completed, an ask or an answer) show no length in it.
+  const natural = mine.filter(({ token, at }) => token !== "P" && !readCall(tokens, at, style, v.iPassed).artificial);
+  const namedNaturally = (letter: Letter): boolean => natural.some(({ token }) => token[1] === letter);
+  const namedOnlyArtificially = (letter: Letter): boolean => !namedNaturally(letter) && mine.some(({ token }) => rank(token) > 0 && token[1] === letter);
+  // A takeout double may hide a strong one-suiter or a big balanced hand, so it promises only two cards in the other suits.
+  const doubledFirst = turn % 2 === 1 && mine.find(({ token }) => token !== "P")?.token === "X";
+  const opened2C = turn % 4 === 0 && tokens[0] === "2C";
+  const hcpFloor = opened2C ? 12 : shown.min <= 8 ? Math.max(0, shown.min - 2) : shown.min >= 21 ? 15 : shown.min - 4;
+  // A suit first named artificially (a transfer completed) and then bid again shows support, not a long suit.
+  const namedArtificially = (letter: Letter): boolean => mine.some(({ token, at }) => rank(token) > 0 && token[1] === letter && readCall(tokens, at, style, v.iPassed).artificial);
+  const lengthFloor = (letter: Letter, length: number): number => doubledFirst && !namedNaturally(letter) ? Math.min(2, length)
+    : namedArtificially(letter) ? Math.min(3, length) : length >= 6 ? length - 2 : length === 4 ? 3 : length;
+  const bounds: Bound[] = [{ rule: "shown", hcp: [hcpFloor, 37], len: Object.fromEntries((Object.keys(SUIT) as Letter[])
+    .filter((letter) => shown.len[letter] > 0 && !namedOnlyArtificially(letter)).map((letter) => [SUIT[letter], [lengthFloor(letter, shown.len[letter]), 13]])) }];
+  if (v.iPassed) bounds.push({ rule: "pass-before-opening", hcp: [0, 12] });
   const opening = tokens[0];
   if (!opening) return bounds;
   const openedSuit = isSuit(opening[1]) && levelOf(opening) === 1 ? opening[1] as Letter : undefined;
@@ -71,13 +83,36 @@ export function auctionBounds(auction: readonly PublicBid[], seat: Seat, style: 
       if (openedSuit && !opponentsActed) {
         if (token === "P") add("respond-pass", [0, 5]);
         else if (strain === openedSuit && level === 2) add("respond-raise", [0, 10]);
+        else if (strain === openedSuit && level === 3 && jump === 1 && (openedSuit === "H" || openedSuit === "S")) add("respond-limit-raise", [8, 12]);
         else if (token === "1N") add(openedSuit === "C" || openedSuit === "D" ? "respond-1N-minor" : "respond-1N-major",
           [0, openedSuit === "C" || openedSuit === "D" || style === "SAYC" ? 10 : 12], openedSuit === "C" || openedSuit === "D" ? { hearts: [0, 3], spades: [0, 3] } : undefined);
       } else if (opening === "1N" && !opponentsActed) {
         if (token === "P") add("respond-1N-pass", [0, 7]);
         else if (token === "2N") add("respond-1N-2N", [0, 9]);
         else if (token === "3N") add("respond-1N-3N", [0, 15]);
-      }
+      } else if (/^2[DHS]$/.test(opening) && !opponentsActed && strain === opening[1] && level === 3) add("respond-weak-raise", [0, 15]);
+      continue;
+    }
+
+    if (index % 4 === 2 && own.length === 1 && partners.length === 2 && openedSuit && !opponentsActed && tokens[index - 1] === "P" &&
+      rank(own[0]) > 0 && levelOf(own[0]!) === 1 && !v.iPassed) {
+      // Responder's second call after a one-level response: a pass, a preference, a rebid of the suit or an invitation
+      // is limited. (After a two-level response the partnership is at least invitational and the later calls are not.)
+      const rebid = partners[1]!;
+      const response = own[0]!;
+      const named = new Set([...own, ...partners].filter((other) => rank(other) > 0 && isSuit(other[1])).map((other) => other[1]!));
+      const forcingRebid = readCall(tokens, index - 2, style, v.partnerPassed).forcing !== "none";
+      const jumpRebid = rank(rebid) > 0 && rebid !== "P" && (() => {
+        let lowest = 1;
+        while (rank(`${lowest}${rebid[1]}`) <= rank(response)) lowest += 1;
+        return levelOf(rebid) > lowest;
+      })();
+      const newMinor = rebid === "1N" && (strain === "C" || strain === "D") && level === 2;
+      if (token === "P" && !forcingRebid && !isGame(rebid)) add("respond-again-pass", [0, jumpRebid ? 9 : 12]);
+      else if (!jumpRebid && !forcingRebid && !newMinor && strain === openedSuit && level === 2 && jump === 0) add("respond-preference", [0, 11]);
+      else if (!jumpRebid && !forcingRebid && isSuit(strain) && strain === response[1] && level === 2 && jump === 0) add("respond-rebid-suit", [0, 11]);
+      else if (!jumpRebid && !forcingRebid && token === "2N") add("respond-2N-invite", [9, 13]);
+      else if (!jumpRebid && !forcingRebid && isSuit(strain) && named.has(strain) && level === 3 && !isGame(token) && readCall(tokens, index, style, v.iPassed).forcing === "none") add("respond-invite", [8, 13]);
       continue;
     }
 
@@ -89,6 +124,20 @@ export function auctionBounds(auction: readonly PublicBid[], seat: Seat, style: 
       else if (token === "P" && (response === `2${openedSuit}` || response === "1N")) add("rebid-pass", [0, 17]);
       else if (oneLevel && strain === openedSuit && jump === 0 && level === 2) add("rebid-own-suit", [0, 16]);
       else if (oneLevel && isSuit(strain) && response[1] === strain && jump === 0 && level === 2) add("rebid-raise", [0, 16]);
+      else if (oneLevel && isSuit(strain) && response[1] === strain && jump === 1) add("rebid-jump-raise", [14, 19]);
+      else if (oneLevel && isSuit(strain) && response[1] === strain && level === 4 && jump === 2) add("rebid-game-raise", [16, 22]);
+      else if (oneLevel && strain === openedSuit && jump === 1) add("rebid-jump-suit", [14, 21]);
+      else if (oneLevel && token === "2N") add("rebid-2N", [17, 20]);
+      continue;
+    }
+
+    if (index === 8 && openedSuit && !opponentsActed && own.length === 2 && partners.length === 2 && tokens[index - 1] === "P") {
+      // Opener declining responder's invitation after a minimum rebid.
+      const rebid = own[1]!;
+      const invite = partners[1]!;
+      const response = partners[0]!;
+      const minimum = rank(response) > 0 && levelOf(response) === 1 && (rebid === "1N" || rebid === `2${openedSuit}` || (response[1] !== "N" && rebid === `2${response[1]}`));
+      if (token === "P" && minimum && rank(invite) > 0 && !isGame(invite) && readCall(tokens, index - 2, style, v.partnerPassed).forcing === "none" && (invite === "2N" || levelOf(invite) === 3)) add("opener-declines", [0, 14]);
       continue;
     }
 
@@ -100,8 +149,9 @@ export function auctionBounds(auction: readonly PublicBid[], seat: Seat, style: 
       else if (isSuit(strain) && jump >= 1 && level <= 3) add("overcall-jump", [0, 11]);
     }
   }
-  // A defender who never bid over the opponents' opening.
-  if (silent && turn % 2 === 1) bounds.push({ rule: "silent-defender", hcp: [0, 16] });
+  // A defender who never bid over the opponents' opening: at most 16 points over a one-level opening, 19 over a
+  // preempt, and no cap over a strong 2C.
+  if (silent && turn % 2 === 1 && opening !== "2C") bounds.push({ rule: "silent-defender", hcp: [0, levelOf(opening) === 1 ? 16 : 19] });
   return bounds;
 }
 

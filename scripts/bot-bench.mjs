@@ -1,22 +1,27 @@
 // Offline bot strength harness (Phase 1 of docs/superpowers/plans/2026-12-20-stronger-bots.md). Run after pnpm build:
 //   node scripts/bot-bench.mjs [--boards 200] [--seed 20261220] [--candidate expert:SAYC] [--baseline advanced:SAYC]
 //                              [--mode full|play|bid] [--out report.json] [--rows]
-//                              [--samples 20] [--weight 2] [--margin 0.1,0.25]
+//                              [--samples 20] [--weight 2] [--margin 0.1,0.25] [--bid-samples 20] [--bid-margin 0.5] [--bid-sim both|candidate] [--skip-equal]
 // A bot is skill:style[:aggression[:engine]], with engine rules (default) or sim. Each board is played at two tables: the candidate sits North–South at table A and
 // East–West at table B. Modes: full plays both auctions and both hands; play gives both tables the baseline's auction so
 // only card play differs; bid scores both auctions by double-dummy tricks so only bidding differs. IMPs are the
 // candidate's. Double-dummy analysis (bridge-dds) sees all hands here only, after each board is over.
-// A sim bot plays by sampling (PIMC) with WASM DDS; --samples, --weight and --margin set its PimcOptions.
+// A sim bot plays by sampling (PIMC) with WASM DDS; --samples, --weight and --margin set its PimcOptions. It also
+// judges game and slam by simulation; --bid-samples and --bid-margin set its SimBidOptions, and --bid-sim candidate
+// keeps the baseline's sim bots to rules bidding (to measure the simulated bidding in real play). With --skip-equal, a
+// board whose two auctions are the same is not played (both tables score the double-dummy result, 0 IMPs): use it only
+// when both engines play alike, so identical auctions would give identical play.
 // The same arguments always give the same JSON; timing goes to stderr.
 import { writeFileSync } from "node:fs";
 import { SEATS, applyAction, createDeck, createGameState, contractText, deal, impsFor, partnership, playContextFor, shuffle, tricksWonBySide } from "../packages/core/dist/index.js";
-import { PIMC_DEFAULTS, createBot, seededRandom } from "../packages/bots/dist/index.js";
+import { PIMC_DEFAULTS, SIM_BID_DEFAULTS, createBot, seededRandom } from "../packages/bots/dist/index.js";
 import { auctionDiagnosis, cardLosses, ddTricks, playPhase } from "../packages/benchmark/dist/index.js";
 import { DDS_SOURCE, cardCode, dds, ddsDeal, ddsSolver, ddsStrains, direction, vulnerable } from "./lib/dds.mjs";
 
 const SCHEMA = "contractplay-bot-bench-v1";
 const options = { boards: "200", seed: "20261220", candidate: "expert:SAYC", baseline: "advanced:SAYC", mode: "full", out: "", rows: false,
-  samples: String(PIMC_DEFAULTS.samples), weight: String(PIMC_DEFAULTS.contractWeight), margin: `${PIMC_DEFAULTS.margin.declarer},${PIMC_DEFAULTS.margin.defender}` };
+  samples: String(PIMC_DEFAULTS.samples), weight: String(PIMC_DEFAULTS.contractWeight), margin: `${PIMC_DEFAULTS.margin.declarer},${PIMC_DEFAULTS.margin.defender}`,
+  "bid-samples": String(SIM_BID_DEFAULTS.samples), "bid-margin": String(SIM_BID_DEFAULTS.margin), "bid-sim": "both", "skip-equal": false };
 for (let index = 2; index < process.argv.length; index += 1) {
   const flag = process.argv[index].replace(/^--/, "");
   if (!(flag in options)) throw Error(`Unknown option --${flag}`);
@@ -38,13 +43,16 @@ const pimc = { samples: Number(options.samples), contractWeight: Number(options.
 if (!Number.isInteger(pimc.samples) || pimc.samples < 1 || [pimc.contractWeight, declarerMargin, defenderMargin].some((value) => !Number.isFinite(value))) {
   throw Error("--samples must be a positive integer, --weight a number and --margin two numbers");
 }
+const simBid = { samples: Number(options["bid-samples"]), margin: Number(options["bid-margin"]) };
+if (!["both", "candidate"].includes(options["bid-sim"])) throw Error("--bid-sim must be both or candidate");
+if (!Number.isInteger(simBid.samples) || simBid.samples < 1 || !Number.isFinite(simBid.margin)) throw Error("--bid-samples must be a positive integer and --bid-margin a number");
 /** The solver the sim engine samples with; its time is reported on stderr only. */
 const solver = ddsSolver();
 /** Seats for a table: which engine plays North–South. */
 const seating = (ns) => Object.fromEntries(SEATS.map((seat) => [seat, partnership(seat) === "NS" ? ns : ns === "candidate" ? "baseline" : "candidate"]));
 const botsFor = (seats) => Object.fromEntries(SEATS.map((seat) => {
   const partner = SEATS[(SEATS.indexOf(seat) + 2) % 4];
-  return [seat, Object.assign(createBot({ ...engines[seats[seat]], partnerSkill: engines[seats[partner]].skill }, { doubleDummy: solver, pimc }), { engineName: seats[seat] })];
+  return [seat, Object.assign(createBot({ ...engines[seats[seat]], partnerSkill: engines[seats[partner]].skill }, { doubleDummy: solver, pimc, simBid: seats[seat] === "baseline" && options["bid-sim"] === "candidate" ? false : simBid }), { engineName: seats[seat] })];
 }));
 
 function advance(state, action) {
@@ -84,14 +92,14 @@ function analysePlay(cards, contract, plays, table) {
 }
 
 /** One table: its result, and each side's auction and card-play diagnosis. */
-async function playTable(board, seats, table, cards, given) {
+async function playTable(board, seats, table, cards, given, bid, skipPlay = false) {
   const bots = botsFor(seats);
-  const auctioned = given ?? await bidOut(createGameState(board), bots);
+  const auctioned = given ?? bid ?? await bidOut(createGameState(board), bots);
   const contract = auctioned.contract ?? null;
   const diagnosis = auctionDiagnosis(table, contract, board.vulnerability);
   const row = { ns: seats.north, declarerSide: contract ? partnership(contract.declarer) : null, contract: contract ? contractText(contract) + contract.declarer[0].toUpperCase() : "Pass",
     ddTricks: diagnosis.ddTricks, ddScoreNS: diagnosis.ddScoreNS, auction: given ? null : { NS: diagnosis.NS, EW: diagnosis.EW } };
-  if (!contract || options.mode === "bid") return { ...row, scoreNS: options.mode === "bid" ? diagnosis.ddScoreNS : 0 };
+  if (!contract || options.mode === "bid" || skipPlay) return { ...row, scoreNS: options.mode === "bid" || skipPlay ? diagnosis.ddScoreNS : 0 };
   const { state, plays } = await playOut(auctioned, bots);
   const ddAfter = analysePlay(cards, contract, plays, table);
   const losses = cardLosses(ddAfter, plays.map(({ seat }) => seat), contract.declarer);
@@ -118,6 +126,7 @@ const round = (value, places = 3) => value === null ? null : Number(value.toFixe
 const started = Date.now();
 const random = seededRandom(seed);
 const rows = [];
+let skipped = 0;
 for (let index = 0; index < boardCount; index += 1) {
   const board = { deal: deal(shuffle(createDeck(), random)), dealer: SEATS[index % 4],
     vulnerability: ["None", "NS", "EW", "Both"][(index + Math.floor(index / 4)) % 4] };
@@ -125,7 +134,13 @@ for (let index = 0; index < boardCount; index += 1) {
   const { resTable } = dds.CalcDDTablePBN({ cards });
   const table = { parNS: dds.DealerPar({ resTable }, direction[board.dealer], vulnerable[board.vulnerability]).score, tricks: resTable };
   const given = options.mode === "play" ? await bidOut(createGameState(board), botsFor(Object.fromEntries(SEATS.map((seat) => [seat, "baseline"])))) : undefined;
-  const tables = [await playTable(board, seating("candidate"), table, cards, given), await playTable(board, seating("baseline"), table, cards, given)];
+  let tables;
+  if (options["skip-equal"] && options.mode === "full") {
+    const bids = [await bidOut(createGameState(board), botsFor(seating("candidate"))), await bidOut(createGameState(board), botsFor(seating("baseline")))];
+    const same = bids[0].auction.map(({ bid }) => bid).join() === bids[1].auction.map(({ bid }) => bid).join();
+    tables = [await playTable(board, seating("candidate"), table, cards, undefined, bids[0], same), await playTable(board, seating("baseline"), table, cards, undefined, bids[1], same)];
+    if (same) skipped += 1;
+  } else tables = [await playTable(board, seating("candidate"), table, cards, given), await playTable(board, seating("baseline"), table, cards, given)];
   rows.push({ board: index + 1, dealer: board.dealer, vulnerability: board.vulnerability, parNS: table.parNS,
     ...(given ? { auction: given.contract ? contractText(given.contract) + given.contract.declarer[0].toUpperCase() : "Pass" } : {}),
     imps: impsFor(tables[0].scoreNS - tables[1].scoreNS), tables });
@@ -167,7 +182,8 @@ function engineSummary(engine) {
 const imps = rows.map((row) => row.imps);
 const report = {
   schema: SCHEMA, dds: DDS_SOURCE, config: { boards: boardCount, seed, mode: options.mode, candidate: options.candidate, baseline: options.baseline,
-    ...(Object.values(engines).some((bot) => bot.engine === "sim") ? { pimc } : {}) },
+    ...(Object.values(engines).some((bot) => bot.engine === "sim") ? { pimc, simBid, bidSim: options["bid-sim"] } : {}),
+    ...(options["skip-equal"] ? { skipEqual: true, boardsSkipped: skipped } : {}) },
   match: { impsPerBoard: round(imps.reduce((a, b) => a + b, 0) / imps.length), ci95: bootstrap(imps).map((value) => round(value)),
     totalImps: imps.reduce((a, b) => a + b, 0), boardsWon: imps.filter((value) => value > 0).length, boardsLost: imps.filter((value) => value < 0).length },
   candidate: engineSummary("candidate"), baseline: engineSummary("baseline"),

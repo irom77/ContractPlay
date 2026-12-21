@@ -31,14 +31,14 @@ export function ddsDeal(deal) {
 export function ddsSolver(stats = { ms: 0, solves: 0 }) {
   return {
     stats,
-    async scoreCards(positions) {
+    async scoreCards(positions, options = {}) {
       return positions.map((position) => {
         const trick = [0, 1, 2].map((slot) => position.currentTrick[slot]?.card);
         const started = performance.now();
         const solved = dds.SolveBoardPBN({ trump: position.trump ? SUITS.indexOf(position.trump) : 4, first: SEATS.indexOf(position.leader),
           currentTrickSuit: trick.map((card) => card ? SUITS.indexOf(card.suit) : 0),
           currentTrickRank: trick.map((card) => card ? RANKS.indexOf(card.rank) + 2 : 0),
-          remainCards: ddsDeal(position.hands) }, -1, 3, 1);
+          remainCards: ddsDeal(position.hands) }, -1, options.best ? 1 : 3, 1);
         stats.ms += performance.now() - started;
         stats.solves += 1;
         const scores = new Map();

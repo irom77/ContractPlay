@@ -6,6 +6,9 @@ import { advancedCard, expertCard } from "./play.js";
 import { createSystem } from "./system.js";
 import { endgameCard } from "./dd/endgame.js";
 import { chooseLead } from "./lead.js";
+import { keepBidding } from "./meaning.js";
+import { strongPass } from "./strongPass.js";
+import { simulatedBid, type SimBidOptions } from "./simBid.js";
 import { pimcChoice, type PimcOptions } from "./pimc.js";
 
 export interface ConventionSystem {
@@ -3688,6 +3691,8 @@ export type BotServices = Readonly<{
   /** A double-dummy solver for the `sim` engine's card play by sampling (see `pimc.ts`); without it the rules play. */
   doubleDummy?: DoubleDummySolver;
   pimc?: PimcOptions;
+  /** Settings for the `sim` engine's game and slam decisions by simulation (see `simBid.ts`); false bids by the rules. */
+  simBid?: SimBidOptions | false;
 }>;
 
 export function createBot(config: BotConfig, services: BotServices = {}): BotPlayer {
@@ -3708,7 +3713,14 @@ export function createBot(config: BotConfig, services: BotServices = {}): BotPla
         return isLegalCall(bid, auction, seat) ? bid : "pass";
       })();
       const adjusted = adjustCall(natural, system.h, system.v, traits, () => forcedContinuation(hand, auction, seat, style) === undefined);
-      return isLegalCall(adjusted, auction, seat) ? adjusted : natural;
+      const call = isLegalCall(adjusted, auction, seat) ? adjusted : natural;
+      if (config.engine !== "sim") return call;
+      // The sim engine never passes a call its system makes forcing (`meaning.ts`), and judges game and slam by
+      // simulation when it has a solver (`simBid.ts`).
+      const ruled = call === "pass" ? keepBidding(hand, auction, seat, style) ?? strongPass(hand, auction, seat, style) ?? call : call;
+      if (!services.doubleDummy || services.simBid === false) return ruled;
+      const simulated = await simulatedBid(hand, auction, seat, style, ruled, services.doubleDummy, services.simBid);
+      return simulated && isLegalCall(simulated.call, auction, seat) ? simulated.call : ruled;
     },
     async chooseCard(context) {
       if (config.engine === "sim") {
