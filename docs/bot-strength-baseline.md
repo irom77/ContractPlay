@@ -58,6 +58,6 @@ node scripts/bot-bench.mjs --boards 1000 --candidate expert:SAYC --baseline adva
 
 **Decision:** keep the plan's order. Phase 2 (endgame) and Phase 4 (PIMC) target card play, which is where all the measured difference between levels is. Phase 5 bidding work starts with missed slams, overbids and missed games, using the bid-only mode as its gate.
 
-## Still open in Phase 1
+## Live ladder diagnostics
 
-The live ladder's double-dummy diagnostics (`apps/server/src/benchmark-double-dummy.ts`) still record an absolute auction gap and give it to all four seats. Moving them to the signed, per-partnership diagnosis in `packages/benchmark/src/diagnostics.ts` needs a new metric version in `benchmark_dd_metrics` and a migration.
+Since 0.1.51 the live ladder uses the same diagnosis (`packages/benchmark/src/diagnostics.ts`) in `apps/server/src/benchmark-double-dummy.ts`, as metric version `dd-metrics-v2`: a signed gap, its IMPs and a category for each seat's partnership. Before that, an absolute gap went to all four seats. Older jobs are rebuilt from their stored baselines with `POST /api/admin/benchmarks/jobs/{jobId}/double-dummy`.

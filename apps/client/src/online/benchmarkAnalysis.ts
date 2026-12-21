@@ -2,9 +2,12 @@ import type { DoubleDummyBaseline, DoubleDummyRequest } from "../doubleDummy.js"
 
 type Fetch = (path: string, init?: RequestInit) => Promise<Response>;
 
-/** Run bounded, resumable analysis for one completed benchmark job using the administrator's existing session. */
+/**
+ * Run bounded, resumable analysis for one completed benchmark job using the administrator's existing session, then
+ * refresh the job's metrics so boards analyzed before the current metric version are measured again.
+ */
 export async function analyzeBenchmarkJob(jobId: string, boardCount: number, solve: (board: DoubleDummyRequest) => Promise<DoubleDummyBaseline>,
-  request: Fetch = fetch): Promise<{ analyzed: number; existing: number; unavailable: number }> {
+  request: Fetch = fetch): Promise<{ analyzed: number; existing: number; unavailable: number; refreshed: number }> {
   if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/.test(jobId) || !Number.isInteger(boardCount) || boardCount < 1 || boardCount > 32)
     throw new Error("Invalid benchmark job or board count");
   const counts = { analyzed: 0, existing: 0, unavailable: 0 };
@@ -21,5 +24,8 @@ export async function analyzeBenchmarkJob(jobId: string, boardCount: number, sol
     if (recorded.status === 201) counts.analyzed++;
     else counts.existing++;
   }
-  return counts;
+  const refresh = await request(`/api/admin/benchmarks/jobs/${jobId}/double-dummy`, { method: "POST" });
+  if (!refresh.ok) throw new Error(`Cannot refresh the job's metrics (HTTP ${refresh.status})`);
+  const { tableResults } = await refresh.json() as { tableResults: number };
+  return { ...counts, refreshed: tableResults };
 }

@@ -27,7 +27,7 @@ try {
   const { solveBoard } = await runtime.ssrLoadModule("/src/ddsAnalysis.ts");
   const counts = await analyzeBenchmarkJob(jobId, job.cohort.boardCount,
     (board) => solveBoard({ ...board, cards: serializeDdsDeal(board.deal) }), request);
-  console.log(`${jobId}: ${counts.analyzed} analyzed, ${counts.existing} already analyzed, ${counts.unavailable} unavailable`);
+  console.log(`${jobId}: ${counts.analyzed} analyzed, ${counts.existing} already analyzed, ${counts.unavailable} unavailable, ${counts.refreshed} table results measured`);
 } finally {
   await runtime.close();
 }

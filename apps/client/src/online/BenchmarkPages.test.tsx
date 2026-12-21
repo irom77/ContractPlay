@@ -26,7 +26,7 @@ describe("benchmark public pages", () => {
         { profile: { profileId: "bold", version: "v1", skill: "expert", aggression: "aggressive", biddingStyle: "2/1", engineVersion: "contractplay-bots-v1" }, status: "active" }
       ] });
       if (path.endsWith("/metrics")) return Response.json([{ scoring: "imps", sessions: 3, boards: 12, impsPerBoard: 0.5, matchpointPercentage: 53, wins: 2, ties: 0, losses: 1, winPercentage: 66.6 }]);
-      if (path.endsWith("/diagnostics")) return Response.json({ source: "bridge-dds-1.4.0", maxTableResults: 128, analyzedTableResults: 4, auction: { samples: 4, meanAbsoluteParGapPoints: 20 }, declarer: { samples: 1, meanTricksBelowOptimum: 1 }, defense: { samples: 3, meanTricksPreventedVsDoubleDummy: 0.3 } });
+      if (path.endsWith("/diagnostics")) return Response.json({ source: "bridge-dds-1.4.0", maxTableResults: 128, analyzedTableResults: 4, auction: { samples: 4, impsLostPerTable: 4.5, meanImpsVsPar: -2.25, meanPointsVsPar: -95, losses: [{ category: "missed-game", count: 2, imps: -12 }, { category: "overbid", count: 1, imps: -6 }] }, declarer: { samples: 1, meanTricksBelowOptimum: 1 }, defense: { samples: 3, meanTricksPreventedVsDoubleDummy: 0.3 } });
       if (path.endsWith("/ratings")) return Response.json({ ratings: [{ competitorId, jobId: "r1", rating: 1540, deviation: 140, volatility: 0.06, sampleBoards: 12, ratedAt: Date.UTC(2026, 10, 25), algorithmVersion: "glicko-2", scoreTransformVersion: "sigmoid-12", eligible: false }] });
       return new Response(null, { status: 404 });
     }));
@@ -47,7 +47,7 @@ describe("benchmark public pages", () => {
     expect(screen.getByText(/Replay expired under the retention policy/)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Replay" }).getAttribute("href")).toContain("/generated/");
     await userEvent.setup().click(screen.getByRole("button", { name: "timid · v3" }));
-    expect(await screen.findByText(/Auction: mean absolute par gap/)).toBeTruthy();
+    expect(await screen.findByText("Auction: 4.50 IMPs lost per table against par, -2.25 net (4 samples). Losses: missed game 2× (-12 IMPs), overbid 1× (-6 IMPs).")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Rating history" })).toBeTruthy();
   });
 

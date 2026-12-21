@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.51 - 2026-12-21
+
+- On the bot leaderboard, a profile's double-dummy diagnostics now judge the auction for the bot's own partnership: IMPs lost against par per table, the net result, and the kinds of loss (for example missed game or overbid). Before, every seat at a table got the same absolute gap, so a bot was charged for its opponents' bidding. Older benchmark jobs show these figures once an admin refreshes them.
+
 ## 0.1.50 - 2026-12-20
 
 - In the top-right status card, the turn line (such as "Your play") and the hand or board line (such as "Hand 2") are now centered under the contract and scores, at solo and online tables.

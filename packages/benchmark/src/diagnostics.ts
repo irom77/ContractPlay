@@ -13,7 +13,7 @@ export type DdTable = Readonly<{ parNS: number; tricks: readonly (readonly numbe
 export type Side = "NS" | "EW";
 export type AuctionCategory =
   | "par" | "gained" | "passed-out" | "overbid" | "missed-slam" | "missed-game" | "wrong-declarer" | "wrong-strain"
-  | "outbid" | "missed-penalty" | "missed-sacrifice" | "other";
+  | "outbid" | "bad-double" | "missed-penalty" | "missed-sacrifice" | "other";
 export type SideDiagnosis = Readonly<{ category: AuctionCategory; imps: number }>;
 export type AuctionDiagnosis = Readonly<{ ddTricks: number | null; ddScoreNS: number; NS: SideDiagnosis; EW: SideDiagnosis }>;
 export type PlayPhase = "lead" | "early" | "late";
@@ -70,6 +70,7 @@ function category(table: DdTable, contract: Contract | null, loser: Side, loserS
     if (best.contract.strain !== contract.strain && best.score > loserScore) return "wrong-strain";
     return "other";
   }
+  if (made && contract.doubled > 0) return "bad-double";
   const outbid = bestMakeable(table, loser, vulnerability, contract);
   if (outbid && outbid.score > loserScore) return "outbid";
   return made ? "missed-sacrifice" : "missed-penalty";

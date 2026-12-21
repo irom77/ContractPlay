@@ -52,6 +52,13 @@ describe("auctionDiagnosis", () => {
     expect(result.NS.category).toBe("gained");
   });
 
+  it("charges the defenders' double when the doubled contract makes", () => {
+    // EW make 4H vulnerable for par; NS double it and it makes, 790 instead of 620.
+    const result = auctionDiagnosis(table({ H: [8, 10, 8, 9] }, -620), contract(4, "hearts", "east", 1), "EW");
+    expect(result.ddScoreNS).toBe(-790);
+    expect(result.NS).toEqual({ category: "bad-double", imps: -5 });
+  });
+
   it("charges a pass-out to the side that had a contract", () => {
     const result = auctionDiagnosis(table({ S: [3, 10, 3, 10] }, -420), null, "None");
     expect(result).toMatchObject({ ddScoreNS: 0, EW: { category: "passed-out", imps: -9 }, NS: { category: "gained", imps: 9 } });

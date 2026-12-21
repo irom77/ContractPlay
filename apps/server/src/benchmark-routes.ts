@@ -1,4 +1,4 @@
-import { analysisBoard, parseBaseline, profileDiagnostics, recordAnalysis } from "./benchmark-double-dummy.js";
+import { DD_METRIC_VERSION, analysisBoard, parseBaseline, profileDiagnostics, recordAnalysis, refreshMetrics } from "./benchmark-double-dummy.js";
 import { benchmarkOf } from "./benchmark-object.js";
 import { benchmarkProfileVersionId, createBenchmarkProfile } from "@contractplay/benchmark";
 import { BOT_CHARACTERS, cardId, cleanName, SEATS } from "@contractplay/core";
@@ -234,6 +234,12 @@ export async function benchmarkRoute(request: Request, env: Env, admin: boolean)
     const [resource, ...tail] = path;
     if (resource === "profiles") return await profilesAdminRoute(request, store, tail, limit);
     if (resource === "cohorts") return await cohortsRoute(request, store, tail, limit);
+    if (resource === "jobs" && tail.length === 2 && tail[1] === "double-dummy") {
+      // Rebuilds the job's double-dummy metrics from its stored baselines, so a metric change reaches old jobs.
+      if (!isId(tail[0])) return notFound();
+      if (request.method !== "POST") return methodNotAllowed("POST");
+      return json({ metricVersion: DD_METRIC_VERSION, tableResults: await refreshMetrics(env.DB, tail[0]!) });
+    }
     if (resource === "jobs" && tail.length === 4 && tail[1] === "boards" && tail[3] === "double-dummy") {
       const [id, , index] = tail;
       if (!isId(id) || !index || !pathIndex(index, MAX_BENCHMARK_BOARDS - 1)) return notFound();

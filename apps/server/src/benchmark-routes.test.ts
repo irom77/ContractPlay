@@ -5,6 +5,7 @@ import { createBenchmarkProfile, createRotation } from "@contractplay/benchmark"
 import authMigration from "../migrations/0001_auth.sql?raw";
 import migration from "../migrations/0006_bot_benchmarks.sql?raw";
 import adminMigration from "../migrations/0007_admin_accounts.sql?raw";
+import ddMetricsMigration from "../migrations/0014_benchmark_dd_metrics_v2.sql?raw";
 import { hash } from "./auth.js";
 import { AuthStore } from "./auth-store.js";
 import worker from "./index.js";
@@ -49,7 +50,7 @@ function read(path: string) {
 }
 
 beforeAll(async () => {
-  for (const sql of [authMigration, migration, adminMigration]) {
+  for (const sql of [authMigration, migration, adminMigration, ddMetricsMigration]) {
     await env.DB.exec(sql.replace(/--[^\n]*/g, "").replace(/\n/g, " "));
   }
 });
@@ -204,10 +205,25 @@ describe("benchmark HTTP routes", () => {
     expect((await write(dd, sample)).status).toBe(200);
     expect((await write(dd, { ...sample, parNS: 430 })).status).toBe(409);
     expect(await (await read(dd)).json()).toEqual({ analyzed: true });
-    const metric = await call(`${publicPath}/profiles/${seats.north.profileId}/${seats.north.version}/diagnostics`);
-    expect(await metric.json()).toEqual({ source: sample.source, maxTableResults: 128, analyzedTableResults: 2,
-      auction: { samples: 2, meanAbsoluteParGapPoints: 420 }, declarer: { samples: 0, meanTricksBelowOptimum: null },
-      defense: { samples: 0, meanTricksPreventedVsDoubleDummy: null } });
+    const diagnostics = async () => (await call(`${publicPath}/profiles/${seats.north.profileId}/${seats.north.version}/diagnostics`)).json();
+    // Both tables passed out a board where North–South have a par of +420: North's partnership lost 9 IMPs at each.
+    const passedOut = { source: sample.source, metricVersion: "dd-metrics-v2", maxTableResults: 128, analyzedTableResults: 2,
+      auction: { samples: 2, meanImpsVsPar: -9, impsLostPerTable: 9, meanPointsVsPar: -420, losses: [{ category: "passed-out", count: 2, imps: -18 }] },
+      declarer: { samples: 0, meanTricksBelowOptimum: null }, defense: { samples: 0, meanTricksPreventedVsDoubleDummy: null } };
+    expect(await diagnostics()).toEqual(passedOut);
+    const east = await (await call(`${publicPath}/profiles/${seats.east.profileId}/${seats.east.version}/diagnostics`)).json();
+    expect(east).toMatchObject({ auction: { samples: 2, meanImpsVsPar: 9, impsLostPerTable: 0, meanPointsVsPar: 420, losses: [] } });
+
+    // Rows from before the v2 metric are left out until an administrator refreshes the job from its stored baselines.
+    await env.DB.prepare("UPDATE benchmark_dd_metrics SET metric_version='dd-metrics-v1', auction_gap=420, auction_imps=NULL, auction_category=NULL").run();
+    expect(await diagnostics()).toMatchObject({ analyzedTableResults: 0, auction: { samples: 0, losses: [] } });
+    const refresh = `${admin}/jobs/imported-job/double-dummy`;
+    expect((await call(refresh, { method: "POST" })).status).toBe(401);
+    expect((await call(refresh, { method: "POST", headers: { Cookie: cookie(tokens.member) } })).status).toBe(403);
+    expect((await call(refresh, { headers: { Cookie: cookie(tokens.admin) } })).status).toBe(405);
+    const refreshed = await call(refresh, { method: "POST", headers: { Cookie: cookie(tokens.admin) } });
+    expect(await refreshed.json()).toEqual({ metricVersion: "dd-metrics-v2", tableResults: 2 });
+    expect(await diagnostics()).toEqual(passedOut);
 
     const attempt = await call(`${publicPath}/results/imported-job/0/0`);
     expect(attempt.status).toBe(404);
