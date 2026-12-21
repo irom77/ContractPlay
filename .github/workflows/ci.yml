@@ -25,6 +25,8 @@ jobs:
 
   desktop:
     name: Desktop (${{ matrix.os }})
+    # On hold: the project is browser-only now. Remove this line to build the desktop installers again.
+    if: false
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
