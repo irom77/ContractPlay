@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.46 - 2026-12-20
+
+- The rubber counter now shows games won as a number, for example "NS 1 game 40/100", in place of the circles, which looked like zeros. The counter and the Hints switch are a little wider to fit.
+
 ## 0.1.45 - 2026-12-20
 
 - The rubber counter in the bottom-left corner now shows how many games each side has won, as two circles per side that fill in as games are won, next to the points toward the current game. Its explanation also says that the first side to win two games wins the rubber. The Hints switch is slightly wider to match.

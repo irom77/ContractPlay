@@ -193,7 +193,7 @@ const expectations: Record<string, () => Promise<void> | void> = {
 
   "solo-auction": async () => {
     const progress = screen.getByRole("button", { name: /Contract points toward game/ });
-    expect(progress.textContent).toBe("NS ○○ 0/100EW ○○ 60/100");
+    expect(progress.textContent).toBe("NS 0 games 0/100EW 0 games 60/100");
     const user = userEvent.setup();
     await user.hover(progress);
     expect(within(progress).getByRole("tooltip").textContent).toContain("EW needs 40 more");
