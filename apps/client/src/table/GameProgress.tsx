@@ -38,8 +38,9 @@ export function GameProgress({ summary }: { summary: RubberSummary }) {
     onBlur={() => setOpen(false)}
     onClick={event => { event.currentTarget.focus(); setOpen(true); }}>
     {(["NS", "EW"] as const).map(side =>
-      <span key={side}>{side} <span className="games-won"><b>{won[side]}</b> {won[side] === 1 ? "game" : "games"}</span>
-        {" "}<strong>{game.below[side]}</strong>/100</span>
+      <span key={side}>{side} <span className="games-won" aria-hidden="true">
+        {[0, 1].map(index => index < won[side] ? "●" : "○").join("")}
+      </span> <strong>{game.below[side]}</strong>/100</span>
     )}
     {open && <span id={tooltipId} role="tooltip">
       <strong>Contract points toward game</strong>

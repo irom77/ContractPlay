@@ -1,6 +1,6 @@
 # Show games won in the rubber counter
 
-Implemented in 0.1.45 and revised in 0.1.46 (reporter replied 2026-12-20). From the enhancement report “Show number of contracts won” (2026-12-20, report `4506a6e2-4c3c-4f9d-bba1-838680194e4d`, version 0.1.40).
+Implemented in 0.1.45 (reporter replied 2026-12-20). Circles kept after a 0.1.46 trial with words. From the enhancement report “Show number of contracts won” (2026-12-20, report `4506a6e2-4c3c-4f9d-bba1-838680194e4d`, version 0.1.40).
 
 ## Evidence
 
@@ -20,4 +20,4 @@ The counter should show games won by each side alongside the current part scores
 
 Each side's row shows two circles, filled for games won (`NS ●○ 40/100`). The circles are hidden from screen readers, and the label reads out the games won instead. The counter and the Hints switch both widened from 6.8em to 8.4em so that rows don't wrap. Chromium checks covered solo bidding and play at 960×600, and online play at 960×600 and 390×844, including the online phone offset. The README screenshots and sign-in tour images were refreshed.
 
-0.1.46 follow-up: the reporter found the empty circles (`○○`) read as zeros. Each row now shows the count in words (`NS 1 game 40/100`, `EW 0 games 60/100`). The games label has a fixed minimum width so the points stay aligned between "game" and "games". The counter and the Hints switch are 11.2em wide.
+In 0.1.46 the circles were replaced with words (`NS 1 game 40/100`) because empty circles can read as zeros. The reporter preferred the circles, so 0.1.47 restored the 0.1.45 counter.

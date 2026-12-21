@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.47 - 2026-12-20
+
+- The rubber counter shows games won as two small circles again, one filling in for each game a side wins, in place of the words from 0.1.46. The counter and the Hints switch are back to their 0.1.45 width.
+
 ## 0.1.46 - 2026-12-20
 
 - The rubber counter now shows games won as a number, for example "NS 1 game 40/100", in place of the circles, which looked like zeros. The counter and the Hints switch are a little wider to fit.

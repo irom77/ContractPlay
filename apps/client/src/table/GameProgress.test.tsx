@@ -17,9 +17,9 @@ const counter = () => screen.getByRole("button", { name: /Contract points toward
 
 describe("rubber counter games won", () => {
   it.each([
-    [{ NS: 0, EW: 0 }, "NS 0 games 40/100", "EW 0 games 0/100", "NS 0 games won, EW 0 games won"],
-    [{ NS: 1, EW: 0 }, "NS 1 game 40/100", "EW 0 games 0/100", "NS 1 game won, EW 0 games won"],
-    [{ NS: 1, EW: 1 }, "NS 1 game 40/100", "EW 1 game 0/100", "NS 1 game won, EW 1 game won"]
+    [{ NS: 0, EW: 0 }, "NS ○○ 40/100", "EW ○○ 0/100", "NS 0 games won, EW 0 games won"],
+    [{ NS: 1, EW: 0 }, "NS ●○ 40/100", "EW ○○ 0/100", "NS 1 game won, EW 0 games won"],
+    [{ NS: 1, EW: 1 }, "NS ●○ 40/100", "EW ●○ 0/100", "NS 1 game won, EW 1 game won"]
   ])("shows %o games won beside the part scores", (gamesWon, ns, ew, label) => {
     render(<GameProgress summary={summary(gamesWon)} />);
     const rows = [...counter().querySelectorAll(":scope > span:not([role])")].map(row => row.textContent);
