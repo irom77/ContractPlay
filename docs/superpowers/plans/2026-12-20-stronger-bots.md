@@ -63,6 +63,8 @@ The first implementation step copies this plan to `docs/superpowers/plans/2026-1
 - **Test:** a hidden-information guard. The sim engine's entry point takes only `PlayContext`, and a test checks that swapping hidden cards between the unseen hands of an identical context never changes the choice.
 
 ### Phase 1: Baseline and diagnostics harness (offline, Node)
+
+**Status (2026-12-20): harness and baseline done; live metric fix open.** `scripts/bot-bench.mjs` (full, play-only and bid-only matches with per-card and auction diagnosis), `scripts/lib/dds.mjs`, and the tested diagnosis in `packages/benchmark/src/diagnostics.ts` (`auctionDiagnosis`, `cardLosses`, `playPhase`). Results are in [`docs/bot-strength-baseline.md`](../../bot-strength-baseline.md). All of Expert's +1.94 IMP/board margin over Advanced comes from card play, so the phase order stands. The fix to `benchmark-double-dummy.ts` (signed gap for each partnership, new metric version) has not been made yet.
 - `scripts/bot-bench.mjs` combines the logic of `review-play.mjs` and `audit-bots.mjs`, and uses the Node `bridge-dds` loader hook already in `review-play.mjs`. Its inputs:
   - **DD suite:** 200 seeded generated deals plus the existing PBN fixtures. For each card, it records the DD trick loss by phase (lead, tricks 2–7, tricks 8–13) and by role (declarer or defender), plus how often each loss happens.
   - **Match suite:** 1000 seeded deals played as a duplicate match. The candidate sits NS at table 1 and EW at table 2, against the baseline. It scores in IMPs (reuse the IMP table in `apps/server/src/benchmark-scoring.ts` or core `field.ts`) and reports a bootstrap 95% interval.

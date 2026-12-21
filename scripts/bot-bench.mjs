@@ -1,0 +1,163 @@
+// Offline bot strength harness (Phase 1 of docs/superpowers/plans/2026-12-20-stronger-bots.md). Run after pnpm build:
+//   node scripts/bot-bench.mjs [--boards 200] [--seed 20261220] [--candidate expert:SAYC] [--baseline advanced:SAYC]
+//                              [--mode full|play|bid] [--out report.json] [--rows]
+// A bot is skill:style[:aggression]. Each board is played at two tables: the candidate sits North–South at table A and
+// East–West at table B. Modes: full plays both auctions and both hands; play gives both tables the baseline's auction so
+// only card play differs; bid scores both auctions by double-dummy tricks so only bidding differs. IMPs are the
+// candidate's. Double-dummy analysis (bridge-dds) sees all hands here only, after each board is over.
+// The same arguments always give the same JSON; timing goes to stderr.
+import { writeFileSync } from "node:fs";
+import { SEATS, applyAction, createDeck, createGameState, contractText, deal, impsFor, partnership, playContextFor, shuffle, tricksWonBySide } from "../packages/core/dist/index.js";
+import { createBot, seededRandom } from "../packages/bots/dist/index.js";
+import { auctionDiagnosis, cardLosses, ddTricks, playPhase } from "../packages/benchmark/dist/index.js";
+import { DDS_SOURCE, cardCode, dds, ddsDeal, ddsStrains, direction, vulnerable } from "./lib/dds.mjs";
+
+const SCHEMA = "contractplay-bot-bench-v1";
+const options = { boards: "200", seed: "20261220", candidate: "expert:SAYC", baseline: "advanced:SAYC", mode: "full", out: "", rows: false };
+for (let index = 2; index < process.argv.length; index += 1) {
+  const flag = process.argv[index].replace(/^--/, "");
+  if (!(flag in options)) throw Error(`Unknown option --${flag}`);
+  options[flag] = typeof options[flag] === "boolean" ? true : process.argv[++index];
+}
+const boardCount = Number(options.boards), seed = Number(options.seed);
+if (!Number.isInteger(boardCount) || boardCount < 1 || !Number.isInteger(seed)) throw Error("--boards and --seed must be integers");
+if (!["full", "play", "bid"].includes(options.mode)) throw Error("--mode must be full, play or bid");
+
+function parseBot(text) {
+  const [skill, biddingStyle = "SAYC", aggression = "normal"] = text.split(":");
+  if (!["beginner", "intermediate", "advanced", "expert"].includes(skill) || !["SAYC", "2/1"].includes(biddingStyle) ||
+    !["conservative", "normal", "aggressive"].includes(aggression)) throw Error(`Bad bot ${text}`);
+  return { skill, biddingStyle, aggression };
+}
+const engines = { candidate: parseBot(options.candidate), baseline: parseBot(options.baseline) };
+/** Seats for a table: which engine plays North–South. */
+const seating = (ns) => Object.fromEntries(SEATS.map((seat) => [seat, partnership(seat) === "NS" ? ns : ns === "candidate" ? "baseline" : "candidate"]));
+const botsFor = (seats) => Object.fromEntries(SEATS.map((seat) => {
+  const partner = SEATS[(SEATS.indexOf(seat) + 2) % 4];
+  return [seat, createBot({ ...engines[seats[seat]], partnerSkill: engines[seats[partner]].skill })];
+}));
+
+function advance(state, action) {
+  const result = applyAction(state, action);
+  if (!result.ok) throw Error(`Illegal ${action.type} by ${action.seat}: ${result.error.message}`);
+  return result.state;
+}
+async function bidOut(state, bots) {
+  while (state.phase === "auction") {
+    const seat = state.currentActor;
+    state = advance(state, { type: "bid", seat, bid: await bots[seat].chooseBid(state.hands[seat], state.auction, seat) });
+  }
+  return state;
+}
+async function playOut(state, bots) {
+  const plays = [];
+  while (state.phase === "play") {
+    const seat = state.currentActor;
+    const card = await bots[seat].chooseCard(playContextFor(state, seat));
+    plays.push({ seat, card });
+    state = advance(state, { type: "play", seat, card });
+  }
+  return { state, plays };
+}
+
+/** Declarer's double-dummy tricks before the first card and after each card, checked against the DD table. */
+function analysePlay(cards, contract, plays, table) {
+  const first = SEATS[(SEATS.indexOf(contract.declarer) + 1) % 4];
+  const { tricks } = dds.AnalysePlayPBN({ trump: ddsStrains.indexOf(contract.strain), first: SEATS.indexOf(first),
+    currentTrickSuit: [0, 0, 0], currentTrickRank: [0, 0, 0], remainCards: cards }, { cards: plays.map(({ card }) => cardCode(card)).join("") });
+  if (tricks[0] !== ddTricks(table, contract)) throw Error(`AnalysePlay start ${tricks[0]} disagrees with the DD table`);
+  return tricks;
+}
+
+/** One table: its result, and each side's auction and card-play diagnosis. */
+async function playTable(board, seats, table, cards, given) {
+  const bots = botsFor(seats);
+  const auctioned = given ?? await bidOut(createGameState(board), bots);
+  const contract = auctioned.contract ?? null;
+  const diagnosis = auctionDiagnosis(table, contract, board.vulnerability);
+  const row = { ns: seats.north, declarerSide: contract ? partnership(contract.declarer) : null, contract: contract ? contractText(contract) + contract.declarer[0].toUpperCase() : "Pass",
+    ddTricks: diagnosis.ddTricks, ddScoreNS: diagnosis.ddScoreNS, auction: given ? null : { NS: diagnosis.NS, EW: diagnosis.EW } };
+  if (!contract || options.mode === "bid") return { ...row, scoreNS: options.mode === "bid" ? diagnosis.ddScoreNS : 0 };
+  const { state, plays } = await playOut(auctioned, bots);
+  const ddAfter = analysePlay(cards, contract, plays, table);
+  const losses = cardLosses(ddAfter, plays.map(({ seat }) => seat), contract.declarer);
+  const won = tricksWonBySide(state)[partnership(contract.declarer) === "NS" ? "ns" : "ew"];
+  const loss = { lead: 0, early: 0, late: 0 };
+  const bySide = { NS: { ...loss }, EW: { ...loss } };
+  plays.forEach(({ seat }, index) => { bySide[partnership(seat)][playPhase(index)] += losses[index]; });
+  return { ...row, tricks: won, shortfall: diagnosis.ddTricks - won, scoreNS: state.score.score, cardLoss: bySide };
+}
+
+function bootstrap(values, rounds = 2000) {
+  const random = seededRandom(seed ^ 0x9e3779b9);
+  const means = [];
+  for (let round = 0; round < rounds; round += 1) {
+    let total = 0;
+    for (let index = 0; index < values.length; index += 1) total += values[Math.floor(random() * values.length)];
+    means.push(total / values.length);
+  }
+  means.sort((a, b) => a - b);
+  return [means[Math.floor(rounds * 0.025)], means[Math.floor(rounds * 0.975)]];
+}
+const round = (value, places = 3) => value === null ? null : Number(value.toFixed(places));
+
+const started = Date.now();
+const random = seededRandom(seed);
+const rows = [];
+for (let index = 0; index < boardCount; index += 1) {
+  const board = { deal: deal(shuffle(createDeck(), random)), dealer: SEATS[index % 4],
+    vulnerability: ["None", "NS", "EW", "Both"][(index + Math.floor(index / 4)) % 4] };
+  const cards = ddsDeal(board.deal);
+  const { resTable } = dds.CalcDDTablePBN({ cards });
+  const table = { parNS: dds.DealerPar({ resTable }, direction[board.dealer], vulnerable[board.vulnerability]).score, tricks: resTable };
+  const given = options.mode === "play" ? await bidOut(createGameState(board), botsFor(Object.fromEntries(SEATS.map((seat) => [seat, "baseline"])))) : undefined;
+  const tables = [await playTable(board, seating("candidate"), table, cards, given), await playTable(board, seating("baseline"), table, cards, given)];
+  rows.push({ board: index + 1, dealer: board.dealer, vulnerability: board.vulnerability, parNS: table.parNS,
+    ...(given ? { auction: given.contract ? contractText(given.contract) + given.contract.declarer[0].toUpperCase() : "Pass" } : {}),
+    imps: impsFor(tables[0].scoreNS - tables[1].scoreNS), tables });
+  if ((index + 1) % 25 === 0) process.stderr.write(`${index + 1}/${boardCount} boards, ${((Date.now() - started) / 1000).toFixed(1)} s\n`);
+}
+
+function engineSummary(engine) {
+  const sides = rows.flatMap((row) => row.tables.flatMap((tableRow) => ["NS", "EW"].map((side) => ({ row, tableRow, side,
+    engine: side === "NS" ? tableRow.ns : tableRow.ns === "candidate" ? "baseline" : "candidate" }))))
+    .filter((entry) => entry.engine === engine);
+  const categories = {};
+  let auctionImps = 0, auctionSides = 0;
+  for (const { tableRow, side } of sides) {
+    if (!tableRow.auction) continue;
+    auctionSides += 1;
+    const { category, imps } = tableRow.auction[side];
+    if (imps < 0) {
+      auctionImps += imps;
+      categories[category] ??= { count: 0, imps: 0 };
+      categories[category].count += 1;
+      categories[category].imps += imps;
+    }
+  }
+  const role = (declaring) => {
+    const played = sides.filter(({ tableRow, side }) => tableRow.cardLoss && (tableRow.declarerSide === side) === declaring);
+    const per = (phase) => played.length ? round(played.reduce((total, { tableRow, side }) => total + tableRow.cardLoss[side][phase], 0) / played.length) : null;
+    const total = played.length ? round(played.reduce((sum, { tableRow, side }) => sum + Object.values(tableRow.cardLoss[side]).reduce((a, b) => a + b, 0), 0) / played.length) : null;
+    return { hands: played.length, tricksLostPerHand: total, lead: per("lead"), early: per("early"), late: per("late"),
+      ...(declaring ? { meanShortfall: played.length ? round(played.reduce((sum, { tableRow }) => sum + tableRow.shortfall, 0) / played.length) : null } : {}) };
+  };
+  return {
+    bot: options[engine],
+    auction: auctionSides ? { sides: auctionSides, impsLostPerSide: round(-auctionImps / auctionSides),
+      losses: Object.fromEntries(Object.entries(categories).sort(([, a], [, b]) => a.imps - b.imps)) } : null,
+    declarer: role(true), defence: role(false)
+  };
+}
+
+const imps = rows.map((row) => row.imps);
+const report = {
+  schema: SCHEMA, dds: DDS_SOURCE, config: { boards: boardCount, seed, mode: options.mode, candidate: options.candidate, baseline: options.baseline },
+  match: { impsPerBoard: round(imps.reduce((a, b) => a + b, 0) / imps.length), ci95: bootstrap(imps).map((value) => round(value)),
+    totalImps: imps.reduce((a, b) => a + b, 0), boardsWon: imps.filter((value) => value > 0).length, boardsLost: imps.filter((value) => value < 0).length },
+  candidate: engineSummary("candidate"), baseline: engineSummary("baseline"),
+  ...(options.rows ? { rows } : {})
+};
+const text = JSON.stringify(report, null, 2) + "\n";
+if (options.out) writeFileSync(options.out, text); else process.stdout.write(text);
+process.stderr.write(`done: ${boardCount} boards in ${((Date.now() - started) / 1000).toFixed(1)} s\n`);

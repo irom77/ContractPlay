@@ -1,0 +1,63 @@
+# Bot strength baseline (2026-12-20)
+
+This is the Phase 1 baseline of [the stronger-bots plan](superpowers/plans/2026-12-20-stronger-bots.md). It measures the rule bots at version 0.1.50 with `scripts/bot-bench.mjs`. Summary JSON for every run is in [`bot-benchmarks/2026-12-20/`](bot-benchmarks/2026-12-20/).
+
+## How to reproduce
+
+```sh
+pnpm build
+node scripts/bot-bench.mjs --boards 1000 --candidate expert:SAYC --baseline advanced:SAYC --mode full --out report.json
+```
+
+- **Bots:** a bot is written `skill:style[:aggression]`.
+- **Boards:** seed 20261220. Dealer rotates N, E, S, W, and vulnerability follows the standard 16-board cycle.
+- **Tables:** each board is played twice. The candidate sits North–South at table A and East–West at table B. IMPs are the candidate's.
+- **Modes:**
+  - `play` gives both tables the baseline's auction, so only card play differs.
+  - `bid` scores both auctions with double-dummy tricks, so only bidding differs.
+- **Analysis:** double-dummy analysis is `bridge-dds` 1.4.0. It runs only after each board is over; the bots never see it.
+- **Repeatability:** the same arguments give byte-identical JSON. A bot played against itself scores exactly 0.
+- **Run time:** about 10 minutes for 1000 boards on one core, most of it spent solving the double-dummy table. Runs on separate cores can go in parallel.
+
+## Head-to-head (1000 boards, SAYC unless stated)
+
+| Candidate vs baseline | Mode | IMPs/board | 95% CI | Boards won/lost |
+|---|---|---|---|---|
+| Expert vs Advanced | full | +1.94 | [+1.65, +2.24] | 532 / 162 |
+| Expert vs Advanced | play only | +1.98 | [+1.69, +2.27] | 533 / 161 |
+| Expert vs Advanced | bid only | −0.03 | [−0.10, +0.05] | 10 / 13 |
+| Advanced vs Intermediate | full | +1.84 | [+1.54, +2.14] | 509 / 176 |
+| Expert vs Intermediate | full | +3.60 | [+3.29, +3.92] | 693 / 111 |
+| Expert 2/1 vs Expert SAYC | full | +0.01 | [−0.06, +0.10] | 15 / 13 |
+
+## Where the points go
+
+**Bidding** (IMPs lost against double-dummy par, per side per board):
+
+| Bot | Lost | Biggest losses (count, IMPs over 1000 boards × 2 tables) |
+|---|---|---|
+| Expert SAYC | 2.57 | missed slam 108×, −1379; overbid 190×, −1313; missed game 152×, −1166; outbid 166×, −1062 |
+| Advanced SAYC | 2.56 | missed slam 107×, −1360; overbid 188×, −1310; missed game 148×, −1135; outbid 169×, −1087 |
+| Intermediate SAYC | 2.57 | missed slam 108×, −1375; overbid 175×, −1231; outbid 185×, −1162; missed game 144×, −1103 |
+
+**Card play** (tricks each side's cards gave away against double-dummy, per hand; Expert vs Advanced, full mode):
+
+| Bot | Declarer: total | lead | tricks 1–7 | tricks 8–13 | net shortfall | Defence: total | lead | tricks 1–7 | tricks 8–13 |
+|---|---|---|---|---|---|---|---|---|---|
+| Expert | 2.33 | – | 1.70 | 0.63 | 0.05 | 1.94 | 0.33 | 1.13 | 0.48 |
+| Advanced | 2.67 | – | 1.50 | 1.18 | 0.74 | 2.28 | 0.39 | 0.99 | 0.91 |
+
+*Net shortfall* is declarer's double-dummy tricks minus the tricks actually taken. Defensive mistakes partly offset declarer's own losses, which is why it is much smaller than the declarer total.
+
+## What this says
+
+1. **Every difference between the levels comes from card play.** Expert beats Advanced by about 2 IMPs a board, and the play-only match reproduces the whole margin while the bid-only match is a tie. Bidding loses about 2.57 IMPs a side at every level, and SAYC and 2/1 are equal.
+2. **Card play still loses a lot.** Expert gives away about 2.3 tricks as declarer and 1.9 as defender on each hand. Most of that is in tricks 1–7 (1.7 and 1.1), where Phase 4 (PIMC) applies. Tricks 8–13 cost 0.63 and 0.48, which is the Phase 2 endgame target. The opening lead costs 0.33 a hand.
+3. **Bidding is the largest single pool, but double-dummy par overstates it.** Missed slams and overbids lead. Double-dummy slams are often not biddable with real information, so the bid-only match, not par, is the gate for Phase 5.
+4. **The offline harness separates levels that the live ladder cannot.** Expert vs Advanced is +1.94 [+1.65, +2.24] here, while the live ladder has them within one deviation. The live cohorts mix aggression settings and partners, so the two are not directly comparable. Still, 1000 offline boards decide a 0.3 IMP difference.
+
+**Decision:** keep the plan's order. Phase 2 (endgame) and Phase 4 (PIMC) target card play, which is where all the measured difference between levels is. Phase 5 bidding work starts with missed slams, overbids and missed games, using the bid-only mode as its gate.
+
+## Still open in Phase 1
+
+The live ladder's double-dummy diagnostics (`apps/server/src/benchmark-double-dummy.ts`) still record an absolute auction gap and give it to all four seats. Moving them to the signed, per-partnership diagnosis in `packages/benchmark/src/diagnostics.ts` needs a new metric version in `benchmark_dd_metrics` and a migration.

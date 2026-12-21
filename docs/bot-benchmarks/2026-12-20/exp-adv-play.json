@@ -1,0 +1,59 @@
+{
+  "schema": "contractplay-bot-bench-v1",
+  "dds": "bridge-dds-1.4.0",
+  "config": {
+    "boards": 1000,
+    "seed": 20261220,
+    "mode": "play",
+    "candidate": "expert:SAYC",
+    "baseline": "advanced:SAYC"
+  },
+  "match": {
+    "impsPerBoard": 1.979,
+    "ci95": [
+      1.687,
+      2.27
+    ],
+    "totalImps": 1979,
+    "boardsWon": 533,
+    "boardsLost": 161
+  },
+  "candidate": {
+    "bot": "expert:SAYC",
+    "auction": null,
+    "declarer": {
+      "hands": 988,
+      "tricksLostPerHand": 2.32,
+      "lead": 0,
+      "early": 1.698,
+      "late": 0.621,
+      "meanShortfall": 0.045
+    },
+    "defence": {
+      "hands": 988,
+      "tricksLostPerHand": 1.936,
+      "lead": 0.326,
+      "early": 1.128,
+      "late": 0.483
+    }
+  },
+  "baseline": {
+    "bot": "advanced:SAYC",
+    "auction": null,
+    "declarer": {
+      "hands": 988,
+      "tricksLostPerHand": 2.673,
+      "lead": 0,
+      "early": 1.498,
+      "late": 1.175,
+      "meanShortfall": 0.737
+    },
+    "defence": {
+      "hands": 988,
+      "tricksLostPerHand": 2.275,
+      "lead": 0.385,
+      "early": 0.991,
+      "late": 0.9
+    }
+  }
+}
