@@ -1,6 +1,9 @@
-import { SEATS, cardId, type Bid, type Card, type Hand, type PlayContext, type PublicBid, type Seat, type SkillLevel, type Suit } from "@contractplay/core";
+import { SEATS, cardId, type Bid, type Card, type DoubleDummySolver, type Hand, type PlayContext, type PublicBid, type Seat, type SkillLevel, type Suit } from "@contractplay/core";
 import { afterStrongNotrump, puppetStayman } from "./notrump.js";
 import { createBot } from "./player.js";
+import { endgameChoice } from "./dd/endgame.js";
+import { leadChoice, type LeadChoice } from "./lead.js";
+import { pimcChoice, type PimcOptions } from "./pimc.js";
 
 /**
  * Hints for a human player: what a call means, which call or card the Expert bot would choose, and why.
@@ -553,7 +556,52 @@ export async function suggestBid(hand: Hand, auction: readonly PublicBid[], seat
 }
 
 /** The card the Expert bot would play, and why. It follows standard technique; it does not see the other hands. */
-export async function suggestPlay(context: PlayContext): Promise<PlayHint> {
+/** What a play hint needs to follow Expert's simulated card play (the `sim` engine) instead of its rules. */
+export type SimulatedPlay = Readonly<{ doubleDummy: DoubleDummySolver; style: "SAYC" | "2/1"; pimc?: PimcOptions }>;
+
+const LEAD_REASONS: Readonly<Record<LeadChoice["why"], (suit: string) => string>> = {
+  directed: (suit) => `Lead ${suit}: partner's double of an artificial bid asked for this suit.`,
+  partner: (suit) => `Lead partner's suit, ${suit}.`,
+  sequence: (suit) => `Lead from your ${suit} sequence: it sets up tricks without giving one away.`,
+  long: (suit) => `Lead your long suit, ${suit}, to set up tricks in it; the auction doesn't point anywhere better.`,
+  singleton: (suit) => `Lead your singleton ${suit.replace(/s$/, "")} for a chance to ruff partner's return.`,
+  trump: () => "Lead a trump to cut down declarer's ruffs: the auction suggests dummy is short somewhere.",
+  safe: (suit) => `Lead ${suit}, the safest suit: it is the least likely to give declarer a trick.`
+};
+
+/** How a card did on the layouts the bot solved, as a hint reason. */
+function layoutReason(context: PlayContext, choice: Readonly<{ layouts: number; makes: number; tricks: number }>, kind: "likely" | "possible"): string {
+  const declaring = !!context.declarer && SEATS.indexOf(context.seat) % 2 === SEATS.indexOf(context.declarer) % 2;
+  const goal = declaring ? "makes" : "beats";
+  const layouts = `${choice.layouts} ${kind} layout${choice.layouts === 1 ? "" : "s"}`;
+  if (choice.makes > 0) return `${declaring ? "Makes" : "Beats"} the contract on ${choice.makes} of ${layouts} of the unseen cards.`;
+  const tricks = Math.round(choice.tricks * 10) / 10;
+  return `Takes the most tricks (${tricks} on average) across ${layouts} of the unseen cards; none of them ${goal} the contract.`;
+}
+
+/**
+ * The Expert hint for a card. With `simulated`, it follows the `sim` engine: the auction-reading opening lead, then the
+ * card that does best on layouts of the unseen cards that fit the auction and play, with how often it makes (or
+ * beats) the contract. It still uses only what the player can see.
+ */
+export async function suggestPlay(context: PlayContext, simulated?: SimulatedPlay): Promise<PlayHint> {
+  const rules = await rulesPlay(context);
+  if (!simulated) return rules;
+  const lead = leadChoice(context, simulated.style);
+  if (lead) return { card: lead.card, reason: LEAD_REASONS[lead.why](lead.suit) };
+  const endgame = endgameChoice(context, rules.card);
+  if (endgame) {
+    const reason = layoutReason(context, endgame, "possible");
+    return { card: endgame.card, reason: cardId(endgame.card) === cardId(rules.card) ? `${rules.reason} ${reason}` : reason };
+  }
+  const sampled = await pimcChoice(context, simulated.doubleDummy, rules.card, simulated.style, simulated.pimc);
+  if (!sampled) return rules;
+  const reason = layoutReason(context, sampled, "likely");
+  return { card: sampled.card, reason: sampled.overrides ? reason : `${rules.reason} ${reason}` };
+}
+
+/** The rules Expert's card and its reason. */
+async function rulesPlay(context: PlayContext): Promise<PlayHint> {
   const ledSuit = context.ledSuit ?? context.currentTrick[0]?.card.suit;
   let card = await createBot({ skill: "expert", biddingStyle: "SAYC" }).chooseCard(context);
   if (ledSuit && context.currentTrick.length && card.suit !== ledSuit && card.suit === context.trump) {

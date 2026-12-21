@@ -500,13 +500,15 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       const context = playContextFor(hintGame, seat);
       const suggestion = solver
         ? requestHint(context, solver).then((cards) => ({ cards, reason: "Recommended by the solver." }))
-        : suggestPlay(context).then(({ card, reason }) => ({ cards: [card], reason }));
+        // With Expert card play on Simulation, the hint is the simulated Expert's card and how it did on likely layouts.
+        : suggestPlay(context, botEngine === "sim" ? { doubleDummy: browserDoubleDummy(), style: biddingStyle } : undefined)
+          .then(({ card, reason }) => ({ cards: [card], reason }));
       suggestion.then(({ cards, reason }) => {
         if (!cancelled) setPlayHint({ game: hintGame, cardIds: new Set(cards.map(cardId)), reason });
       }).catch(failed);
     }
     return () => { cancelled = true; };
-  }, [hintGame, biddingStyle, solver, playAgainstBots, botsFinishing, userSeat, cast, botSkill, botAggression, ownCharacters]);
+  }, [hintGame, biddingStyle, solver, playAgainstBots, botsFinishing, userSeat, cast, botSkill, botAggression, botEngine, ownCharacters]);
 
   // The user may claim on their own play turn (as declarer, on dummy's turn too); not while bots finish or in review.
   const claimSeat = canShowHand && game?.phase === "play" ? claimSeatFor(game) : undefined;

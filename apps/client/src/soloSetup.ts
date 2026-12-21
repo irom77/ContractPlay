@@ -18,7 +18,7 @@ export type SoloSetup = Readonly<{ opponents: SoloOpponents; seat: Seat; botSkil
   botEngine: BotEngine }>;
 
 export const customCast: BotCast = { partner: "custom", left: "custom", right: "custom" };
-export const defaultSoloSetup: SoloSetup = { opponents: "bots", seat: "north", botSkill: "beginner", biddingStyle: "SAYC", gameMode: "auction", botAggression: "normal", cast: customCast, scoring: "rubber", botEngine: "rules" };
+export const defaultSoloSetup: SoloSetup = { opponents: "bots", seat: "north", botSkill: "beginner", biddingStyle: "SAYC", gameMode: "auction", botAggression: "normal", cast: customCast, scoring: "rubber", botEngine: "sim" };
 
 const setupKey = "contractplay.soloSetup";
 /** Scoring keeps the key it had before the rest of the setup was remembered. */
@@ -87,7 +87,9 @@ export function loadSoloSetup(storage: Pick<Storage, "getItem">): SoloSetup {
     ...(isRubberLimit(stored.maxHands) ? { maxHands: stored.maxHands } : {}),
     cast: readCast(stored.cast),
     scoring: read(storage, scoringKey) === "single" ? "single" : "rubber",
-    botEngine: pick<BotEngine>(stored.botEngine, ["rules", "sim"], defaultSoloSetup.botEngine)
+    // Stored as `expertPlay`: setups saved in 0.1.52 carry `botEngine: "rules"` from when Rules was the default, and
+    // ignoring that field lets them start on Simulation, the default since 0.1.53.
+    botEngine: pick<BotEngine>(stored.expertPlay, ["rules", "sim"], defaultSoloSetup.botEngine)
   };
 }
 
@@ -97,9 +99,9 @@ export function soloSetupStored(storage: Pick<Storage, "getItem">): boolean {
 }
 
 export function saveSoloSetup(storage: Pick<Storage, "setItem">, setup: SoloSetup): void {
-  const { scoring, ...rest } = setup;
+  const { scoring, botEngine, ...rest } = setup;
   try {
-    storage.setItem(setupKey, JSON.stringify(rest));
+    storage.setItem(setupKey, JSON.stringify({ ...rest, expertPlay: botEngine }));
     storage.setItem(scoringKey, scoring);
   } catch { /* the choice just won't be remembered */ }
 }

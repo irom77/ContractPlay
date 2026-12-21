@@ -5,6 +5,7 @@ import App from "../App.js";
 import type { StorageLike } from "@contractplay/persistence";
 import type { connectTable } from "../online/connection.js";
 import { saveIdentity } from "../online/identity.js";
+import type { SoloSetup } from "../soloSetup.js";
 import { EmailGate, Lobby } from "../online/Lobby.js";
 import type { AccountSession } from "../online/auth.js";
 import { OnlineTable } from "../online/OnlineTable.js";
@@ -41,11 +42,16 @@ function SoloPreviewScreen({ data }: { data: Extract<PreviewData, { kind: "solo"
     const storage = memoryStorage({ "contractplay.scoring": data.scoring,
       ...(data.partnerResults ? { "contractplay.partnerResults": JSON.stringify(data.partnerResults) } : {}),
       ...(data.ownCharacters ? { "contractplay.ownCharacters": JSON.stringify(data.ownCharacters) } : {}),
-      ...(data.soloSetup ? { "contractplay.soloSetup": JSON.stringify(data.soloSetup) } : {}) });
+      ...(data.soloSetup ? { "contractplay.soloSetup": storedSetup(data.soloSetup) } : {}) });
     saveSoloData(storage, data.data);
     return { storage, ...data.table };
   }, [data]);
   return <App preview={preview} />;
+}
+
+/** A preview's solo setup as `saveSoloSetup` stores it (Expert card play under `expertPlay`). */
+function storedSetup({ botEngine, ...rest }: Partial<SoloSetup>): string {
+  return JSON.stringify({ ...rest, ...(botEngine ? { expertPlay: botEngine } : {}) });
 }
 
 function PreviewScreen({ data, onIndex }: { data: PreviewData; onIndex: PreviewsProps["onIndex"] }) {
@@ -62,7 +68,7 @@ function OnlineScreen({ data }: { data: Exclude<PreviewData, { kind: "solo" | "a
     const store = memoryStorage({
       ...(data.kind === "table" && data.hints ? { "contractplay.hints": "on" } : {}),
       ...(data.kind === "table" && data.ownCharacters ? { "contractplay.ownCharacters": JSON.stringify(data.ownCharacters) } : {}),
-      ...(data.kind === "lobby" && data.soloSetup ? { "contractplay.soloSetup": JSON.stringify(data.soloSetup) } : {})
+      ...(data.kind === "lobby" && data.soloSetup ? { "contractplay.soloSetup": storedSetup(data.soloSetup) } : {})
     });
     saveIdentity(store, data.viewerName);
     return store;

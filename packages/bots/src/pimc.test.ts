@@ -4,6 +4,7 @@ import {
   type Card, type DoubleDummyPosition, type DoubleDummySolver, type GameState, type PlayContext
 } from "@contractplay/core";
 import { createBot } from "./player.js";
+import { suggestPlay } from "./hints.js";
 import { PIMC_DEFAULTS, distinctCards, pimcChoice } from "./pimc.js";
 import { tsDoubleDummy } from "./dd/tsSolver.js";
 import { seededRandom } from "./random.js";
@@ -143,4 +144,42 @@ describe("card play by sampling", () => {
     expect(first).toHaveLength(52);
     expect(await play()).toEqual(first);
   }, 30_000);
+
+  describe("hints that follow simulated play", () => {
+    it("explain the sampled card by how often it makes or beats the contract", async () => {
+      const context = await midHand(11, 3);
+      const choices = distinctCards(context);
+      const rules = (await suggestPlay(context)).card;
+      // `distinctCards` lists each group's lowest card, so the rules card's group is the last one at or below it.
+      const order = "23456789TJQKA";
+      const own = choices.filter((held) => held.suit === rules.suit && order.indexOf(held.rank) <= order.indexOf(rules.rank)).at(-1)!;
+      const other = choices.find((held) => cardId(held) !== cardId(own))!;
+      // A solver on which only `other` takes every trick left: the hint switches to it and says why.
+      const solver = fixedSolver((held) => (cardId(held) === cardId(other) ? context.hand.length : 0));
+      const hint = await suggestPlay(context, { doubleDummy: solver, style: "SAYC" });
+      expect(hint.card).toEqual(other);
+      const side = context.seat === "north" || context.seat === "south" ? "Makes" : "Beats";
+      expect(hint.reason).toBe(`${side} the contract on ${PIMC_DEFAULTS.samples} of ${PIMC_DEFAULTS.samples} likely layouts of the unseen cards.`);
+    });
+
+    it("keep the rules card and its reason when the sample agrees", async () => {
+      const context = await midHand(11, 3);
+      const rules = await suggestPlay(context);
+      const hint = await suggestPlay(context, { doubleDummy: fixedSolver(() => 0), style: "SAYC" });
+      expect(hint.card).toEqual(rules.card);
+      expect(hint.reason.startsWith(rules.reason)).toBe(true);
+      expect(hint.reason).toMatch(/Takes the most tricks \(0 on average\) across 20 likely layouts of the unseen cards; none of them (makes|beats) the contract\.$/);
+    });
+
+    it("give the auction-reading opening lead with its reason", async () => {
+      // West leads against North's 2♦ after partner East overcalled 1♥.
+      const hand = ["S8", "S4", "S2", "HQ", "H7", "D9", "D7", "D5", "D3", "CJ", "C8", "C6", "C2"].map(card);
+      const auction = ["1diamonds", "1hearts", "pass", "pass", "2diamonds", "pass", "pass", "pass"]
+        .map((bid, index) => ({ seat: SEATS[index % 4]!, bid: bid as never }));
+      const context: PlayContext = { seat: "west", hand, currentTrick: [], played: [], tricks: [], declarer: "north", trump: "diamonds",
+        contract: { level: 2, strain: "diamonds", declarer: "north", doubled: 0 }, auction };
+      const hint = await suggestPlay(context, { doubleDummy: fixedSolver(() => 0), style: "SAYC" });
+      expect(hint).toEqual({ card: card("HQ"), reason: "Lead partner's suit, hearts." });
+    });
+  });
 });

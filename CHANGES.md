@@ -1,5 +1,10 @@
 # Changes
 
+## 0.1.53 - 2026-12-21
+
+- Solo's **Expert card play** is now **Simulation (stronger)** by default, so Expert bots plan their cards out of the box. Everyone starts on Simulation with this release, including players who saw Rules as the default in 0.1.52. To go back, choose **Rules** in the lobby's Play panel or solo Settings.
+- With Simulation on, solo Hints follow the simulated Expert. A card hint says how often the card makes (or, defending, beats) the contract, for example "Makes the contract on 17 of 20 likely layouts of the unseen cards". When the rules agree, their reason comes first. An opening-lead hint gives the lead the auction points to, with why ("Lead partner's suit, hearts."). Online tables still give the rules hint.
+
 ## 0.1.52 - 2026-12-21
 
 - Solo has a new setting, **Expert card play**, in the lobby's Play panel and in solo Settings. Choose **Simulation (stronger)** and Expert bots plan each card: they deal 20 likely layouts of the cards they can't see, solve each double dummy, and play the card that makes or beats the contract most often. In offline matches they won about 4 IMPs a board against the Rules Expert, giving away well under half as many tricks as declarer. They still see only their own cards and dummy. A card can take up to about a second to choose. It applies to bots at Expert skill (custom Expert bots and Patient Pat, Sharp Kim and Daring Dex); other bots, online tables and Hints keep the rules. The default stays **Rules**.

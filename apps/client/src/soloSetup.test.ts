@@ -10,14 +10,14 @@ const memory = (entries: Record<string, string> = {}) => {
 const broken = { getItem: (): string | null => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } };
 
 describe("solo setup storage", () => {
-  it("defaults to bots, North, Beginner, SAYC, auction, Normal, rubber, rules card play", () => {
-    expect(loadSoloSetup(memory())).toEqual({ opponents: "bots", seat: "north", botSkill: "beginner", biddingStyle: "SAYC", gameMode: "auction", botAggression: "normal", cast: customCast, scoring: "rubber", botEngine: "rules" });
+  it("defaults to bots, North, Beginner, SAYC, auction, Normal, rubber, simulated Expert card play", () => {
+    expect(loadSoloSetup(memory())).toEqual({ opponents: "bots", seat: "north", botSkill: "beginner", biddingStyle: "SAYC", gameMode: "auction", botAggression: "normal", cast: customCast, scoring: "rubber", botEngine: "sim" });
     expect(defaultSoloSetup).toEqual(loadSoloSetup(memory()));
   });
 
   it("round-trips every field", () => {
     const storage = memory();
-    const setup = { opponents: "manual", seat: "west", botSkill: "expert", biddingStyle: "2/1", gameMode: "minibridge", botAggression: "aggressive", cast: { partner: "bea", left: "custom", right: "tess" }, scoring: "single", botEngine: "sim" } as const;
+    const setup = { opponents: "manual", seat: "west", botSkill: "expert", biddingStyle: "2/1", gameMode: "minibridge", botAggression: "aggressive", cast: { partner: "bea", left: "custom", right: "tess" }, scoring: "single", botEngine: "rules" } as const;
     saveSoloSetup(storage, setup);
     expect(loadSoloSetup(storage)).toEqual(setup);
     expect(storage.getItem("contractplay.scoring")).toBe("single");
@@ -72,8 +72,10 @@ describe("solo setup storage", () => {
     expect(botSettingsAt(setup, "east", "south", []).engine).toBe("sim");
     expect(botSettingsAt(setup, "north", "south", []).engine).toBe("rules");
     expect(botSettingsAt({ ...setup, botSkill: "advanced" }, "east", "south", []).engine).toBe("rules");
-    expect(loadSoloSetup(memory({ "contractplay.soloSetup": '{"botEngine":"sim"}' }))).toEqual({ ...defaultSoloSetup, botEngine: "sim" });
-    expect(loadSoloSetup(memory({ "contractplay.soloSetup": '{"botEngine":"ben"}' })).botEngine).toBe("rules");
+    expect(loadSoloSetup(memory({ "contractplay.soloSetup": '{"expertPlay":"rules"}' }))).toEqual({ ...defaultSoloSetup, botEngine: "rules" });
+    expect(loadSoloSetup(memory({ "contractplay.soloSetup": '{"expertPlay":"ben"}' })).botEngine).toBe("sim");
+    // 0.1.52 saved `botEngine: "rules"` while Rules was the default; that no longer holds anyone back from Simulation.
+    expect(loadSoloSetup(memory({ "contractplay.soloSetup": '{"botEngine":"rules"}' })).botEngine).toBe("sim");
   });
 
   const gina: OwnCharacter = { id: "own-abc123", name: "Gentle Gina", blurb: "Never doubles.", skill: "advanced",

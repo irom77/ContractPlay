@@ -151,7 +151,7 @@ The original sketch:
 - **Rules levels:** the lead heuristics can ship to Expert as a rules improvement, with a version bump, a CHANGES entry and an `explainPlay` reason for each lead.
 
 ### Phase 4: PIMC card play (`sim` engine)
-**Status (2026-12-21): done; offered in solo as "Expert card play: Simulation (stronger)".**
+**Status (2026-12-21): done. Offered in solo as "Expert card play: Simulation (stronger)" in 0.1.52, and the default since 0.1.53, with simulated Hints.**
 - **Interface:** `DoubleDummySolver.scoreCards(positions)` in `core/bots.ts`. Each `DoubleDummyPosition` holds every seat's remaining cards, the trump, the leader and the trick in progress. The answer is each legal card's tricks for the side to play, keyed by `cardId`, or undefined for a position it could not solve. The solver is passed to `createBot(config, { doubleDummy, pimc })`, so `BotConfig` stays plain data.
 - **Implementations:**
   - `tsDoubleDummy` (pure TS, with a node budget), for tests and for the Worker later;
@@ -170,9 +170,14 @@ The original sketch:
   - Node timing under heavy load: p95 0.3 s and p99 1.2 s per card.
   - All acceptance rows pass. Latency still needs measuring on real phones.
 - **In the app:** a solo setting, "Expert card play", with Rules or Simulation (stronger). It applies to bots at Expert skill only (custom Expert bots and Expert characters), and benchmark practice always uses rules. Online tables and the benchmark ladder still use rules (Phase 6).
+- **Hints (0.1.53):** `suggestPlay(context, { doubleDummy, style })` follows the `sim` engine.
+  - At the opening lead it gives the auction-reading lead and its reason.
+  - With 5 tricks or fewer it gives the endgame card, saying how often it makes the contract "on N of M possible layouts".
+  - Otherwise it gives the PIMC card, saying "Makes (Beats) the contract on N of 20 likely layouts of the unseen cards". When the rules card stands, its rules reason comes first.
+  - The solo setting is stored as `expertPlay`, so setups saved in 0.1.52 with `botEngine: "rules"` move to the new default.
 - **Not done:**
-  - Hints and `explainPlay` still explain the rules card, so there is no "Makes the contract on 17 of 20 likely layouts" yet.
   - There is no 50-layout mode when time allows.
+  - Online hints still use the rules.
   - Expert's bidding is unchanged.
 
 The original sketch:
