@@ -1,5 +1,5 @@
-import { env, evictDurableObject, runInDurableObject } from "cloudflare:test";
-import { beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { abortAllDurableObjects, env, evictDurableObject, runInDurableObject } from "cloudflare:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { PROTOCOL_VERSION } from "@contractplay/protocol";
 import type { ServerMessage, TableView } from "@contractplay/protocol";
 import { createTable, type TableState } from "@contractplay/table";
@@ -31,6 +31,8 @@ beforeAll(async () => {
   await env.DB.exec(sql(playerRatingMigration));
   await env.DB.exec(sql(publicPlayerIdsMigration));
 });
+// Stop tables still playing bot turns or alarms, so none of their work outlives the file's environment.
+afterAll(() => abortAllDurableObjects());
 beforeEach(async () => {
   await env.DB.batch(["player_rating_snapshots", "player_rating_results", "deal_results", "archived_deals", "sessions", "account_player_identities", "accounts"].map((name) => env.DB.prepare(`DELETE FROM ${name}`)));
 });
