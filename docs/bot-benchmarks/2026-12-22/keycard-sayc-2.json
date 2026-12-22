@@ -1,0 +1,126 @@
+{
+  "schema": "contractplay-keycard-bench-v1",
+  "config": {
+    "deals": 60000,
+    "seed": 20261223,
+    "style": "SAYC",
+    "simulate": false
+  },
+  "auctionsChanged": 77,
+  "contractsChanged": 18,
+  "imps": 50,
+  "ci95": [
+    -42,
+    142
+  ],
+  "rows": [
+    {
+      "deal": 2567,
+      "plain": "6H",
+      "keyCards": "7H",
+      "imps": 11
+    },
+    {
+      "deal": 5710,
+      "plain": "6NT",
+      "keyCards": "6H",
+      "imps": 0
+    },
+    {
+      "deal": 7122,
+      "plain": "6D",
+      "keyCards": "6NT",
+      "imps": 2
+    },
+    {
+      "deal": 13791,
+      "plain": "6H",
+      "keyCards": "5H",
+      "imps": 11
+    },
+    {
+      "deal": 21826,
+      "plain": "7H",
+      "keyCards": "6H",
+      "imps": 3
+    },
+    {
+      "deal": 24202,
+      "plain": "6D",
+      "keyCards": "4NT",
+      "imps": -9
+    },
+    {
+      "deal": 27457,
+      "plain": "6D",
+      "keyCards": "4NT",
+      "imps": -9
+    },
+    {
+      "deal": 29148,
+      "plain": "6D",
+      "keyCards": "4NT",
+      "imps": -12
+    },
+    {
+      "deal": 33441,
+      "plain": "6H",
+      "keyCards": "5H",
+      "imps": 2
+    },
+    {
+      "deal": 35432,
+      "plain": "6D",
+      "keyCards": "4NT",
+      "imps": 13
+    },
+    {
+      "deal": 35573,
+      "plain": "6D",
+      "keyCards": "6NT",
+      "imps": 18
+    },
+    {
+      "deal": 37779,
+      "plain": "6C",
+      "keyCards": "5NT",
+      "imps": 13
+    },
+    {
+      "deal": 40268,
+      "plain": "6S",
+      "keyCards": "5S",
+      "imps": 3
+    },
+    {
+      "deal": 44893,
+      "plain": "6D",
+      "keyCards": "6NT",
+      "imps": 2
+    },
+    {
+      "deal": 48636,
+      "plain": "7H",
+      "keyCards": "6H",
+      "imps": 17
+    },
+    {
+      "deal": 49529,
+      "plain": "6NT",
+      "keyCards": "6C",
+      "imps": -17
+    },
+    {
+      "deal": 55640,
+      "plain": "6S",
+      "keyCards": "6H",
+      "imps": 15
+    },
+    {
+      "deal": 59214,
+      "plain": "7S",
+      "keyCards": "6S",
+      "imps": -13
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+{
+  "schema": "contractplay-keycard-bench-v1",
+  "config": {
+    "deals": 60000,
+    "seed": 20261223,
+    "style": "2/1",
+    "simulate": false
+  },
+  "auctionsChanged": 76,
+  "contractsChanged": 16,
+  "imps": 8,
+  "ci95": [
+    -78,
+    94
+  ],
+  "rows": [
+    {
+      "deal": 2567,
+      "plain": "6H",
+      "keyCards": "7H",
+      "imps": 11
+    },
+    {
+      "deal": 7122,
+      "plain": "6D",
+      "keyCards": "6NT",
+      "imps": 2
+    },
+    {
+      "deal": 13791,
+      "plain": "6H",
+      "keyCards": "5H",
+      "imps": 11
+    },
+    {
+      "deal": 24202,
+      "plain": "6D",
+      "keyCards": "4NT",
+      "imps": -9
+    },
+    {
+      "deal": 25940,
+      "plain": "7H",
+      "keyCards": "6H",
+      "imps": 3
+    },
+    {
+      "deal": 27457,
+      "plain": "6D",
+      "keyCards": "4NT",
+      "imps": -9
+    },
+    {
+      "deal": 29148,
+      "plain": "6D",
+      "keyCards": "4NT",
+      "imps": -12
+    },
+    {
+      "deal": 35432,
+      "plain": "6D",
+      "keyCards": "4NT",
+      "imps": 13
+    },
+    {
+      "deal": 35573,
+      "plain": "6D",
+      "keyCards": "6NT",
+      "imps": 18
+    },
+    {
+      "deal": 40268,
+      "plain": "6S",
+      "keyCards": "5S",
+      "imps": 3
+    },
+    {
+      "deal": 44893,
+      "plain": "6D",
+      "keyCards": "6NT",
+      "imps": 2
+    },
+    {
+      "deal": 44987,
+      "plain": "7D",
+      "keyCards": "6D",
+      "imps": -13
+    },
+    {
+      "deal": 47516,
+      "plain": "6H",
+      "keyCards": "5H",
+      "imps": 3
+    },
+    {
+      "deal": 49529,
+      "plain": "6NT",
+      "keyCards": "6C",
+      "imps": -17
+    },
+    {
+      "deal": 55640,
+      "plain": "6S",
+      "keyCards": "6H",
+      "imps": 15
+    },
+    {
+      "deal": 59214,
+      "plain": "7S",
+      "keyCards": "6S",
+      "imps": -13
+    }
+  ]
+}

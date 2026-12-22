@@ -1,5 +1,6 @@
 import { SEATS, cardId, type Bid, type Card, type DoubleDummySolver, type Hand, type PlayContext, type PublicBid, type Seat, type SkillLevel, type Suit } from "@contractplay/core";
 import { afterStrongNotrump, puppetStayman } from "./notrump.js";
+import { explainKeyCards } from "./keycard.js";
 import { createBot } from "./player.js";
 import { endgameChoice } from "./dd/endgame.js";
 import { leadChoice, type LeadChoice } from "./lead.js";
@@ -59,11 +60,14 @@ export function highCardPoints(hand: Hand): number {
 
 /**
  * The meaning of the call at `index` in `auction`, judged from the calls made before it. `skill` is the level of the
- * player who made the call: only Expert uses splinters, Reverse Drury and Lebensohl.
+ * player who made the call: only Expert uses splinters, Reverse Drury and Lebensohl. `keyCards` says whether the
+ * caller's pair plays key-card Blackwood (see `keycard.ts`) instead of plain Blackwood.
  */
-export function explainBid(auction: readonly PublicBid[], index: number, style: HintStyle = "SAYC", skill: SkillLevel = "expert", partnerSkill = skill): string {
+export function explainBid(auction: readonly PublicBid[], index: number, style: HintStyle = "SAYC", skill: SkillLevel = "expert", partnerSkill = skill, keyCards = false): string {
   const entry = auction[index];
   if (!entry) return "";
+  const keyCard = keyCards ? explainKeyCards(auction, index, style) : undefined;
+  if (keyCard) return keyCard;
   const prior = auction.slice(0, index);
   const me = entry.seat;
   const partner = partnerOf(me);
@@ -550,9 +554,9 @@ export function explainPlay(context: PlayContext, card: Card): string {
 }
 
 /** The call the Expert bot would make with this hand, and what that call means. */
-export async function suggestBid(hand: Hand, auction: readonly PublicBid[], seat: Seat, style: HintStyle = "SAYC", partnerSkill: SkillLevel = "expert"): Promise<BidHint> {
-  const bid = await createBot({ skill: "expert", partnerSkill, biddingStyle: style }).chooseBid(hand, auction, seat);
-  return { bid, reason: explainBid([...auction, { seat, bid }], auction.length, style, "expert", partnerSkill) };
+export async function suggestBid(hand: Hand, auction: readonly PublicBid[], seat: Seat, style: HintStyle = "SAYC", partnerSkill: SkillLevel = "expert", keyCards = false): Promise<BidHint> {
+  const bid = await createBot({ skill: "expert", partnerSkill, biddingStyle: style, keyCards }).chooseBid(hand, auction, seat);
+  return { bid, reason: explainBid([...auction, { seat, bid }], auction.length, style, "expert", partnerSkill, keyCards) };
 }
 
 /** The card the Expert bot would play, and why. It follows standard technique; it does not see the other hands. */

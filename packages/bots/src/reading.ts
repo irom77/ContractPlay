@@ -1,5 +1,4 @@
-import { isGame, isMajor, isSuit, levelOf, rank, type Style, type Token } from "./auction.js";
-import { isBlackwood } from "./inference.js";
+import { isGame, isMajor, isSuit, levelOf, rank, type Letter, type Style, type Token } from "./auction.js";
 
 /** The forcing status of each call in the bots' system, for `meaning.ts` and the belief state (`belief.ts`). */
 
@@ -10,6 +9,71 @@ export type Forcing = "none" | "oneRound" | "game";
 export type Reading = Readonly<{ forcing: Forcing; artificial: boolean }>;
 export const natural = (forcing: Forcing = "none"): Reading => ({ forcing, artificial: false });
 const artificial = (forcing: Forcing): Reading => ({ forcing, artificial: true });
+
+/**
+ * The trump suit the 4NT at `at` asks for key cards in, or undefined when it is not an ask (a quantitative raise of
+ * notrump). Read from the public auction only, so both partners always agree: opener's major after Jacoby 2NT or a
+ * splinter, and a weak two after the 2NT ask; else a suit both partners bid naturally, else the last natural suit of
+ * the partner being asked, else the asker's own.
+ */
+export function askTrump(tokens: readonly Token[], at: number, style: Style): Letter | undefined {
+  if (tokens[at] !== "4N") return undefined;
+  const calls = tokens.map((token, index) => ({ token, index })).filter(({ token, index }) => index < at && index % 2 === at % 2 && token !== "P");
+  const opening = tokens[0]!;
+  const response = tokens[2];
+  if (at % 2 === 0 && isSuit(opening[1]) && response && tokens[1] === "P") {
+    const major = levelOf(opening) === 1 && isMajor(opening[1]);
+    const splinter = isSuit(response[1]) && response[1] !== opening[1] && (response === "4C" || response === "4D" || (opening === "1H" && response === "3S"));
+    if (major && (response === "2N" || splinter)) return opening[1];
+    if (/^2[DHS]$/.test(opening) && response === "2N") return opening[1];
+  }
+  const partnersLast = calls.filter(({ token, index }) => rank(token) > 0 && index % 4 !== at % 4).at(-1);
+  if (partnersLast?.token[1] === "N") return undefined;
+  const theirs = new Set(tokens.filter((token, index) => index < at && index % 2 !== at % 2 && rank(token) > 0).map((token) => token[1]));
+  const suits = (asker: boolean): Letter[] => calls
+    .filter(({ token, index }) => (index % 4 === at % 4) === asker && rank(token) > 0 && !theirs.has(token[1]) && !readCall(tokens, index, style, false).artificial)
+    .map(({ token }) => token[1]).filter((strain): strain is Letter => isSuit(strain));
+  const asked = suits(true), replied = suits(false);
+  // Responder's 4NT with no suit of its own over a notrump opening (after Stayman or a transfer) is quantitative.
+  if (at % 4 === 2 && /^[12]N$/.test(opening) && asked.length === 0) return undefined;
+  return [...asked].reverse().find((suit) => replied.includes(suit)) ?? replied.at(-1) ?? asked.at(-1);
+}
+
+/** Our side's key-card conversation: where 4NT asked, the trump suit, and our side's calls since, the reply first. */
+export type KeyCardAsk = Readonly<{ at: number; trump: Letter; calls: readonly Token[] }>;
+
+/**
+ * The key-card ask still being answered by the side to act at `turn`, or undefined when there is none or the
+ * opponents have bid over it. A double does not end it.
+ */
+export function keyCardAsk(tokens: readonly Token[], turn: number, style: Style): KeyCardAsk | undefined {
+  let at = turn - 2;
+  while (at >= 0 && tokens[at] !== "4N") at -= 2;
+  if (at < 0) return undefined;
+  if (tokens.slice(at, turn).some((token, offset) => offset % 2 === 1 && token !== "P" && token !== "X")) return undefined;
+  const trump = askTrump(tokens, at, style);
+  return trump && { at, trump, calls: tokens.slice(at + 2, turn).filter((_, offset) => offset % 2 === 0) };
+}
+
+/** The ask for the trump queen after a 5C or 5D reply: the cheapest suit bid that is not trumps. */
+export function queenAsk(reply: Token, trump: Letter): Token | undefined {
+  if (reply !== "5C" && reply !== "5D") return undefined;
+  const next = reply === "5C" ? "D" : "H";
+  return next !== trump ? `5${next}` : reply === "5C" ? "5H" : "5S";
+}
+
+/** What a call in a key-card conversation does. */
+export type KeyCardStep = "reply" | "queenAsk" | "queenReply" | "kingAsk" | "kingReply" | "place";
+
+export function keyCardStep({ trump, calls }: KeyCardAsk, token: Token): KeyCardStep {
+  if (calls.length === 0) return /^5[CDHS]$/.test(token) ? "reply" : "place";
+  const kingAskNow = token === "5N" && isMajor(trump) && calls.length % 2 === 1;
+  if (calls.length === 1) return token === queenAsk(calls[0]!, trump) ? "queenAsk" : kingAskNow ? "kingAsk" : "place";
+  const last = calls.at(-1)!;
+  if (calls.length === 2 && last === queenAsk(calls[0]!, trump)) return "queenReply";
+  if (last === "5N" && calls.length % 2 === 0 && isMajor(trump)) return /^6[CDHS]$/.test(token) ? "kingReply" : "place";
+  return kingAskNow && calls.length === 3 && calls[1] !== "5N" ? "kingAsk" : "place";
+}
 
 /**
  * The forcing status of the live call at `index` of `tokens` (the auction from the opening on, with every seat's
@@ -34,11 +98,14 @@ export function readCall(tokens: readonly Token[], index: number, style: Style, 
   const rho = before.at(-1);
   const ourSuits = new Set([...own, ...partners].filter((other) => rank(other) > 0 && isSuit(other[1])).map((other) => other[1]!));
 
-  // Ace and king asks, and their answers.
-  if (token === "4N" && ourSuits.size > 0 && isBlackwood(own, partners)) return artificial("oneRound");
-  if (token === "5N" && own.at(-1) === "4N" && isBlackwood(own.slice(0, -1), partners)) return artificial("oneRound");
-  if (rho === "P" && partners.at(-1) === "4N" && /^5[CDHS]$/.test(token) && isBlackwood(partners.slice(0, -1), own)) return artificial("none");
-  if (rho === "P" && partners.at(-1) === "5N" && partners.at(-2) === "4N" && /^6[CDHS]$/.test(token)) return artificial("none");
+  // Key-card asks and their answers.
+  if (token === "4N" && askTrump(tokens, index, style)) return artificial("oneRound");
+  const ask = keyCardAsk(tokens, index, style);
+  if (ask && rank(token) > 0) {
+    const step = keyCardStep(ask, token);
+    if (step === "queenAsk" || step === "kingAsk") return artificial("oneRound");
+    return step === "place" ? natural() : artificial("none");
+  }
 
   if (index === 0) return token === "2C" ? artificial("oneRound") : natural();
 

@@ -42,7 +42,11 @@ export const TRAIT_PRESETS: Readonly<Record<Aggression, BotTraits>> = {
  */
 export type BotEngine = "rules" | "sim";
 export const BOT_ENGINES: readonly BotEngine[] = ["rules", "sim"];
-export type BotConfig = Readonly<{ skill: SkillLevel; partnerSkill?: SkillLevel; biddingStyle: BiddingStyle; aggression?: Aggression; traits?: Partial<BotTraits>; engine?: BotEngine }>;
+/**
+ * `keyCards` says whether this bot and its partner play Roman Key Card Blackwood instead of plain ace-asking
+ * Blackwood. Missing means yes for a `sim` Expert whose partner is also Expert, and no otherwise.
+ */
+export type BotConfig = Readonly<{ skill: SkillLevel; partnerSkill?: SkillLevel; biddingStyle: BiddingStyle; aggression?: Aggression; traits?: Partial<BotTraits>; engine?: BotEngine; keyCards?: boolean }>;
 
 /** The dials a bot plays with: its aggressiveness preset, then each dial its config sets. */
 export function resolveTraits(config: Pick<BotConfig, "aggression" | "traits">): BotTraits {

@@ -1,5 +1,12 @@
 # Changes
 
+## 0.1.55 - 2026-12-22
+
+- In solo, Expert bots on **Simulation** now play **key-card Blackwood** (1430) with each other, and with you when your partner is one. 4NT asks for five key cards, the four aces and the king of trumps: 5♣ shows one or four, 5♦ none or three, 5♥ two without the queen of trumps, and 5♠ two with it. After 5♣ or 5♦, the cheapest suit other than trumps asks for the queen. 5NT asks for side-suit kings when a major is agreed. Call explanations and bid hints follow the same answers.
+- Before bidding a slam they found by simulation, these bots usually ask for key cards first, and stop in five when too much is missing.
+- These bots now read 4NT after Stayman or a transfer as an invitation to 6NT. They used to answer it with aces and could land in a suit nobody held.
+- Bots set to Rules, weaker bots, pairs with a weaker partner and online tables keep plain Blackwood.
+
 ## 0.1.54 - 2026-12-21
 
 - With **Expert card play** on **Simulation** (the solo default), Expert bots now judge game and slam the same way they plan their cards. Before passing partner's part-score, or partner's game, a bot deals 20 likely sets of the other hands that fit the auction, solves each double dummy, and bids game (or slam) when it pays on average. In offline matches this gained about 0.2 IMPs a board, mostly from games and slams the rules missed. A bidding decision can take up to about a second.

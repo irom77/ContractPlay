@@ -3,6 +3,7 @@ import { createView, gameLevel, isGame, levelOf, partnerOf, rank, toBid, type St
 import { beliefFrom, sampleLayouts } from "./belief.js";
 import { forcedToBid } from "./meaning.js";
 import { seededRandom } from "./random.js";
+import { keyCardAsk } from "./reading.js";
 
 /**
  * Game and slam decisions by simulation, for the `sim` engine. At the points where the rule bots most often lose
@@ -52,6 +53,8 @@ export async function simulatedBid(
   const { tokens } = v;
   const turn = tokens.length;
   if (!v.last || !v.lastIsOurs || tokens[turn - 1] !== "P") return undefined;
+  // After our 4NT ask the asker has placed the contract knowing the aces, which the sampled layouts do not.
+  if (keyCardAsk(tokens, turn, style)) return undefined;
   const lastAt = tokens.lastIndexOf(v.last);
   if (tokens.slice(lastAt).some((token) => token === "X" || token === "R")) return undefined;
   // The partner whose call is last must be partner: my own last contract would already have been passed out.

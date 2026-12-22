@@ -11,5 +11,6 @@ export { auctionBounds, beliefFrom, cardHcp, fits, sampleLayouts, type Belief, t
 export { chooseLead, leadChoice, type LeadChoice } from "./lead.js";
 export { PIMC_DEFAULTS, distinctCards, pimcChoice, type PimcChoice, type PimcOptions } from "./pimc.js";
 export { ddPosition, tsDoubleDummy } from "./dd/tsSolver.js";
+export { explainKeyCards, keyCardCall } from "./keycard.js";
 export { forcedToBid, meaningOf, readCall, type BidMeaning, type Forcing } from "./meaning.js";
 export { SIM_BID_DEFAULTS, simulatedBid, type SimBidChoice, type SimBidOptions } from "./simBid.js";

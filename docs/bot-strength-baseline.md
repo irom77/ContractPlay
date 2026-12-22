@@ -159,3 +159,19 @@ Bidding losses against double-dummy par, SAYC seed 20261220, count over 1000 boa
 - **The belief needed maximums first.** A first version had no limits for limited calls and also stopped short of the rules' games. Its samples gave partner about 2.5 points too many when it raised to game, and the match was flat (+0.00 [−0.18, +0.18]).
 - **Stopping short of the rules' games loses.** On 1200 auctions, the stops the simulation wanted predicted +2.0 IMPs each but lost 1.3, because the games made 94% of the time. Raising predicted +1.9 and gained 1.1, so only raising is used.
 - **Forcing and strong-pass fixes are correctness, not strength:** they change about 2 boards in 1000.
+
+## Phase 5: key-card Blackwood (2026-12-22)
+
+`sim` Expert pairs now play Roman Key Card Blackwood, 1430 (`packages/bots/src/keycard.ts`), with the trump suit read from the public auction (`askTrump` in `reading.ts`). 4NT comes up in about 1 deal in 400, so the usual 1000-board match cannot measure it. `scripts/keycard-bench.mjs` bids many deals both ways, and scores double dummy the ones it changes. Its JSON is in [`bot-benchmarks/2026-12-22/`](bot-benchmarks/2026-12-22/).
+
+| Key cards vs plain Blackwood | Deals | Contracts changed | IMPs | 95% CI |
+|---|---|---|---|---|
+| Rules bidding, SAYC | 240,000 | 79 | **+242** | [+48, +436] |
+| Rules bidding, 2/1 | 240,000 | 86 | +174 | [−33, +381] |
+| With simulated bidding, both styles, vs the 0.1.54 build | 22,042 | 11 | +75 | [−7, +157] |
+
+- **Gain per change, not per board.** Key cards win about 2.5 IMPs on each contract they change, but that is only about 0.001 IMPs a board with rules bidding and 0.003 with simulated bidding. They do not close the gap to the plan's +0.3 target.
+- **Simulated slams that ask first:** 90 of the 22,042 deals. 81 still reached six, 7 stopped in five (+76 IMPs) and 2 went on to seven (−4).
+- **Much of the rules gain is 4NT over notrump.** After Stayman or a transfer, 4NT was answered as an ace ask with Stayman's 2♦ taken as trumps. It is now quantitative.
+- **Grand slam threshold:** 29, 31 and 33 combined points gave +439, +430 and +385 IMPs on the same 300,000 deals, which is within noise. The bots use 31.
+- **Conformance** (10,000 deals a style): still 99.1%, with no forcing passes, the queen and king asks included.

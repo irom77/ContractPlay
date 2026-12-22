@@ -221,7 +221,13 @@ The original sketch:
   - Bid-only, Expert + sim vs Expert: SAYC +0.11 [−0.05, +0.27] and +0.19 [+0.03, +0.36] on two seeds of 1000 boards; 2/1 +0.13 [−0.04, +0.29]. Missed games fall about 28% and missed slams 10%; overbids rise. That misses the +0.3 gate.
   - In real play (both sides Expert + sim, only the candidate bidding by simulation; `--bid-sim candidate --skip-equal`): +0.16 [−0.02, +0.33] and +0.21 [+0.05, +0.38] on the same two seeds, about +0.18 a board pooled [+0.06, +0.30]. About 11% of boards differ. The gain is real but below the gate, and ships with the `sim` engine (solo's Simulation).
   - Time: about 20 ms a full-deal solve in Node, so 0.4–0.8 s a decision (20 or 40 solves). The browser solver's 1.2 s budget applies.
-- **Not done:** RKCB, `knownValues` from partner's range, competitive decisions by simulation, `explainBid` from `meaningOf`, simulated bid hints, and the vulnerability in `chooseBid`.
+- **Key-card Blackwood (0.1.55, 2026-12-22):** `keycard.ts`, for `sim` Expert pairs (`BotConfig.keyCards` overrides it).
+  - 1430 replies, a queen ask, and a king ask when a major is agreed. The layer settles every call after 4NT until an opponent bids, and simulation no longer raises the asker's sign-off.
+  - `askTrump` reads the agreed suit from the public auction: opener's major after Jacoby 2NT or a splinter, and no suit (a quantitative 4NT) after Stayman or a transfer.
+  - A slam found by simulation asks first when every reply is safe and the hand has no void.
+  - Hints and call explanations follow it. Rules bots, weaker partners, online tables and the ladder keep plain Blackwood.
+  - About +2.5 IMPs per contract changed (+416 over 480,000 deals), but 4NT is so rare that this is about 0.001 IMPs a board, or 0.003 with simulated bidding.
+- **Not done:** `knownValues` from partner's range, competitive decisions by simulation, `explainBid` from `meaningOf`, simulated bid hints, and the vulnerability in `chooseBid`.
 
 The original sketch:
 - `packages/bots/src/meaning.ts`:

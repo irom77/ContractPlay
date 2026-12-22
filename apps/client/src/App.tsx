@@ -474,9 +474,11 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   const canShowHand = !isReviewing && !!game && !!actor &&
     (game.phase === "auction" || game.phase === "contract-choice" || game.phase === "play") &&
     !botsFinishing && (!playAgainstBots || actor === userSeat || userControlsDeclaringSide);
-  // Hints are worked out for the position the user is about to act in, and dropped as soon as the position changes.
   const biddingSkill = (seat: Seat) => playAgainstBots && (seat !== userSeat || botsFinishing)
     ? botSettingsAt({ cast, botSkill, botAggression }, seat, userSeat, ownCharacters).skill : "expert";
+  // A pair of Expert bots on Simulation, or the player and such a partner, plays key-card Blackwood.
+  const keyCardPair = (seat: Seat) => playAgainstBots && botEngine === "sim" && biddingSkill(seat) === "expert" && biddingSkill(partnerOf(seat)) === "expert";
+  // Hints are worked out for the position the user is about to act in, and dropped as soon as the position changes.
   const hintGame = hintsOn && canShowHand ? game : undefined;
   const visibleBidHint = hintGame && bidHint?.game === hintGame ? bidHint : undefined;
   const visibleHint = hintGame && playHint?.game === hintGame ? playHint : undefined;
@@ -493,7 +495,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     const seat = hintGame.currentActor;
     const failed = () => { if (!cancelled) setMessage("Unable to get a hint. Please try again."); };
     if (hintGame.phase === "auction") {
-      suggestBid(hintGame.hands[seat], hintGame.auction, seat, biddingStyle, biddingSkill(partnerOf(seat))).then((suggestion) => {
+      suggestBid(hintGame.hands[seat], hintGame.auction, seat, biddingStyle, biddingSkill(partnerOf(seat)), keyCardPair(seat)).then((suggestion) => {
         if (!cancelled && isCallAvailable(hintGame, suggestion.bid)) setBidHint({ game: hintGame, ...suggestion });
       }).catch(failed);
     } else if (hintGame.phase === "play") {
@@ -1387,14 +1389,14 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
           hintedBid={visibleBidHint?.bid}
           hintedCards={visibleHint?.cardIds}
           confirmCalls={confirmCallsOn ? {
-            meaning: (bid) => explainBid([...shownGame.auction, { seat: shownGame.currentActor, bid }], shownGame.auction.length, biddingStyle, "expert", biddingSkill(partnerOf(shownGame.currentActor)))
+            meaning: (bid) => explainBid([...shownGame.auction, { seat: shownGame.currentActor, bid }], shownGame.auction.length, biddingStyle, "expert", biddingSkill(partnerOf(shownGame.currentActor)), keyCardPair(shownGame.currentActor))
           } : undefined}
           explainCall={{
             shown: shownExplanation,
             onToggle: (index) => setExplainedCall(shownExplanation === index ? undefined : { key: callsKey, index }),
             text: (index) => {
               const seat = shownGame.auction[index]!.seat;
-              return explainBid(shownGame.auction, index, biddingStyle, biddingSkill(seat), biddingSkill(partnerOf(seat)));
+              return explainBid(shownGame.auction, index, biddingStyle, biddingSkill(seat), biddingSkill(partnerOf(seat)), keyCardPair(seat));
             }
           }}
           tools={tableTools}

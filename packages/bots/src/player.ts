@@ -6,6 +6,7 @@ import { advancedCard, expertCard } from "./play.js";
 import { createSystem } from "./system.js";
 import { endgameCard } from "./dd/endgame.js";
 import { chooseLead } from "./lead.js";
+import { askBeforeSlam, keyCardCall } from "./keycard.js";
 import { keepBidding } from "./meaning.js";
 import { strongPass } from "./strongPass.js";
 import { simulatedBid, type SimBidOptions } from "./simBid.js";
@@ -3703,6 +3704,10 @@ export function createBot(config: BotConfig, services: BotServices = {}): BotPla
     async chooseBid(hand, auction, seat) {
       const style = bot.config.biddingStyle === "2/1" ? "2/1" : "SAYC";
       const system = createSystem(hand, auction, seat, style, bot.config.skill);
+      const keyCards = config.keyCards ?? (config.engine === "sim" && config.skill === "expert" && (config.partnerSkill ?? "expert") === "expert");
+      // Once 4NT has asked, the key-card agreement settles every call until the opponents bid (see `keycard.ts`).
+      const answered = keyCards ? keyCardCall(hand, auction, seat, style) : undefined;
+      if (answered) return answered;
       const natural = await (async (): Promise<Bid> => {
         const agreed = system.agreed();
         if (agreed) return agreed;
@@ -3720,7 +3725,9 @@ export function createBot(config: BotConfig, services: BotServices = {}): BotPla
       const ruled = call === "pass" ? keepBidding(hand, auction, seat, style) ?? strongPass(hand, auction, seat, style) ?? call : call;
       if (!services.doubleDummy || services.simBid === false) return ruled;
       const simulated = await simulatedBid(hand, auction, seat, style, ruled, services.doubleDummy, services.simBid);
-      return simulated && isLegalCall(simulated.call, auction, seat) ? simulated.call : ruled;
+      if (!simulated || !isLegalCall(simulated.call, auction, seat)) return ruled;
+      // A simulated slam checks for key cards on the way, where 4NT would ask in its suit and every answer is safe.
+      return keyCards && askBeforeSlam(hand, auction, seat, style, simulated.call) ? "4notrump" : simulated.call;
     },
     async chooseCard(context) {
       if (config.engine === "sim") {
