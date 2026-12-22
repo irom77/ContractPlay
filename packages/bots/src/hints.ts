@@ -3,7 +3,7 @@ import { afterStrongNotrump, puppetStayman } from "./notrump.js";
 import { explainKeyCards } from "./keycard.js";
 import { meaningOf, type BidMeaning, type Forcing } from "./meaning.js";
 import { createBot, type BidDecision, type BotServices } from "./player.js";
-import { endgameChoice } from "./dd/endgame.js";
+import { endgameChoice, type EndgameOptions } from "./dd/endgame.js";
 import { leadChoice, type LeadChoice } from "./lead.js";
 import { pimcChoice, type PimcOptions } from "./pimc.js";
 
@@ -708,7 +708,8 @@ export async function suggestBid(hand: Hand, auction: readonly PublicBid[], seat
 }
 
 /** What a play hint needs to follow Expert's simulated card play (the `sim` engine) instead of its rules. */
-export type SimulatedPlay = Readonly<{ /** Without a solver, cards are not sampled. */ doubleDummy?: DoubleDummySolver; style: "SAYC" | "2/1"; pimc?: PimcOptions }>;
+export type SimulatedPlay = Readonly<{ /** Without a solver, cards are not sampled. */ doubleDummy?: DoubleDummySolver; style: "SAYC" | "2/1"; pimc?: PimcOptions;
+  /** As the bot's own services: see `BotServices`. */ endgame?: EndgameOptions; lead?: false }>;
 
 const LEAD_REASONS: Readonly<Record<LeadChoice["why"], (suit: string) => string>> = {
   directed: (suit) => `Lead ${suit}: partner's double of an artificial bid asked for this suit.`,
@@ -738,9 +739,9 @@ function layoutReason(context: PlayContext, choice: Readonly<{ layouts: number; 
 export async function suggestPlay(context: PlayContext, simulated?: SimulatedPlay): Promise<PlayHint> {
   const rules = await rulesPlay(context);
   if (!simulated) return rules;
-  const lead = leadChoice(context, simulated.style);
+  const lead = simulated.lead === false ? undefined : leadChoice(context, simulated.style);
   if (lead) return { card: lead.card, reason: LEAD_REASONS[lead.why](lead.suit) };
-  const endgame = endgameChoice(context, rules.card);
+  const endgame = endgameChoice(context, rules.card, simulated.endgame);
   if (endgame) {
     const reason = layoutReason(context, endgame, "possible");
     return { card: endgame.card, reason: cardId(endgame.card) === cardId(rules.card) ? `${rules.reason} ${reason}` : reason };

@@ -225,7 +225,7 @@ The original sketch:
   - 1430 replies, a queen ask, and a king ask when a major is agreed. The layer settles every call after 4NT until an opponent bids, and simulation no longer raises the asker's sign-off.
   - `askTrump` reads the agreed suit from the public auction: opener's major after Jacoby 2NT or a splinter, and no suit (a quantitative 4NT) after Stayman or a transfer.
   - A slam found by simulation asks first when every reply is safe and the hand has no void.
-  - Hints and call explanations follow it. Rules bots, weaker partners, online tables and the ladder keep plain Blackwood.
+  - Hints and call explanations follow it. Rules bots, weaker partners and the ladder keep plain Blackwood; online Expert bots joined in 0.1.66.
   - About +2.5 IMPs per contract changed (+416 over 480,000 deals), but 4NT is so rare that this is about 0.001 IMPs a board, or 0.003 with simulated bidding.
 - **Competitive decisions by simulation (0.1.56, 2026-12-22):** `contested.ts`, for `sim` Experts with a solver, when the opponents hold the last contract and our side has acted.
   - It keeps only layouts on which the bidding rules would have made every call the other three players made (about 3% of those dealt; at most 1200 are dealt). With ranges alone, a predicted +3.4 IMPs came out as +1.6; with the replay, +3.2 came out as +2.7 (scored non-vulnerable).
@@ -287,10 +287,10 @@ The original sketch:
 
 ### Phase 6: Compute boundary and rollout
 - Solo: the `sim` engine first appears as an opt-in "Bot engine" setting, using the same setting the BEN plan defines.
-- Online tables: the decision follows section 3. Server time was measured on 2026-12-22 ("Phase 6: server time" in `docs/bot-strength-baseline.md`). Next step, not built yet:
+- Online tables: the decision follows section 3. Server time was measured on 2026-12-22 ("Phase 6: server time" in `docs/bot-strength-baseline.md`). Built in 0.1.66 (`ONLINE_BOT` in `packages/bots/src/player.ts`, used by `chooseBotAction` and the online hints):
   - Online Expert bots get the endgame solver with a limit of 10,000 nodes a decision, deciding on the layouts solved when the limit is reached. They also get key-card Blackwood and the forcing-pass guard, which cost almost no time.
-  - Leave out the simulated-auction opening lead (too slow for its gain) and everything that needs a double-dummy solver before the last five tricks.
-  - Online hints must use the same setting, so a hint still matches the bot. Benchmark tables keep the rules until the ladder's engine version is bumped.
+  - Left out: the simulated-auction opening lead (too slow for its gain) and everything that needs a double-dummy solver before the last five tricks.
+  - Online hints use the same setting. A person and an Expert bot play key cards together; two people keep plain Blackwood. Benchmark tables keep the rules until the ladder's engine version is bumped.
 - Benchmark ladder: add a `sim` profile version and bump `BENCHMARK_ENGINE_VERSION` (`apps/server/src/table-object.ts:25`). Only do this once the ladder can run the engine within budget.
 - Update TODO.md, CHANGES.md, the README bot description, and the BEN plan's interfaces as each phase lands.
 

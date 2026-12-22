@@ -4,7 +4,7 @@ import { forcedContinuation, strongOpenerRebid } from "./forcing.js";
 import { adjustCall, traitCard } from "./traits.js";
 import { advancedCard, expertCard } from "./play.js";
 import { createSystem } from "./system.js";
-import { endgameCard } from "./dd/endgame.js";
+import { endgameCard, legal as legalCardsFor, type EndgameOptions } from "./dd/endgame.js";
 import { chooseLead } from "./lead.js";
 import { askBeforeSlam, keyCardCall } from "./keycard.js";
 import { keepBidding } from "./meaning.js";
@@ -3700,7 +3700,17 @@ export type BotServices = Readonly<{
   simBid?: SimBidOptions | false;
   /** Settings for the `sim` Expert's competitive decisions by simulation (see `contested.ts`); false bids by the rules. */
   contested?: ContestedOptions | false;
+  /** Limits for the `sim` engine's endgame solver (see `dd/endgame.ts`). */
+  endgame?: EndgameOptions;
+  /** False keeps the rules' opening lead instead of the `sim` engine's, which reads the auction (see `lead.ts`). */
+  lead?: false;
 }>;
+
+/**
+ * How the `sim` Expert plays at online tables, where the service allows a turn little computing time: no simulation,
+ * the rules' opening lead, and a small endgame budget. Measured in `docs/bot-strength-baseline.md`, Phase 6.
+ */
+export const ONLINE_BOT = { endgame: { maxNodes: 10_000, minSolved: 8 }, lead: false } as const satisfies BotServices;
 
 /** A bot's call, with what the simulation found when it had a say (see `contested.ts` and `simBid.ts`). */
 export type BidDecision = Readonly<{ bid: Bid; contested?: ContestedVerdict; game?: SimBidVerdict }>;
@@ -3765,14 +3775,15 @@ export function createBot(config: BotConfig, services: BotServices = {}): Explai
       return { bid: keyCards && askBeforeSlam(hand, auction, seat, style, game.best.call) ? "4notrump" : game.best.call, game };
     },
     async chooseCard(context) {
-      if (config.engine === "sim") {
+      if (config.engine === "sim" && services.lead !== false) {
         // The opening lead that reads the auction (see `lead.ts`).
         const lead = chooseLead(context, config.biddingStyle === "2/1" ? "2/1" : "SAYC");
         if (lead) return lead;
       }
       const ruled = traitCard(context, traits) ?? await bot.chooseCard(context);
-      if (config.engine !== "sim") return ruled;
-      const endgame = endgameCard(context, ruled);
+      // The only legal card needs no analysis.
+      if (config.engine !== "sim" || legalCardsFor(context).length === 1) return ruled;
+      const endgame = endgameCard(context, ruled, services.endgame);
       if (endgame) return endgame;
       if (!services.doubleDummy) return ruled;
       const style = config.biddingStyle === "2/1" ? "2/1" : "SAYC";

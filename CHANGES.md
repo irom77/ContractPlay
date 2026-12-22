@@ -1,5 +1,12 @@
 # Changes
 
+## 0.1.66 - 2026-12-22
+
+- Expert bots at online tables play the end of the hand better. In the last five tricks they work out which hands the other players can still hold and play the card that makes or beats the contract most often, as solo Expert bots already do. In offline matches this gained about 1 IMP a board over the previous online Expert bots.
+- They also play key-card Blackwood with an Expert partner or with you: over 4NT they count the trump king as a fifth ace and can show the trump queen. They no longer pass a call their system makes forcing.
+- Online hints and call explanations match. In the last five tricks a card hint says how often the card makes or beats the contract. When your partner is another person, hints keep plain Blackwood.
+- Other bot levels and benchmark tables are unchanged. Online Expert bots still don't simulate earlier cards or bids as solo ones on **Simulation** do.
+
 ## 0.1.65 - 2026-12-22
 
 - Bots bid more good games when the opponents have joined the auction. They used to count only the fewest points partner could hold, and passed when that fell just short of game. Now, when partner's calls leave a wide range of strength, they count on part of it for a major-suit game with a known fit, 3NT, or a penalty double.

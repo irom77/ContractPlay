@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { cardId, emptyRubber, explainableDefenders, forcedCard, partnership, summarizeRubber, type Bid, type GameAction, type PlayContext, type Seat, type TrickCard } from "@contractplay/core";
 import { loadSoloData, saveSoloData, type OwnCharacter, type SavedHand, type StorageLike } from "@contractplay/persistence";
 import type { PublicGame, RefusalReason, SeatInfo, TableView as TableViewData } from "@contractplay/protocol";
-import { explainBid, highCardPoints, suggestBid, suggestPlay } from "@contractplay/bots";
+import { explainBid, highCardPoints, ONLINE_BOT, suggestBid, suggestPlay } from "@contractplay/bots";
 import { createHandName, savedHandName } from "../handNames.js";
 import { retainHandHistory } from "../handHistoryRetention.js";
 import { GameMenu, type GameMenuItem } from "../table/GameMenu.js";
@@ -268,6 +268,15 @@ function receive(previous: Received, view: TableViewData): Received {
 
 function biddingSkill(info: SeatInfo) {
   return info.kind === "bot" ? info.skill : info.kind === "human" && info.standIn ? info.standIn : "expert";
+}
+
+/**
+ * Whether a seat and its partner play key-card Blackwood: two Expert bots, or a person and an Expert bot, as the
+ * service's bots do (`chooseBotAction`). Two people keep plain Blackwood, and benchmark tables the rules alone.
+ */
+function keyCardPair(view: TableViewData, seat: Seat): boolean {
+  const pair = [view.seats[seat], view.seats[partnerOf(seat)]];
+  return !view.benchmark && pair.some((info) => info.kind === "bot") && pair.every((info) => biddingSkill(info) === "expert");
 }
 
 function publicPlayContext(game: PublicGame): PlayContext {
@@ -544,14 +553,15 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
     const hasStandIn = seatInfo.kind === "human" && seatInfo.standIn !== undefined;
     const canHint = !hasStandIn && deciderOf(game, view.seats) === view.yourSeat;
     if (!canHint) return;
+    // The hint is what an Expert bot at this table would do.
     let cancelled = false;
     const failed = () => { if (!cancelled) setNotice({ text: "Unable to get a hint. Please try again." }); };
     if (game.phase === "auction") {
-      suggestBid(game.hands[seat], game.auction, seat, view.style, biddingSkill(view.seats[partnerOf(seat)])).then((suggestion) => {
+      suggestBid(game.hands[seat], game.auction, seat, view.style, biddingSkill(view.seats[partnerOf(seat)]), keyCardPair(view, seat), view.benchmark ? undefined : {}).then((suggestion) => {
         if (!cancelled && isCallAvailable(game, suggestion.bid)) setBidHint({ view, ...suggestion });
       }).catch(failed);
     } else if (game.phase === "play") {
-      suggestPlay(publicPlayContext(game)).then(({ card, reason }) => {
+      suggestPlay(publicPlayContext(game), view.benchmark ? undefined : { style: view.style, ...ONLINE_BOT }).then(({ card, reason }) => {
         if (!cancelled) setPlayHint({ view, cardIds: new Set([cardId(card)]), reason });
       }).catch(failed);
     }
@@ -710,7 +720,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
       onToggle: (index: number) => setExplainedCall(shown === index ? undefined : { handNumber: view.handNumber, auctionLength: game.auction.length, index }),
       text: (index: number) => {
         const seat = game.auction[index]!.seat;
-        return explainBid(game.auction, index, view.style, biddingSkill(view.seats[seat]), biddingSkill(view.seats[partnerOf(seat)]));
+        return explainBid(game.auction, index, view.style, biddingSkill(view.seats[seat]), biddingSkill(view.seats[partnerOf(seat)]), keyCardPair(view, seat));
       }
     };
   };
@@ -856,7 +866,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
             onChooseContract={(choice) => act({ type: "chooseContract", seat: game.currentActor, ...choice })}
             showMiniBridgeDummy={game.phase === "contract-choice" && game.hands[partnerOf(game.currentActor)].length > 0}
             confirmCalls={confirmCallsOn ? {
-              meaning: (bid: Bid) => explainBid([...game.auction, { seat: game.currentActor, bid }], game.auction.length, view.style, "expert", biddingSkill(view.seats[partnerOf(game.currentActor)])),
+              meaning: (bid: Bid) => explainBid([...game.auction, { seat: game.currentActor, bid }], game.auction.length, view.style, "expert", biddingSkill(view.seats[partnerOf(game.currentActor)]), keyCardPair(view, game.currentActor)),
               initial: initialSelectedCall
             } : undefined}
             onPlay={(seat, card) => act({ type: "play", seat, card })}

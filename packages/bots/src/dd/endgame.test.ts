@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyAction, createDeck, createGameState, deal, playContextFor, shuffle, type GameState } from "@contractplay/core";
-import { createBot } from "../player.js";
+import { createBot, ONLINE_BOT } from "../player.js";
 import { seededRandom } from "../random.js";
 import { card, heartFinesse, without } from "./fixtures.js";
 import { ENDGAME_TRICKS, endgameChoice } from "./endgame.js";
@@ -29,6 +29,29 @@ describe("endgame play", () => {
   it("leaves early play, and positions it cannot read, to the rules", () => {
     expect(endgameChoice(without(heartFinesse(), "tricks"))).toBeUndefined();
     expect(endgameChoice(without(heartFinesse(), "declarer"))).toBeUndefined();
+  });
+
+  it("answers from the layouts it solved when a small budget runs out, if they are enough", () => {
+    const context = heartFinesse({ eastShowedOut: false });
+    const solved = (minSolved: number) => Array.from({ length: 200 }, (_, maxNodes) => endgameChoice(context, undefined, { maxNodes, minSolved }));
+    const counts = solved(1).map((choice) => choice?.layouts);
+    expect(counts[0]).toBeUndefined();
+    expect(new Set(counts)).toEqual(new Set([undefined, 1, 2, 3]));
+    for (const choice of solved(1)) if (choice) {
+      expect(choice.makes).toBeLessThanOrEqual(choice.layouts);
+      expect(choice.tricks).toBeGreaterThanOrEqual(1);
+      expect(choice.tricks).toBeLessThanOrEqual(2);
+    }
+    expect(new Set(solved(2).map((choice) => choice?.layouts))).toEqual(new Set([undefined, 2, 3]));
+    expect(solved(1)).toEqual(solved(1));
+    // Without a minimum, it still answers only from every layout.
+    expect(endgameChoice(context, undefined, { maxNodes: counts.indexOf(2) })).toBeUndefined();
+  });
+
+  it("follows the bot's endgame options", async () => {
+    const play = (services: object) => createBot({ skill: "expert", biddingStyle: "SAYC", engine: "sim" }, services).chooseCard(heartFinesse());
+    expect(await play({ endgame: { maxNodes: 0 } })).toEqual(card("HA"));
+    expect(await play(ONLINE_BOT)).toEqual(card("HJ"));
   });
 
   it("plays whole seeded hands legally and repeatably", async () => {

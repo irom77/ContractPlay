@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { SEATS, cardId, type Card, type Contract, type Hand, type PlayContext, type PublicBid, type Seat, type Suit } from "@contractplay/core";
 import { cardToLead, chooseLead, leadChoice, readLeadAuction } from "./lead.js";
-import { createBot } from "./player.js";
+import { suggestPlay } from "./hints.js";
+import { createBot, ONLINE_BOT } from "./player.js";
 
 const suitNames: Readonly<Record<string, Suit>> = { S: "spades", H: "hearts", D: "diamonds", C: "clubs" };
 const cards = (text: string): Hand => text.split(" ").filter(Boolean).map((value) => ({ suit: suitNames[value[0]!]!, rank: value[1]! })) as unknown as Hand;
@@ -79,6 +80,11 @@ describe("chooseLead", () => {
     expect(await createBot({ skill: "expert", biddingStyle: "SAYC", engine: "sim" }).chooseCard(context)).toEqual(lead);
     expect(cardId(chooseLead(context, "SAYC")!)).toBe(cardId(lead));
     const rules = await createBot({ skill: "expert", biddingStyle: "SAYC" }).chooseCard(context);
+    // Online Experts keep the rules lead: reading the auction takes too long there.
+    expect(rules).not.toEqual(lead);
+    expect(await createBot({ skill: "expert", biddingStyle: "SAYC", engine: "sim" }, ONLINE_BOT).chooseCard(context)).toEqual(rules);
+    expect((await suggestPlay(context, { style: "SAYC", ...ONLINE_BOT })).card).toEqual(rules);
+    expect((await suggestPlay(context, { style: "SAYC" })).card).toEqual(lead);
     const blind = Object.fromEntries(Object.entries(context).filter(([key]) => key !== "auction")) as PlayContext;
     expect(rules).toEqual(await createBot({ skill: "expert", biddingStyle: "SAYC" }).chooseCard(blind));
   });

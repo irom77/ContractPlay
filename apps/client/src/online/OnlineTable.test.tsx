@@ -2,8 +2,8 @@
 import { Profiler } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { explainBid, highCardPoints } from "@contractplay/bots";
-import { applyAction, claimSeatFor, createDeck, createGameState, deal, legalCards, TRAIT_PRESETS, type GameAction, type GameState, type HandRecord, type Seat } from "@contractplay/core";
+import { explainBid, highCardPoints, seededRandom } from "@contractplay/bots";
+import { applyAction, claimSeatFor, createDeck, createGameState, deal, legalCards, TRAIT_PRESETS, type GameAction, type GameState, type HandRecord, type Rank, type Seat, shuffle, type Suit } from "@contractplay/core";
 import { loadSoloData, saveSoloData, type StorageLike } from "@contractplay/persistence";
 import type { ClientMessage, PublicGame, RefusalReason, SeatInfo, TableView } from "@contractplay/protocol";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -374,6 +374,30 @@ describe("OnlineTable seating", () => {
     reloaded.unmount();
   });
 
+  it.each([
+    ["an Expert bot", { kind: "bot", skill: "expert" } as SeatInfo, "5♠", /key card/i],
+    ["an Advanced bot", bot, "5♦", /ace/i],
+    ["a person", human("Alice"), "5♦", /ace/i]
+  ])("answers partner's 4NT in hints the way %s would read it", async (_name, partner, answer, meaning) => {
+    const user = userEvent.setup();
+    const service = setup();
+    const suitCards = (suit: Suit, ranks: string) => [...ranks].map((rank) => ({ suit, rank: rank as Rank }));
+    const start = newGame();
+    const mine = [...suitCards("spades", "KQ84"), ...suitCards("hearts", "A2"), ...suitCards("diamonds", "KQJ65"), ...suitCards("clubs", "J4")];
+    const game = apply({ ...start, hands: { ...start.hands, north: mine } }, ...(["1diamonds", "pass", "1spades", "pass", "3spades", "pass", "4notrump", "pass"] as const)
+      .map((bid, index): GameAction => ({ type: "bid", seat: (["north", "east", "south", "west"] as const)[index % 4]!, bid })));
+    service.push(tableView({ handInProgress: true, handNumber: 1, revision: 12, yourSeat: "north", seats: { ...seatedNorth, south: partner }, game: publicGame(game, ["north"]) }));
+    await user.click(screen.getByRole("switch", { name: "Hints" }));
+    const hint = (await screen.findByText(/Suggested:/)).closest("p");
+    expect(hint?.textContent).toContain(`Suggested: ${answer}`);
+    expect(hint?.textContent).toMatch(meaning);
+    // The explanation of the call once made says the same.
+    service.push(tableView({ handInProgress: true, handNumber: 1, revision: 13, yourSeat: "north", seats: { ...seatedNorth, south: partner },
+      game: publicGame(apply(game, { type: "bid", seat: "north", bid: "5spades" }), ["north"]) }));
+    await user.click(screen.getByRole("button", { name: "Explain North's 5 spades" }));
+    expect(/key card/i.test(document.querySelector(".call-meaning")?.textContent ?? "")).toBe(answer === "5♠");
+  });
+
   it("highlights a suggested legal card on the seated player's lead", async () => {
     const user = userEvent.setup();
     const service = setup();
@@ -560,6 +584,20 @@ describe("OnlineTable play", () => {
     expect(buttons).toHaveLength(13);
     await user.click(dummy.getByRole("button", { name: `Play ${cardLabel(card)}` }));
     expect(service.sent).toEqual([{ type: "act", handNumber: 1, revision: 12, action: { type: "play", seat: "south", card } }]);
+  });
+
+  it.each([[false, /possible layout/], [true, /^(?!.*possible layout)/]] as const)("suggests the endgame solver's card, as Expert bots play it (benchmark table: %s)", async (benchmark, reason) => {
+    const user = userEvent.setup();
+    const service = setup();
+    let game = apply(createGameState({ deal: deal(shuffle(createDeck(), seededRandom(3))), dealer: "north", vulnerability: "None" }),
+      ...(["1notrump", "pass", "pass", "pass"] as const).map((bid, index): GameAction => ({ type: "bid", seat: (["north", "east", "south", "west"] as const)[index]!, bid })));
+    while (!(game.currentActor === "north" && game.hands.north.length === 3 && legalCards(game.hands.north, game.currentTrick[0]?.card.suit).length > 1)) {
+      game = playOne(game);
+      if (game.phase !== "play") throw new Error("no choice for North");
+    }
+    service.push(inHand(game, ["north", "south"], benchmark ? { benchmark: true } : {}));
+    await user.click(screen.getByRole("switch", { name: "Hints" }));
+    await waitFor(() => expect(document.querySelector(".hint-controls [role=status]")?.textContent).toMatch(reason));
   });
 
   it("shows the suggested dummy card to declarer without exposing another hand", async () => {

@@ -2,7 +2,7 @@ import { applyAction, botCharacter, createDeck, createGameState, deal as dealCar
 import type { BotConfig, GameAction, GameState, Seat, SkillLevel, Vulnerability } from "@contractplay/core";
 import { decisionsAfter, handWeight } from "./assistance.js";
 import { undoDeclarerTurn } from "./partner-swap.js";
-import { highCardPoints, chooseMiniBridgeContract, createBot } from "@contractplay/bots";
+import { highCardPoints, chooseMiniBridgeContract, createBot, ONLINE_BOT } from "@contractplay/bots";
 import { REPLAY_FREQUENCY } from "@contractplay/protocol";
 import {
   BOT_PAUSE_MS, TRICK_PAUSE_MS, accept, betweenHands, refuse, scoringOf, seatOf, withoutAutoPlay, withoutClaim, withoutGame, withoutKeys,
@@ -296,7 +296,10 @@ export async function chooseBotAction(state: TableState): Promise<GameAction | u
   }
   const skill = botSkill(state, seat)!;
   const partner = SEATS[(SEATS.indexOf(seat) + 2) % 4]!;
-  const bot = createBot({ skill, partnerSkill: botSkill(state, partner) ?? "expert", biddingStyle: state.style, ...botConfig(state, seat) });
+  // Expert bots add the endgame solver, key-card Blackwood and forcing passes to their rules. Benchmark tables keep the
+  // rules alone: a ladder's results compare only while its bots stay the same (`BENCHMARK_ENGINE_VERSION` in the server).
+  const engine = skill === "expert" && !state.benchmark ? "sim" : "rules";
+  const bot = createBot({ skill, partnerSkill: botSkill(state, partner) ?? "expert", biddingStyle: state.style, ...botConfig(state, seat), engine }, ONLINE_BOT);
   if (game.phase === "auction") return { type: "bid", seat, bid: await bot.chooseBid(game.hands[seat], game.auction, seat, game.vulnerability) };
   return { type: "play", seat, card: await bot.chooseCard(playContextFor(game, seat)) };
 }

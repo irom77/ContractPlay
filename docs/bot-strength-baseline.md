@@ -217,6 +217,7 @@ Which solo-only parts of the `sim` engine could online tables run without simula
 | **Endgame, 10,000 nodes, using the layouts solved** | **1.3 / 5.9 / 27 ms** | **+1.05 ±0.13** (1,731 boards) |
 | Endgame, 20,000 nodes, using the layouts solved | 1.9 / 9.4 / 40 ms | +1.24 ±0.14 (1,731 boards) |
 
-- **"Using the layouts solved"** solves them in a seeded random order. At the limit it chooses on those done, or plays the rules card when fewer than 8 are. The engine today discards them all. This was a patched copy and is not in the code yet.
+- **"Using the layouts solved"** solves them in a seeded random order. At the limit it chooses on those done, or plays the rules card when fewer than 8 are. The table was measured with a patched copy; `minSolved` in `endgameChoice` is the version in the code.
 - **At 10,000 nodes**, 0.17% of endgame decisions took more than 10 ms once warm. In fresh processes the first one took 11 ms (median; worst 26 ms).
+- **As built (0.1.66, `ONLINE_BOT`)**, bidding and play together against the old online Expert: +1.02 ±0.03 IMPs/board on 28,509 boards. Endgame decisions took 0.9 ms on average (99% under 5.5 ms, 0.08% over 10 ms, worst 41 ms with 14 processes running); bids 0.2 ms, earlier cards under 0.1 ms.
 - **Advanced would gain more** (+3.25 ±0.39 on 428 boards), but that would blur the levels, and solo gives the endgame to Expert only.
