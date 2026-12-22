@@ -554,7 +554,7 @@ export function explainPlay(context: PlayContext, card: Card): string {
 }
 
 /** What a bid hint needs to follow Expert's simulated bidding (the `sim` engine) instead of its rules. */
-export type SimulatedBidding = Readonly<{ doubleDummy: DoubleDummySolver; vulnerability?: Vulnerability }> & Pick<BotServices, "contested" | "simBid">;
+export type SimulatedBidding = Readonly<{ /** Without a solver, the `sim` engine's rules. */ doubleDummy?: DoubleDummySolver; vulnerability?: Vulnerability }> & Pick<BotServices, "contested" | "simBid">;
 
 const callLabel = (bid: Bid): string => {
   const contract = parse(bid);
@@ -596,7 +596,7 @@ export async function suggestBid(hand: Hand, auction: readonly PublicBid[], seat
 }
 
 /** What a play hint needs to follow Expert's simulated card play (the `sim` engine) instead of its rules. */
-export type SimulatedPlay = Readonly<{ doubleDummy: DoubleDummySolver; style: "SAYC" | "2/1"; pimc?: PimcOptions }>;
+export type SimulatedPlay = Readonly<{ /** Without a solver, cards are not sampled. */ doubleDummy?: DoubleDummySolver; style: "SAYC" | "2/1"; pimc?: PimcOptions }>;
 
 const LEAD_REASONS: Readonly<Record<LeadChoice["why"], (suit: string) => string>> = {
   directed: (suit) => `Lead ${suit}: partner's double of an artificial bid asked for this suit.`,
@@ -633,6 +633,7 @@ export async function suggestPlay(context: PlayContext, simulated?: SimulatedPla
     const reason = layoutReason(context, endgame, "possible");
     return { card: endgame.card, reason: cardId(endgame.card) === cardId(rules.card) ? `${rules.reason} ${reason}` : reason };
   }
+  if (!simulated.doubleDummy) return rules;
   const sampled = await pimcChoice(context, simulated.doubleDummy, rules.card, simulated.style, simulated.pimc);
   if (!sampled) return rules;
   const reason = layoutReason(context, sampled, "likely");

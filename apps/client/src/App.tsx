@@ -65,7 +65,7 @@ import { loadBiddingHistoryOrder, saveBiddingHistoryOrder, type BiddingHistoryOr
 import { UserPreferences } from "./table/UserPreferences.js";
 import { FieldResult } from "./table/FieldResult.js";
 import { fetchReplay, replayNotice, useSoloResultPost } from "./replays.js";
-import { browserDoubleDummy } from "./botSolver.js";
+import { askBot } from "./botWorker.js";
 import { botSettingsAt, castCharacterAt, castHasCustom, loadSoloSetup, saveSoloSetup, soloSetupStored, type BotCast, type SoloScoring } from "./soloSetup.js";
 import { BotCastFields } from "./table/BotCastFields.js";
 import { castMemberName, editedNote, loadPartnerResults, opponentStats, opponentSummary, partnerResultOf, partnerStats, partnerSummary, recordPartnerResult, type PartnerResult } from "./partnerResults.js";
@@ -446,14 +446,17 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       const actorSeat = turnState.currentActor;
       // Each seat's bot is its cast character, or the custom bot (as is the bot playing for the player on auto play).
       const settings = botSettingsAt({ cast, botSkill, botAggression, botEngine }, actorSeat, userSeat, ownCharacters);
-      const bot = createBot({ skill: settings.skill, partnerSkill: biddingSkill(partnerOf(actorSeat)), biddingStyle, aggression: settings.aggression,
-        ...(settings.traits ? { traits: settings.traits } : {}), engine: settings.engine }, settings.engine === "sim" ? { doubleDummy: browserDoubleDummy() } : {});
+      const config = { skill: settings.skill, partnerSkill: biddingSkill(partnerOf(actorSeat)), biddingStyle, aggression: settings.aggression,
+        ...(settings.traits ? { traits: settings.traits } : {}), engine: settings.engine };
+      // A simulating bot thinks in a worker, so the table stays responsive.
+      const simulates = settings.engine === "sim";
+      const hand = turnState.hands[actorSeat], { auction, vulnerability } = turnState;
       const dummy = partnerOf(actorSeat);
       const action = turnState.phase === "contract-choice"
         ? { type: "chooseContract" as const, seat: actorSeat, ...chooseMiniBridgeContract(turnState.hands[actorSeat], turnState.hands[dummy], turnState.highCardPoints![actorSeat] + turnState.highCardPoints![dummy]) }
         : turnState.phase === "auction"
-        ? { type: "bid" as const, seat: actorSeat, bid: await bot.chooseBid(turnState.hands[actorSeat], turnState.auction, actorSeat, turnState.vulnerability) }
-        : { type: "play" as const, seat: actorSeat, card: await bot.chooseCard(playContextFor(turnState, actorSeat)) };
+        ? { type: "bid" as const, seat: actorSeat, bid: await (simulates ? askBot("bid", { config, hand, auction, seat: actorSeat, vulnerability }) : createBot(config).chooseBid(hand, auction, actorSeat, vulnerability)) }
+        : { type: "play" as const, seat: actorSeat, card: await (simulates ? askBot("card", { config, context: playContextFor(turnState, actorSeat) }) : createBot(config).chooseCard(playContextFor(turnState, actorSeat))) };
       if (cancelled) return;
       const result = applyAction(turnState, action);
       if (result.ok && botsFinishing && (actorSeat === userSeat || declaringSideIsHumanControlled) &&
@@ -506,8 +509,9 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     const failed = () => { if (!cancelled) setMessage("Unable to get a hint. Please try again."); };
     if (hintGame.phase === "auction") {
       // With Expert bots on Simulation, the hint is the simulated Expert's call and how it did on likely layouts.
-      suggestBid(hintGame.hands[seat], hintGame.auction, seat, biddingStyle, biddingSkill(partnerOf(seat)), keyCardPair(seat),
-        botEngine === "sim" ? { doubleDummy: browserDoubleDummy(), vulnerability: hintGame.vulnerability } : undefined).then((suggestion) => {
+      const hand = hintGame.hands[seat], { auction, vulnerability } = hintGame, partnerSkill = biddingSkill(partnerOf(seat)), keyCards = keyCardPair(seat);
+      (botEngine === "sim" ? askBot("bidHint", { hand, auction, seat, style: biddingStyle, partnerSkill, keyCards, vulnerability })
+        : suggestBid(hand, auction, seat, biddingStyle, partnerSkill, keyCards)).then((suggestion) => {
         if (!cancelled && isCallAvailable(hintGame, suggestion.bid)) setBidHint({ game: hintGame, ...suggestion });
       }).catch(failed).finally(settled);
     } else if (hintGame.phase === "play") {
@@ -515,7 +519,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       const suggestion = solver
         ? requestHint(context, solver).then((cards) => ({ cards, reason: "Recommended by the solver." }))
         // With Expert bots on Simulation, the hint is the simulated Expert's card and how it did on likely layouts.
-        : suggestPlay(context, botEngine === "sim" ? { doubleDummy: browserDoubleDummy(), style: biddingStyle } : undefined)
+        : (botEngine === "sim" ? askBot("playHint", { context, style: biddingStyle }) : suggestPlay(context))
           .then(({ card, reason }) => ({ cards: [card], reason }));
       suggestion.then(({ cards, reason }) => {
         if (!cancelled) setPlayHint({ game: hintGame, cardIds: new Set(cards.map(cardId)), reason });

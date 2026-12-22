@@ -237,6 +237,8 @@ The original sketch:
 - **Simulated bid hints (0.1.57, 2026-12-22):** `createBot(...).decideBid` returns the call with what the simulation found (`weighContested`, `weighGame`), and `chooseBid` is its call, so a hint cannot differ from the bot.
   - `suggestBid` takes the solver and vulnerability. Its reason is the call's meaning, then the simulation's result. Games and slams that make on under a fifth of the layouts are left out.
   - Check: 931 hints on 101 random deals (SAYC and 2/1) all matched the bot's call. Online hints still use the rules.
+- **Whole decisions in the worker (0.1.59, 2026-12-22):** `bot.worker.ts` runs the `sim` bot or hint itself (`botQuestions.ts`), not only DDS. `botWorker.ts` asks it, and answers by the rules on the page if the worker fails.
+  - Longest page freeze for one contested hint, before and after: 80 ms and 8 ms on a desktop, 510 ms and 22 ms with a 6x CPU slowdown. Three auto-played hands gave the same calls and cards as 0.1.58.
 - **Not done:** `knownValues` from partner's range, `explainBid` from `meaningOf`, and the vulnerability in the game and slam decisions (`simBid.ts`).
 
 The original sketch:

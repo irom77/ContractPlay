@@ -3,12 +3,13 @@ import { cleanup, render, waitFor } from "@testing-library/react";
 import { SUITS, applyAction, createDeck, createGameState, type Card, type GameState } from "@contractplay/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import App from "./App.js";
+import { answerQuestion, type BotQuestion } from "./botQuestions.js";
 import { defaultSoloSetup, saveSoloSetup } from "./soloSetup.js";
 
 // A bot solver that gives declarer ten tricks whatever the layout, once `solving` is done.
 let solving: Promise<void>;
-vi.mock("./botSolver.js", () => ({
-  browserDoubleDummy: () => ({ scoreCards: async (positions: readonly unknown[]) => {
+vi.mock("./botWorker.js", () => ({
+  askBot: (kind: string, details: object) => answerQuestion({ kind, ...details } as BotQuestion, { scoreCards: async (positions) => {
     await solving;
     return positions.map(() => new Map([["any", 3]]));
   } })

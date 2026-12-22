@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.59 - 2026-12-22
+
+- In solo, Expert bots on **Simulation** and simulated hints now do all their thinking in the background, so the table no longer freezes for a moment while they work, which was most noticeable on phones. Their calls, cards and hints are unchanged.
+
 ## 0.1.58 - 2026-12-22
 
 - In solo, the table now says "Thinking…" while a bid or card hint is being worked out, if it takes more than a moment.
