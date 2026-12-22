@@ -6,6 +6,7 @@ For a fix, link the plan or commit and use the date the fix landed. For an expla
 
 | Resolved | Report IDs | What changed | Commit |
 | --- | --- | --- | --- |
+| 2026-12-22 | `91ce0940` | [Dummy sees declarer's cards from the opening lead, and partners' seats swap only by agreement.](docs/superpowers/plans/2026-12-22-feedback-partnership-cards-when-dummy.md) | [0.1.68](https://github.com/irom77/ContractPlay/commit/13cece3), [0.1.70](https://github.com/irom77/ContractPlay/commit/a323c42) |
 | 2026-12-20 | `562a2c7f` | [The status card centers its turn and hand lines.](docs/superpowers/plans/2026-12-20-feedback-center-status-text.md) | [0.1.50](CHANGES.md#0150---2026-12-20) |
 | 2026-12-20 | `4506a6e2` | [The rubber counter shows games won by each side.](docs/superpowers/plans/2026-12-20-feedback-games-won.md) | [0.1.45](CHANGES.md#0145---2026-12-20) |
 | 2026-12-20 | `40ac208d` | Fixed missed game raises after interference over a major-suit overcall of a weak two. | [0.1.35](https://github.com/irom77/ContractPlay/commit/b2884df37736dcd87ede33bf0466876aec89feb4) |

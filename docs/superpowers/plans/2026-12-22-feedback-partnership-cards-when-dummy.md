@@ -1,6 +1,6 @@
 # See partnership cards when dummy
 
-Implemented in 0.1.68. From the enhancement report "To see partnership cards when dummy" (2026-12-22).
+Implemented in 0.1.68. From the enhancement report "To see partnership cards when dummy" (2026-12-22, report `91ce0940`).
 
 ## Behaviour
 
