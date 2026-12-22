@@ -106,10 +106,31 @@ describe("viewFor", () => {
     for (const defender of ["east", "west"]) expect(viewFor(after, defender).game!.hands.south).toEqual([]);
   });
 
-  it("does not let dummy return to the auction after seeing a human declarer's hand", () => {
+  it("locks the auction for everyone once the lead has shown hands, while another person is seated", () => {
     const partners = { north: "human", east: "bot", south: "human", west: "bot" } as const;
-    expect(send(tableInPlay(partners, false), "north", { type: "takeBack" }).refused).toBeUndefined();
-    expect(send(tableInPlay(partners), "north", { type: "takeBack" }).refused).toBe("not-allowed");
+    const takeBack = (t: TableState, player: string) => send(t, player, { type: "takeBack" }).refused;
+    expect(takeBack(tableInPlay(partners, false), "north")).toBeUndefined();
+    expect(viewFor(tableInPlay(partners, false), "north").auctionLocked).toBeUndefined();
+    expect(takeBack(tableInPlay(partners), "north")).toBe("not-allowed");
+    expect(viewFor(tableInPlay(partners), "north").auctionLocked).toBe(true);
+
+    // A human defender in third seat can't take back their pass either, which would let dummy take back theirs.
+    expect(takeBack(tableInPlay({ ...partners, east: "human" }), "east")).toBe("not-allowed");
+
+    // It stays locked when the opening leader takes the lead back, and when declarer then leaves.
+    let t = tableInPlay({ ...partners, west: "human" }, false);
+    t = sendOk(t, "west", { type: "act", handNumber: t.handNumber, revision: t.revision, action: { type: "play", seat: "west", card: t.game!.hands.west[0]! } });
+    t = sendOk(t, "west", { type: "takeBack" });
+    expect(t.game!.currentTrick).toEqual([]);
+    expect(takeBack(t, "north")).toBe("not-allowed");
+    expect(viewFor(t, "north").auctionLocked).toBe(true);
+    expect(takeBack(sendOk(t, "south", { type: "leave" }), "north")).toBe("not-allowed");
+  });
+
+  it("still lets a lone player against bots go back to the auction", () => {
+    const solo = tableInPlay({ north: "human", east: "bot", south: "bot", west: "bot" });
+    expect(send(solo, "north", { type: "takeBack" }).refused).toBeUndefined();
+    expect(viewFor(solo, "north").auctionLocked).toBeUndefined();
   });
 
   it("shows a human dummy a bot declarer's hand", () => {

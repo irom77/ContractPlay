@@ -134,14 +134,11 @@ function queueOwnerSeats(view: TableViewData): Seat[] {
  * Whether `yourSeat` has a call or card the service would let them take back: their most recent decision,
  * with only bots (or stand-ins) acting since. Mirrors the service's rule so the menu entry is enabled only when it works.
  */
-function canTakeBack(game: PublicGame, seats: TableViewData["seats"], yourSeat: Seat): boolean {
+function canTakeBack(game: PublicGame, seats: TableViewData["seats"], yourSeat: Seat, auctionLocked: boolean): boolean {
   const mine = seats[yourSeat];
   if (!isLive(game) || (mine.kind === "human" && mine.standIn !== undefined)) return false;
-  // Dummy has seen a human declarer's hand since the opening lead, so may not bid again.
-  if (game.contract && yourSeat === partnerOf(game.contract.declarer) && seats[game.contract.declarer].kind === "human"
-    && (game.completedTricks.length > 0 || game.currentTrick.length > 0)) return false;
   const deciders = [
-    ...game.auction.map((call) => call.seat),
+    ...(auctionLocked ? [] : game.auction.map((call) => call.seat)),
     ...[...game.completedTricks.flat(), ...game.currentTrick].map((play) => cardDecider(game, seats, play.seat))
   ];
   for (const decider of deciders.reverse()) {
@@ -807,7 +804,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
         title: "Ask your partner to trade seats and hands with you", onSelect: () => send({ type: "proposeSeatSwap" }) }] : []),
       settingsItem,
       {
-        id: "take-back", label: "Take back", disabled: inputDisabled || !canTakeBack(game, view.seats, yourSeat),
+        id: "take-back", label: "Take back", disabled: inputDisabled || !canTakeBack(game, view.seats, yourSeat, !!view.auctionLocked),
         title: "Undo your last call or card, and any bot play since, to choose again",
         onSelect: () => { if (!inputDisabled) { setWaiting(true); setQueued(undefined); takeBackSent.current = true; send({ type: "takeBack" }); } }
       },

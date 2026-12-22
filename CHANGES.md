@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.70 - 2026-12-22
+
+- At online tables with two or more people, nobody can take back a call once the opening lead has been made, even if the lead itself is taken back. Otherwise a player could bid again after seeing dummy's or declarer's cards. Cards can still be taken back, and playing alone against bots is unchanged.
+
 ## 0.1.69 - 2026-12-22
 
 - At online tables, dummy can no longer take back their last call after the opening lead has shown them a human partner's hand.

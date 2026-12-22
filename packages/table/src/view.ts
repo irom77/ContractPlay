@@ -2,7 +2,7 @@ import { SEATS } from "@contractplay/core";
 import type { Deal, HandRecord, Seat } from "@contractplay/core";
 import type { PublicGame, SeatInfo, TableSummary, TableView } from "@contractplay/protocol";
 import { sideOf } from "./claim.js";
-import { canDeal, readyNeeded } from "./hand.js";
+import { auctionLocked, canDeal, readyNeeded } from "./hand.js";
 import { swapPartner } from "./partner-swap.js";
 import { betweenHands, scoringOf, seatOf, type PlayerId, type SeatState, type TableState } from "./state.js";
 
@@ -99,6 +99,7 @@ export function viewFor(state: TableState, player: PlayerId | undefined, session
     } } : {}),
     ...(proposal && (player === proposal.from || player === proposal.to)
       ? { swapProposal: { id: proposal.id, from: seatOf(state, proposal.from)!, to: seatOf(state, proposal.to)! } } : {}),
+    ...(yourSeat && auctionLocked(state) ? { auctionLocked: true as const } : {}),
     ...(canProposeSwap ? { canProposeSwap: true as const } : {}),
     ...(yourSeat && state.seatSwap?.hand === state.handNumber ? { seatSwap: { side: state.seatSwap.side } } : {}),
     ...(hostSeat ? { host: hostSeat } : {}),

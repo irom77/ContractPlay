@@ -207,7 +207,7 @@ export function record(state: TableState, action: GameAction, at: number, byHuma
   const invalidation = game.phase === "complete" && scoringOf(state) === "rubber" && !state.sessionId ? { invalidation: {
     participants: state.handParticipants ?? SEATS.flatMap((seat) => state.seats[seat].kind === "human" ? [state.seats[seat].player] : []), votes: [], invalidated: false
   } } : {};
-  return accept(withoutClaim(state), { game, decisions, hintSeen: undefined, rubberWeights: weights, totals, ...rubber, ...completedRubberParticipants, ...invalidation, seats, turnSince: at, trickJustCompleted, ...(byHuman ? { lastHumanAt: at } : {}) });
+  return accept(withoutClaim(state), { game, decisions, hintSeen: undefined, rubberWeights: weights, totals, ...rubber, ...completedRubberParticipants, ...invalidation, seats, turnSince: at, trickJustCompleted, ...(action.type === "play" ? { ledHand: state.handNumber } : {}), ...(byHuman ? { lastHumanAt: at } : {}) });
 }
 
 /** Records one captured human participant's vote. A unanimous vote marks the rubber entry without hiding the hand. */
@@ -230,9 +230,19 @@ export function act(state: TableState, player: PlayerId, message: { handNumber: 
 }
 
 /**
+ * Whether calls can no longer be taken back: the opening lead has shown the declaring side's hands, and another person
+ * at the table would be bid against (or with) on that knowledge. It stays locked if the lead itself is taken back.
+ */
+export function auctionLocked(state: TableState): boolean {
+  const game = state.game;
+  if (!game?.contract || SEATS.filter((seat) => state.seats[seat].kind === "human").length < 2) return false;
+  return state.ledHand === state.handNumber || game.completedTricks.length > 0 || game.currentTrick.length > 0;
+}
+
+/**
  * Takes back the sender's most recent call or card in the live hand, together with every bot action made since.
  * Refused when another human (not a stand-in bot) has acted after it, so nobody else's decision is ever undone, and
- * to a human declarer's dummy once the opening lead has shown them declarer's hand.
+ * for a call once the auction is locked.
  */
 export function takeBack(state: TableState, player: PlayerId, at: number): Outcome {
   const mine = seatOf(state, player);
@@ -240,13 +250,12 @@ export function takeBack(state: TableState, player: PlayerId, at: number): Outco
   const game = state.game;
   const own = state.seats[mine];
   if (!game || betweenHands(state) || (own.kind === "human" && own.standIn !== undefined)) return refuse(state, "not-allowed");
-  // Dummy's last decision was a call, and dummy has since seen a human declarer's hand: no bidding again with that.
-  if ((game.completedTricks.length > 0 || game.currentTrick.length > 0) && mine === dummyOf(game)
-    && state.seats[game.contract!.declarer].kind === "human") return refuse(state, "not-allowed");
   // Partners who swapped seats this hand may not undo what the other made from that seat before the swap.
   const swapCursor = state.seatSwap?.hand === state.handNumber ? state.seatSwap.cursor : 0;
+  const locked = auctionLocked(state);
   for (let count = game.history.cursor - 1; count >= swapCursor; count--) {
     const before = rewindTo(game, count);
+    if (before.phase === "auction" && locked) return refuse(state, "not-allowed");
     const decider = deciderOf({ ...state, game: before }, game.history.actions[count]!.seat);
     if (decider === mine) return accept(withoutClaim(state), { game: before, decisions: state.decisions?.filter(d => d.cursor < count) ?? [], hintSeen: undefined, turnSince: at, lastHumanAt: at, trickJustCompleted: false });
     const s = state.seats[decider];

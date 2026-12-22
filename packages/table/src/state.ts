@@ -43,6 +43,8 @@ export type TableState = Readonly<{
   /** `from` asked their partner `to` to swap seats. */
   swapProposal?: Readonly<{ id: number; from: PlayerId; to: PlayerId }>;
   decisions?: readonly Decision[];
+  /** The last hand in which a card was played, so a lead taken back still counts as having shown hands. */
+  ledHand?: number;
   hintSeen?: PlayerId | undefined;
   rubberWeights?: readonly { player: PlayerId; sum: number; count: number }[];
   /** Unique human identities and partnership sides recorded from each deal in this rubber. */

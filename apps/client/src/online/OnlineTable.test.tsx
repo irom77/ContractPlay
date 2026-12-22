@@ -1477,12 +1477,12 @@ describe("OnlineTable connection", () => {
       expect(item("Take back").disabled).toBe(true);
     });
 
-    it("stops offering Take back to dummy once a human declarer's hand is shown", () => {
+    it("stops offering Take back for a call once the auction is locked", () => {
       const service = setup();
       const dummy = { yourSeat: "south" as const, seats: { ...seatedNorth, south: human("Sue") } };
       service.push(live(oneNoTrump(), dummy));
       expect(item("Take back").disabled).toBe(false);
-      service.push(live(playOne(oneNoTrump()), { ...dummy, revision: 4 }));
+      service.push(live(playOne(oneNoTrump()), { ...dummy, revision: 4, auctionLocked: true }));
       expect(item("Take back").disabled).toBe(true);
     });
 
