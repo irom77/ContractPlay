@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.58 - 2026-12-22
+
+- In solo, the table now says "Thinking…" while a bid or card hint is being worked out, if it takes more than a moment.
+
 ## 0.1.57 - 2026-12-22
 
 - In solo with Expert bots on **Simulation**, bid hints now suggest the simulated Expert's call, as card hints already did. The reason gives the call's meaning first. Where the bot simulated the decision, it adds how the call did on likely sets of the other hands, for example "Makes on 14 of 20 likely layouts (about +3 IMPs a board over Pass)". In a contested auction it says how often the call beats the one the rules would make.

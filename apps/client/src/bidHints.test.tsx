@@ -5,9 +5,13 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import App from "./App.js";
 import { defaultSoloSetup, saveSoloSetup } from "./soloSetup.js";
 
-// A bot solver that gives declarer ten tricks whatever the layout.
+// A bot solver that gives declarer ten tricks whatever the layout, once `solving` is done.
+let solving: Promise<void>;
 vi.mock("./botSolver.js", () => ({
-  browserDoubleDummy: () => ({ scoreCards: async (positions: readonly unknown[]) => positions.map(() => new Map([["any", 3]])) })
+  browserDoubleDummy: () => ({ scoreCards: async (positions: readonly unknown[]) => {
+    await solving;
+    return positions.map(() => new Map([["any", 3]]));
+  } })
 }));
 
 /** South to call after 1H P 2H P 3H P, with a hand the rules pass. */
@@ -24,6 +28,7 @@ function invitedGame(): GameState {
 }
 
 beforeEach(() => {
+  solving = Promise.resolve();
   window.localStorage.clear();
   window.localStorage.setItem("contractplay.hints", "on");
   window.localStorage.setItem("contractplay.solo", JSON.stringify({ version: 1, currentHandId: "test-hand", currentGame: invitedGame(), completedHands: [] }));
@@ -37,4 +42,16 @@ it.each([
   saveSoloSetup(window.localStorage, { ...defaultSoloSetup, opponents: "bots", seat: "south", botEngine });
   render(<App />);
   await waitFor(() => expect(document.querySelector(".hint-controls p")?.textContent).toMatch(expected));
+});
+
+it.each(["solved", "failed"] as const)("says it is thinking until a slow hint is %s", async (outcome) => {
+  let finish!: () => void;
+  solving = new Promise((resolve, reject) => { finish = outcome === "solved" ? resolve : () => reject(new Error("worker failed")); });
+  saveSoloSetup(window.localStorage, { ...defaultSoloSetup, opponents: "bots", seat: "south", botEngine: "sim" });
+  render(<App />);
+  const note = () => document.querySelector(".hint-controls p")?.textContent;
+  await waitFor(() => expect(note()).toBe("Thinking…"));
+  finish();
+  await waitFor(() => expect(note()).toMatch(outcome === "solved" ? /^Suggested: 4♥/ : /^Suggested: Pass/));
+  expect(document.querySelectorAll(".hint-controls p")).toHaveLength(1);
 });

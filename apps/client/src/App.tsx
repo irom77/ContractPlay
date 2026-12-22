@@ -84,6 +84,8 @@ import { captureTableScreenshot } from "./feedback/screenshot.js";
 
 const vulnerabilities: readonly Vulnerability[] = ["None", "NS", "EW", "Both"];
 const hintsStorageKey = "contractplay.hints";
+/** How long a hint may take before the table says it is being worked out; quicker ones just appear. */
+const HINT_THINKING_MS = 300;
 /** How long the robots seem to think about a claim, so the player sees it being checked. */
 const CLAIM_CHECK_MS = 800;
 type ScoringFormat = SoloScoring;
@@ -232,6 +234,8 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   const [closedScorecard, setClosedScorecard] = useState<string | null>(null);
   const [bidHint, setBidHint] = useState<{ game: GameState; bid: Bid; reason: string }>();
   const [playHint, setPlayHint] = useState<{ game: GameState; cardIds: ReadonlySet<string>; reason: string }>();
+  // The position whose hint is taking long enough to say so.
+  const [thinkingHint, setThinkingHint] = useState<GameState>();
   const [explainedCall, setExplainedCall] = useState<{ key: string; index: number }>();
   const [temporaryTrick, setTemporaryTrick] = useState<{ handId: string; cards: readonly TrickCard[] }>();
   const [lastTrickOpen, setLastTrickOpen] = useState(false);
@@ -482,6 +486,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   const hintGame = hintsOn && canShowHand ? game : undefined;
   const visibleBidHint = hintGame && bidHint?.game === hintGame ? bidHint : undefined;
   const visibleHint = hintGame && playHint?.game === hintGame ? playHint : undefined;
+  const hintThinking = !!hintGame && thinkingHint === hintGame && !visibleBidHint && !visibleHint;
   useEffect(() => {
     if (!game || isReviewing || game.phase === "complete") return;
     if (visibleBidHint || (visibleHint && !forcedCard(game))) assistance.current.hints = true;
@@ -493,13 +498,18 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     if (!hintGame) return;
     let cancelled = false;
     const seat = hintGame.currentActor;
+    const thinking = window.setTimeout(() => setThinkingHint(hintGame), HINT_THINKING_MS);
+    const settled = () => {
+      window.clearTimeout(thinking);
+      if (!cancelled) setThinkingHint(undefined);
+    };
     const failed = () => { if (!cancelled) setMessage("Unable to get a hint. Please try again."); };
     if (hintGame.phase === "auction") {
       // With Expert bots on Simulation, the hint is the simulated Expert's call and how it did on likely layouts.
       suggestBid(hintGame.hands[seat], hintGame.auction, seat, biddingStyle, biddingSkill(partnerOf(seat)), keyCardPair(seat),
         botEngine === "sim" ? { doubleDummy: browserDoubleDummy(), vulnerability: hintGame.vulnerability } : undefined).then((suggestion) => {
         if (!cancelled && isCallAvailable(hintGame, suggestion.bid)) setBidHint({ game: hintGame, ...suggestion });
-      }).catch(failed);
+      }).catch(failed).finally(settled);
     } else if (hintGame.phase === "play") {
       const context = playContextFor(hintGame, seat);
       const suggestion = solver
@@ -509,9 +519,9 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
           .then(({ card, reason }) => ({ cards: [card], reason }));
       suggestion.then(({ cards, reason }) => {
         if (!cancelled) setPlayHint({ game: hintGame, cardIds: new Set(cards.map(cardId)), reason });
-      }).catch(failed);
-    }
-    return () => { cancelled = true; };
+      }).catch(failed).finally(settled);
+    } else settled();
+    return () => { cancelled = true; window.clearTimeout(thinking); };
   }, [hintGame, biddingStyle, solver, playAgainstBots, botsFinishing, userSeat, cast, botSkill, botAggression, botEngine, ownCharacters]);
 
   // The user may claim on their own play turn (as declarer, on dummy's turn too); not while bots finish or in review.
@@ -1331,6 +1341,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       {hintsOn && phase === "auction" && auctionHandSeat ? <strong className="hand-points" aria-label={`${highCardPoints(shownGame.hands[auctionHandSeat])} high-card points`}>{highCardPoints(shownGame.hands[auctionHandSeat])} HCP</strong> : null}
       {visibleBidHint && phase === "auction" ? <p role="status"><strong>Suggested: {compactCallLabel(visibleBidHint.bid)}</strong> {visibleBidHint.reason}</p> : null}
       {visibleHint && phase === "play" ? <p role="status">{visibleHint.reason}</p> : null}
+      {hintThinking ? <p role="status">Thinking…</p> : null}
       <button className="secondary-button hint-toggle" type="button" role="switch" aria-checked={hintsOn} title={hintsOn ? "Hide hints" : "Show hints: your points and suggested bids and cards"} onClick={toggleHints}>Hints<span className="hint-switch" aria-hidden="true" /></button>
     </div> : null}
 
