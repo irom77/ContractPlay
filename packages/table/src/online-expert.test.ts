@@ -26,14 +26,14 @@ describe("Expert bots at online tables", () => {
     return { ...game, currentActor: "south", hands: { ...game.hands, south: hand("KQ84.A2.KQJ65.J4") }, auction: calls.map((bid, index) => ({ seat: order[index % 4]!, bid })) };
   };
 
-  it("answer key-card Blackwood; other levels and benchmark tables answer aces", async () => {
+  it("answer key-card Blackwood, at benchmark tables too; other levels answer aces", async () => {
     const answer = async (state: TableState) => (await chooseBotAction(state)) as { bid?: Bid };
     expect((await answer(tableAt(asked(), "expert"))).bid).toBe("5spades");
     expect((await answer(tableAt(asked(), "advanced"))).bid).toBe("5diamonds");
-    expect((await answer({ ...tableAt(asked(), "expert"), benchmark })).bid).toBe("5diamonds");
+    expect((await answer({ ...tableAt(asked(), "expert"), benchmark })).bid).toBe("5spades");
   });
 
-  it("play the last tricks by the endgame solver, except at benchmark tables", async () => {
+  it("play the last tricks by the endgame solver, at benchmark tables too", async () => {
     const config = { skill: "expert", partnerSkill: "expert", biddingStyle: "SAYC" } as const;
     const rules = createBot(config), online = createBot({ ...config, engine: "sim" }, ONLINE_BOT);
     let better = 0;
@@ -47,7 +47,7 @@ describe("Expert bots at online tables", () => {
         if (action?.type === "play") {
           const plain = await rules.chooseCard(context);
           expect(action.card).toEqual(await online.chooseCard(context));
-          expect(await chooseBotAction({ ...state, benchmark })).toEqual({ ...action, card: plain });
+          expect(await chooseBotAction({ ...state, benchmark })).toEqual(action);
           if (cardId(plain) !== cardId(action.card)) better += 1;
           state = reduce(state, { type: "bot", revision: state.revision, action, at: 2 }, seededRandom(1)).state;
         } else {

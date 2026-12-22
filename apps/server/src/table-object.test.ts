@@ -118,7 +118,7 @@ async function makeBenchmark(id: string, listed = true, boardSource: "generated"
   const previous = (await stored(id))!;
   const profiles = Object.fromEntries(["north", "east", "south", "west"].map((seat) => [seat, { profileId: `bot-${seat}`, version: "v1" }]));
   await runInDurableObject(stub, (_instance, context) => context.storage.put("state", {
-    ...previous, listed, benchmark: { jobId: "observer-test", tableIndex: 0, engineVersion: "contractplay-bots-v1", boardSource, profiles }
+    ...previous, listed, benchmark: { jobId: "observer-test", tableIndex: 0, engineVersion: "contractplay-bots-v2", boardSource, profiles }
   }));
   await evictDurableObject(stub);
   return previous;

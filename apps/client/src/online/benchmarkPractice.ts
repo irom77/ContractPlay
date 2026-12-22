@@ -1,6 +1,6 @@
 import { contractText, type Contract, type Deal, type HandRecord, type Seat, type SkillLevel, type Vulnerability } from "@contractplay/core";
 import type { TableStyle } from "@contractplay/protocol";
-import type { BenchmarkProfileSnapshot, BenchmarkTableAssignment } from "@contractplay/benchmark";
+import { playsOnlineBots, type BenchmarkProfileSnapshot, type BenchmarkTableAssignment } from "@contractplay/benchmark";
 import { castRoleOf, customCast, type BotCast } from "../soloSetup.js";
 
 export type ReleasedPracticeResult = Readonly<{
@@ -22,6 +22,8 @@ export type BenchmarkPracticeSetup = Readonly<{
   biddingStyle: TableStyle;
   botSkill: SkillLevel;
   botAggression: BenchmarkProfileSnapshot["aggression"];
+  /** Whether the deal was played by the bots of online tables, or by the rules alone as in the first ladder. */
+  onlineBots: boolean;
   record: HandRecord;
   benchmark: Readonly<{ profileId: string; version: string; sideScore: number; side: "NS" | "EW" }>;
 }>;
@@ -63,6 +65,7 @@ export function createBenchmarkPractice(result: ReleasedPracticeResult, profileI
     biddingStyle: selected.biddingStyle,
     botSkill: selected.skill,
     botAggression: selected.aggression,
+    onlineBots: playsOnlineBots(selected),
     record,
     benchmark: { profileId, version, side, sideScore: side === "NS" ? result.nsScore : -result.nsScore }
   };

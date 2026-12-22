@@ -1,9 +1,8 @@
 import { DurableObject } from "cloudflare:workers";
-import { BENCHMARK_ROTATION_VERSION, createRotation } from "@contractplay/benchmark";
+import { BENCHMARK_ENGINE_VERSION, BENCHMARK_ROTATION_VERSION, createRotation } from "@contractplay/benchmark";
 import { MAX_TABLE_NAME } from "@contractplay/protocol";
 import { BenchmarkStore, type BenchmarkClaim, type BenchmarkJob, type BenchmarkJobAction } from "./benchmark-store.js";
 import { generatedSessionBoards, lobbyOf } from "./lobby-object.js";
-import { BENCHMARK_ENGINE_VERSION } from "./table-object.js";
 
 const STEP_MS = 1_000;
 const POLL_MS = 15_000;

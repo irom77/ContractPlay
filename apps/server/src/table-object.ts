@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { MAX_MESSAGE_BYTES, PROTOCOL_VERSION, parseClientMessage } from "@contractplay/protocol";
 import type { ServerMessage, TableMode, TableScoring, TableStyle, TableSummary } from "@contractplay/protocol";
 import { botCharacter, SEATS, summarizeRubber, type Aggression, type Seat } from "@contractplay/core";
-import type { BenchmarkTableAssignment } from "@contractplay/benchmark";
+import { BENCHMARK_ENGINE_VERSION, type BenchmarkTableAssignment } from "@contractplay/benchmark";
 import { BenchmarkStore } from "./benchmark-store.js";
 import { BOT_PAUSE_MS, botToAct, botWake, chooseBotAction, dealBotSessionHand, dealsNow, createTable, isReplayHand, nextWake, observerViewFor, reduce, replayVulnerability, seatSessionBots, summaryOf, viewFor } from "@contractplay/table";
 import type { Outcome, PlayerId, TableEvent, TableState } from "@contractplay/table";
@@ -22,7 +22,6 @@ const REPORTED_HAND = "benchmarkReportedHand";
 const PENDING_PLAYER_RESULT = "pendingPlayerRatingResult:";
 const PLAYER_RESULT_RETRY_MS = 10_000;
 /** Bump when the executable built-in bidding/play strategy changes. */
-export const BENCHMARK_ENGINE_VERSION = "contractplay-bots-v1";
 const isFinished = (state: TableState): boolean => state.game?.phase === "complete" || state.game?.phase === "passed-out";
 /** Most open sockets one table accepts that have completed `hello`. */
 export const MAX_SOCKETS_PER_TABLE = 32;

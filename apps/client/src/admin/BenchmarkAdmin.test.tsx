@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { BENCHMARK_ENGINE_VERSION } from "@contractplay/benchmark";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -42,6 +43,8 @@ describe("BenchmarkAdmin", () => {
     expect(await screen.findByText("timid · v1")).toBeTruthy();
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Add profile" }));
+    expect((screen.getByLabelText("Profile version") as HTMLInputElement).value).toBe("v2");
+    expect((screen.getByLabelText("Engine version") as HTMLInputElement).value).toBe(BENCHMARK_ENGINE_VERSION);
     await user.click(screen.getByRole("button", { name: "Save profile" }));
     await user.click(screen.getByRole("button", { name: "Create cohort" }));
     await user.selectOptions(screen.getByLabelText("PBN board set"), "private-set");
@@ -127,7 +130,7 @@ describe("BenchmarkAdmin", () => {
     await save();
     expect(await screen.findByText("Profile version saved.")).toBeTruthy();
     await save();
-    expect(await screen.findByText(/A beginner · normal profile v1 already exists; nothing was added/)).toBeTruthy();
+    expect(await screen.findByText(/A beginner · normal profile v2 already exists; nothing was added/)).toBeTruthy();
     expect(screen.queryByText("Profile version saved.")).toBeNull();
     await save();
     expect((await screen.findByRole("alert")).textContent).toContain("already exists with other settings. Save it under a new version.");

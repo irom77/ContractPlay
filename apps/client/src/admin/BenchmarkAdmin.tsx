@@ -1,3 +1,4 @@
+import { BENCHMARK_ENGINE_VERSION } from "@contractplay/benchmark";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { calculateDoubleDummyBaseline } from "../doubleDummy.js";
 import { analyzeBenchmarkJob } from "../online/benchmarkAnalysis.js";
@@ -27,7 +28,7 @@ export function BenchmarkAdmin({ baseUrl, tab }: { baseUrl: string; tab?: string
   const [messageBox, setMessageBox] = useState<BenchmarkTab>("profiles");
   const [busy, setBusy] = useState(false);
   const [profileForm, setProfileForm] = useState(false);
-  const [profileDraft, setProfileDraft] = useState({ skill: "beginner", aggression: "normal", biddingStyle: "SAYC", version: "v1", engineVersion: "contractplay-bots-v1" });
+  const [profileDraft, setProfileDraft] = useState({ skill: "beginner", aggression: "normal", biddingStyle: "SAYC", version: "v2", engineVersion: BENCHMARK_ENGINE_VERSION });
   const [cohortForm, setCohortForm] = useState(false);
   const [editingCohort, setEditingCohort] = useState<string>();
   const [unavailableCohortMembers, setUnavailableCohortMembers] = useState(0);

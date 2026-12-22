@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { BOT_CHARACTERS } from "@contractplay/core";
-import { createBenchmarkProfile, createRotation } from "@contractplay/benchmark";
+import { BENCHMARK_ENGINE_VERSION, createBenchmarkProfile, createRotation } from "@contractplay/benchmark";
 import authMigration from "../migrations/0001_auth.sql?raw";
 import migration from "../migrations/0006_bot_benchmarks.sql?raw";
 import adminMigration from "../migrations/0007_admin_accounts.sql?raw";
@@ -10,7 +10,6 @@ import { hash } from "./auth.js";
 import { AuthStore } from "./auth-store.js";
 import worker from "./index.js";
 import { lobbyOf } from "./lobby-object.js";
-import { BENCHMARK_ENGINE_VERSION } from "./table-object.js";
 import { BenchmarkStore } from "./benchmark-store.js";
 
 const origin = "https://bridge.example";

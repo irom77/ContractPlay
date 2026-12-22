@@ -171,10 +171,12 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     // A hand left unfinished before setups were remembered was at a manual table, solo's old default: keep it there.
     : benchmarkPractice ? { ...loadSoloSetup(persistence.storage), opponents: "bots" as const, seat: benchmarkPractice.userSeat,
       botSkill: benchmarkPractice.botSkill, biddingStyle: benchmarkPractice.biddingStyle, botAggression: benchmarkPractice.botAggression,
-      cast: benchmarkPractice.cast, scoring: "single" as const, botEngine: "rules" as const }
+      cast: benchmarkPractice.cast, scoring: "single" as const, botEngine: benchmarkPractice.onlineBots ? "sim" as const : "rules" as const }
     : !soloSetupStored(persistence.storage) && (soloData.currentGame?.phase === "auction" || soloData.currentGame?.phase === "contract-choice" || soloData.currentGame?.phase === "play")
       ? { ...loadSoloSetup(persistence.storage), opponents: "manual" as const, gameMode: soloData.currentGame.mode ?? "auction" }
       : loadSoloSetup(persistence.storage));
+  // A benchmark deal is practised against the bots that played it.
+  const onlineBots = benchmarkPractice?.onlineBots ?? false;
   const [playAgainstBots, setPlayAgainstBots] = useState(initialSetup.opponents === "bots");
   const [userSeat, setUserSeat] = useState<Seat>(initialSetup.seat);
   const [botSkill, setBotSkill] = useState<SkillLevel>(initialSetup.botSkill);
@@ -455,8 +457,8 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       const action = turnState.phase === "contract-choice"
         ? { type: "chooseContract" as const, seat: actorSeat, ...chooseMiniBridgeContract(turnState.hands[actorSeat], turnState.hands[dummy], turnState.highCardPoints![actorSeat] + turnState.highCardPoints![dummy]) }
         : turnState.phase === "auction"
-        ? { type: "bid" as const, seat: actorSeat, bid: await (simulates ? askBot("bid", { config, hand, auction, seat: actorSeat, vulnerability }) : createBot(config).chooseBid(hand, auction, actorSeat, vulnerability)) }
-        : { type: "play" as const, seat: actorSeat, card: await (simulates ? askBot("card", { config, context: playContextFor(turnState, actorSeat) }) : createBot(config).chooseCard(playContextFor(turnState, actorSeat))) };
+        ? { type: "bid" as const, seat: actorSeat, bid: await (simulates ? askBot("bid", { online: onlineBots, config, hand, auction, seat: actorSeat, vulnerability }) : createBot(config).chooseBid(hand, auction, actorSeat, vulnerability)) }
+        : { type: "play" as const, seat: actorSeat, card: await (simulates ? askBot("card", { online: onlineBots, config, context: playContextFor(turnState, actorSeat) }) : createBot(config).chooseCard(playContextFor(turnState, actorSeat))) };
       if (cancelled) return;
       const result = applyAction(turnState, action);
       if (result.ok && botsFinishing && (actorSeat === userSeat || declaringSideIsHumanControlled) &&
@@ -465,7 +467,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     };
     void decide();
     return () => { cancelled = true; };
-  }, [frozen, game, playAgainstBots, botsFinishing, temporaryTrick, userSeat, biddingStyle, botSkill, botAggression, botEngine, cast, ownCharacters]);
+  }, [frozen, game, playAgainstBots, botsFinishing, temporaryTrick, userSeat, biddingStyle, botSkill, botAggression, botEngine, onlineBots, cast, ownCharacters]);
 
   const actor = game?.currentActor;
   const selectedHand = reviewHandId ? newestHands(soloData.completedHands).find((hand) => hand.id === reviewHandId) : undefined;
@@ -510,7 +512,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     if (hintGame.phase === "auction") {
       // With Expert bots on Simulation, the hint is the simulated Expert's call and how it did on likely layouts.
       const hand = hintGame.hands[seat], { auction, vulnerability } = hintGame, partnerSkill = biddingSkill(partnerOf(seat)), keyCards = keyCardPair(seat);
-      (botEngine === "sim" ? askBot("bidHint", { hand, auction, seat, style: biddingStyle, partnerSkill, keyCards, vulnerability })
+      (botEngine === "sim" ? askBot("bidHint", { online: onlineBots, hand, auction, seat, style: biddingStyle, partnerSkill, keyCards, vulnerability })
         : suggestBid(hand, auction, seat, biddingStyle, partnerSkill, keyCards)).then((suggestion) => {
         if (!cancelled && isCallAvailable(hintGame, suggestion.bid)) setBidHint({ game: hintGame, ...suggestion });
       }).catch(failed).finally(settled);
@@ -519,14 +521,14 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       const suggestion = solver
         ? requestHint(context, solver).then((cards) => ({ cards, reason: "Recommended by the solver." }))
         // With Expert bots on Simulation, the hint is the simulated Expert's card and how it did on likely layouts.
-        : (botEngine === "sim" ? askBot("playHint", { context, style: biddingStyle }) : suggestPlay(context))
+        : (botEngine === "sim" ? askBot("playHint", { online: onlineBots, context, style: biddingStyle }) : suggestPlay(context))
           .then(({ card, reason }) => ({ cards: [card], reason }));
       suggestion.then(({ cards, reason }) => {
         if (!cancelled) setPlayHint({ game: hintGame, cardIds: new Set(cards.map(cardId)), reason });
       }).catch(failed).finally(settled);
     } else settled();
     return () => { cancelled = true; window.clearTimeout(thinking); };
-  }, [hintGame, biddingStyle, solver, playAgainstBots, botsFinishing, userSeat, cast, botSkill, botAggression, botEngine, ownCharacters]);
+  }, [hintGame, biddingStyle, solver, playAgainstBots, botsFinishing, userSeat, cast, botSkill, botAggression, botEngine, onlineBots, ownCharacters]);
 
   // The user may claim on their own play turn (as declarer, on dummy's turn too); not while bots finish or in review.
   const claimSeat = canShowHand && game?.phase === "play" ? claimSeatFor(game) : undefined;

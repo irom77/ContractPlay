@@ -1,5 +1,11 @@
 # Changes
 
+## 0.1.67 - 2026-12-22
+
+- The bot benchmark starts a new ladder, version 2. Its Expert bot now plays like the Expert bots at online tables, with the stronger last five tricks and key-card Blackwood, and all its bots have the improvements made since the first ladder last ran on 1 December.
+- Version 2 ratings start afresh, because results against the old bots don't compare. The version 1 bots are retired from the leaderboard; their results and replays are kept.
+- Practising a benchmark deal gives you the bots that played it: version 1 deals keep the old ones.
+
 ## 0.1.66 - 2026-12-22
 
 - Expert bots at online tables play the end of the hand better. In the last five tricks they work out which hands the other players can still hold and play the card that makes or beats the contract most often, as solo Expert bots already do. In offline matches this gained about 1 IMP a board over the previous online Expert bots.

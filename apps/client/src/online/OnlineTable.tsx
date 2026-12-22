@@ -272,11 +272,11 @@ function biddingSkill(info: SeatInfo) {
 
 /**
  * Whether a seat and its partner play key-card Blackwood: two Expert bots, or a person and an Expert bot, as the
- * service's bots do (`chooseBotAction`). Two people keep plain Blackwood, and benchmark tables the rules alone.
+ * service's bots do (`chooseBotAction`). Two people keep plain Blackwood.
  */
 function keyCardPair(view: TableViewData, seat: Seat): boolean {
   const pair = [view.seats[seat], view.seats[partnerOf(seat)]];
-  return !view.benchmark && pair.some((info) => info.kind === "bot") && pair.every((info) => biddingSkill(info) === "expert");
+  return pair.some((info) => info.kind === "bot") && pair.every((info) => biddingSkill(info) === "expert");
 }
 
 function publicPlayContext(game: PublicGame): PlayContext {
@@ -557,11 +557,11 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
     let cancelled = false;
     const failed = () => { if (!cancelled) setNotice({ text: "Unable to get a hint. Please try again." }); };
     if (game.phase === "auction") {
-      suggestBid(game.hands[seat], game.auction, seat, view.style, biddingSkill(view.seats[partnerOf(seat)]), keyCardPair(view, seat), view.benchmark ? undefined : {}).then((suggestion) => {
+      suggestBid(game.hands[seat], game.auction, seat, view.style, biddingSkill(view.seats[partnerOf(seat)]), keyCardPair(view, seat), {}).then((suggestion) => {
         if (!cancelled && isCallAvailable(game, suggestion.bid)) setBidHint({ view, ...suggestion });
       }).catch(failed);
     } else if (game.phase === "play") {
-      suggestPlay(publicPlayContext(game), view.benchmark ? undefined : { style: view.style, ...ONLINE_BOT }).then(({ card, reason }) => {
+      suggestPlay(publicPlayContext(game), { style: view.style, ...ONLINE_BOT }).then(({ card, reason }) => {
         if (!cancelled) setPlayHint({ view, cardIds: new Set([cardId(card)]), reason });
       }).catch(failed);
     }

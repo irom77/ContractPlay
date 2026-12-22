@@ -1,7 +1,7 @@
 import { env, evictDurableObject, runInDurableObject, runDurableObjectAlarm } from "cloudflare:test";
 import { afterEach, beforeAll, expect, it, onTestFinished, vi } from "vitest";
 import { BOT_CHARACTERS } from "@contractplay/core";
-import { createBenchmarkProfile, createRotation } from "@contractplay/benchmark";
+import { BENCHMARK_ENGINE_VERSION, createBenchmarkProfile, createRotation } from "@contractplay/benchmark";
 import type { TableState } from "@contractplay/table";
 import migration from "../migrations/0006_bot_benchmarks.sql?raw";
 import { BenchmarkStore } from "./benchmark-store.js";
@@ -18,8 +18,8 @@ beforeAll(async () => {
 });
 afterEach(() => vi.useRealTimers());
 
-async function configure(id: string, engineVersion = "contractplay-bots-v1", intervalMinutes: number | null = null) {
-  const profiles = BOT_CHARACTERS.slice(0, 4).map(({ skill, aggression }) => createBenchmarkProfile({
+async function configure(id: string, engineVersion = BENCHMARK_ENGINE_VERSION, intervalMinutes: number | null = null) {
+  const profiles = BOT_CHARACTERS.filter(({ id }) => ["kim", "bea", "sam", "will"].includes(id)).map(({ skill, aggression }) => createBenchmarkProfile({
     skill, aggression, biddingStyle: "SAYC", version: engineVersion, engineVersion
   }));
   for (const profile of profiles) await store.addProfileVersion(profile, 1);

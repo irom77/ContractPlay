@@ -660,7 +660,7 @@ function swapPreview(viewer: Seat, prepare: (state: TableState) => TableState = 
 function benchmarkTable(): TableState {
   const state = createTable({ id: "BENCH1", name: "Benchmark · round 12", style: "SAYC", listed: true, at: AT });
   const seats = Object.fromEntries(SEATS.map((seat) => [seat, { kind: "bot", skill: "advanced" } as const])) as unknown as TableState["seats"];
-  return { ...state, seats, benchmark: { jobId: "preview-job", tableIndex: 0, engineVersion: "contractplay-bots-v1", boardSource: "generated",
+  return { ...state, seats, benchmark: { jobId: "preview-job", tableIndex: 0, engineVersion: "contractplay-bots-v2", boardSource: "generated",
     profiles: Object.fromEntries(SEATS.map((seat) => [seat, { profileId: `preview-${seat}`, version: "1" }])) as Record<Seat, { profileId: string; version: string }> } };
 }
 

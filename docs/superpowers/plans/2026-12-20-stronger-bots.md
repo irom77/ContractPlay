@@ -168,7 +168,7 @@ The original sketch:
   - Play-only matches against Expert: SAYC +3.94 IMPs a board [+3.66, +4.22] on 1000 boards, and 2/1 +4.00 [+3.62, +4.38] on 500.
   - Tricks given away against double dummy: declarer 1.81 → 0.67 (−63%), defence 1.37 → 0.96 (−30%).
   - Node timing under heavy load: p95 0.3 s and p99 1.2 s per card.
-  - All acceptance rows pass. Latency still needs measuring on real phones.
+  - All acceptance rows pass. Latency still needs measuring on a real iPad (the app is tablet first; phones come second).
 - **In the app:** a solo setting, "Expert card play", with Rules or Simulation (stronger). It applies to bots at Expert skill only (custom Expert bots and Expert characters), and benchmark practice always uses rules. Online tables and the benchmark ladder still use rules (Phase 6).
 - **Hints (0.1.53):** `suggestPlay(context, { doubleDummy, style })` follows the `sim` engine.
   - At the opening lead it gives the auction-reading lead and its reason.
@@ -198,7 +198,7 @@ The original sketch:
 
 ### Phase 5: Bidding with declared meanings (incremental)
 
-**Status (2026-12-22): done, except timing on a real phone.** What landed, and how it differs from the sketch below:
+**Status (2026-12-22): done, except timing on a real iPad.** What landed, and how it differs from the sketch below:
 - **Meanings** (`packages/bots/src/meaning.ts`, `reading.ts`):
   - `meaningOf(auction, index, style)` gives a call's `BidMeaning`: the points and suit lengths the caller has shown by then (the belief's `auctionBounds`, so bidding, sampling and the check share one reading), its forcing status (`none`, `oneRound`, `game`) and whether it is artificial.
   - `readCall` classifies forcing calls: 2♣ openings and positive responses, Stayman and transfers, new suits by an unpassed responder, two over one (game in 2/1), jump shifts, reverses, cue-bids of the opponents' suit, negative doubles, the fourth suit, a new minor after 1NT, Blackwood and the king ask. It marks transfer completions, Stayman's 2♦, the fourth suit, the new minor and ace and king answers artificial, so they show no length.
@@ -225,7 +225,7 @@ The original sketch:
   - 1430 replies, a queen ask, and a king ask when a major is agreed. The layer settles every call after 4NT until an opponent bids, and simulation no longer raises the asker's sign-off.
   - `askTrump` reads the agreed suit from the public auction: opener's major after Jacoby 2NT or a splinter, and no suit (a quantitative 4NT) after Stayman or a transfer.
   - A slam found by simulation asks first when every reply is safe and the hand has no void.
-  - Hints and call explanations follow it. Rules bots, weaker partners and the ladder keep plain Blackwood; online Expert bots joined in 0.1.66.
+  - Hints and call explanations follow it. Rules bots and weaker partners keep plain Blackwood; online Expert bots joined in 0.1.66 and the ladder in 0.1.67.
   - About +2.5 IMPs per contract changed (+416 over 480,000 deals), but 4NT is so rare that this is about 0.001 IMPs a board, or 0.003 with simulated bidding.
 - **Competitive decisions by simulation (0.1.56, 2026-12-22):** `contested.ts`, for `sim` Experts with a solver, when the opponents hold the last contract and our side has acted.
   - It keeps only layouts on which the bidding rules would have made every call the other three players made (about 3% of those dealt; at most 1200 are dealt). With ranges alone, a predicted +3.4 IMPs came out as +1.6; with the replay, +3.2 came out as +2.7 (scored non-vulnerable).
@@ -266,7 +266,7 @@ The original sketch:
   - The `sim` engine's rules gain the same: +1.57 ±0.16 and +2.04 ±0.23 on 4,778 changed results (85,976 deals, no solver). Matches with simulated decisions on top were not run.
   - Four Beginners at normal aggression never contest an auction, so nothing changes among themselves. Beside stronger or aggressive bots or people they follow the same rule, which was not measured.
   - Conformance is about 0.06 points lower, 99.0%: some game calls hold a few points fewer than `shownBy` reads. `readCall` still reads the new penalty doubles as takeout.
-- **Not done:** timing on a real phone.
+- **Not done:** timing on a real iPad.
 
 The original sketch:
 - `packages/bots/src/meaning.ts`:
@@ -290,8 +290,8 @@ The original sketch:
 - Online tables: the decision follows section 3. Server time was measured on 2026-12-22 ("Phase 6: server time" in `docs/bot-strength-baseline.md`). Built in 0.1.66 (`ONLINE_BOT` in `packages/bots/src/player.ts`, used by `chooseBotAction` and the online hints):
   - Online Expert bots get the endgame solver with a limit of 10,000 nodes a decision, deciding on the layouts solved when the limit is reached. They also get key-card Blackwood and the forcing-pass guard, which cost almost no time.
   - Left out: the simulated-auction opening lead (too slow for its gain) and everything that needs a double-dummy solver before the last five tricks.
-  - Online hints use the same setting. A person and an Expert bot play key cards together; two people keep plain Blackwood. Benchmark tables keep the rules until the ladder's engine version is bumped.
-- Benchmark ladder: add a `sim` profile version and bump `BENCHMARK_ENGINE_VERSION` (`apps/server/src/table-object.ts:25`). Only do this once the ladder can run the engine within budget.
+  - Online hints use the same setting. A person and an Expert bot play key cards together; two people keep plain Blackwood. Benchmark tables follow since ladder version 2 (0.1.67).
+- Benchmark ladder: version 2 landed in 0.1.67. `BENCHMARK_ENGINE_VERSION` is `contractplay-bots-v2` (now in `packages/benchmark`), and benchmark tables play the online bots. Migration 0015 moves the active cohort to v2 profiles and retires v1. The "Main" cohort stays on manual start.
 - Update TODO.md, CHANGES.md, the README bot description, and the BEN plan's interfaces as each phase lands.
 
 ---

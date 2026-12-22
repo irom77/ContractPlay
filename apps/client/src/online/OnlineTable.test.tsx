@@ -586,7 +586,7 @@ describe("OnlineTable play", () => {
     expect(service.sent).toEqual([{ type: "act", handNumber: 1, revision: 12, action: { type: "play", seat: "south", card } }]);
   });
 
-  it.each([[false, /possible layout/], [true, /^(?!.*possible layout)/]] as const)("suggests the endgame solver's card, as Expert bots play it (benchmark table: %s)", async (benchmark, reason) => {
+  it("suggests the endgame solver's card, as Expert bots play it", async () => {
     const user = userEvent.setup();
     const service = setup();
     let game = apply(createGameState({ deal: deal(shuffle(createDeck(), seededRandom(3))), dealer: "north", vulnerability: "None" }),
@@ -595,9 +595,9 @@ describe("OnlineTable play", () => {
       game = playOne(game);
       if (game.phase !== "play") throw new Error("no choice for North");
     }
-    service.push(inHand(game, ["north", "south"], benchmark ? { benchmark: true } : {}));
+    service.push(inHand(game, ["north", "south"]));
     await user.click(screen.getByRole("switch", { name: "Hints" }));
-    await waitFor(() => expect(document.querySelector(".hint-controls [role=status]")?.textContent).toMatch(reason));
+    await waitFor(() => expect(document.querySelector(".hint-controls [role=status]")?.textContent).toMatch(/possible layout/));
   });
 
   it("shows the suggested dummy card to declarer without exposing another hand", async () => {
