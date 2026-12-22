@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.61 - 2026-12-22
+
+- Bots no longer stop in three of a minor with enough for game. With support for partner's 1♣ or 1♦, 13 or more points and no four-card major to show, a bot used to raise to three, which only invites game and which partner usually passed. It now bids 3NT, or asks for aces with 4NT when it is strong enough for slam (19 points, or 17 with an unbalanced hand). The raise to three again means 10–12 points. This applies to bots at every level, in solo and online, and to bid hints. The hand comes up about once in 1,000 deals, and the new call gains about 6 IMPs when it does.
+
 ## 0.1.60 - 2026-12-22
 
 - Call explanations and bid hints now match what the bots really hold, in solo and at online tables. We checked every kind of explanation against the bots' own hands and corrected the ones that were wrong. For Expert bots, stated points that didn't fit the hand fell from 7% of calls to 3%, and wrong suit lengths from 2% to almost none.

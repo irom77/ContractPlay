@@ -242,7 +242,11 @@ The original sketch:
 - **Explanations from meanings (0.1.60, 2026-12-22):** the prose stays, because `meaningOf`'s ranges are deliberately loose (for sampling) and text built from them would say less. `explainBid` now takes how forcing a new suit is, and the most points a call can hold, from `meaningOf`.
   - Every kind of explanation was checked against the hands of bots that made the call. Share of claims that were wrong for Expert bots, before and after: points 7.3% and 3.2%, suit lengths 2.4% and 0.1%, "forcing" calls partner passed 3.9% and under 0.1%. `explain.test.ts` keeps them there.
   - The check also corrected `readCall`: checkback in opener's own minor, Stayman and transfers over a doubled 1NT and a 1NT overcall, and new suits over a preempt or an overcall. Rule-based bidding is unchanged (no different call in about 100,000 deals), and conformance is still 99.1% with no forcing violations.
-  - Found, not fixed: a minor limit raise (1♣–3♣, 1♦–3♦) is made on 10–12 points but also on 16 or more, and opener usually passes it. After 1♦–(1NT) in direct seat, advancer's 2♦ is natural but the overcaller answers it as an ask.
+  - Found, not fixed: after 1♦–(1NT) in direct seat, advancer's 2♦ is natural but the overcaller answers it as an ask.
+- **Strong minor raises (0.1.61, 2026-12-22):** the rules had no response to 1♣ or 1♦ with support, no other suit to show, and 13–15 points unbalanced or 16+ points. `firstResponse` (`forcing.ts`) filled the gap with a raise to three, which opener takes as 10–12 and usually passes. It now bids 3NT, or 4NT (ace ask) with 19+ balanced or 17+ unbalanced.
+  - Choices were compared by forcing each response and bidding on: 3NT gained 6.5 IMPs over the raise (1,744 hands), and at 17+ with a singleton 4NT gained a further 5–10 over 3NT.
+  - The fix gains 5.8–6.2 IMPs (±0.5) a hand double-dummy, for Beginner, Expert and key-card pairs alike. The hand comes up about once in 1,000 deals, so it is about 0.005 IMPs a board. The slam tries make 75% of the time.
+  - `auctionBounds` now caps the minor raise at 12 points, as it did for majors.
 - **Not done:** `knownValues` from partner's range, and the vulnerability in the game and slam decisions (`simBid.ts`).
 
 The original sketch:

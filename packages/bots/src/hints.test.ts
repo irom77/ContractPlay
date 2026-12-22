@@ -61,6 +61,9 @@ describe("explainBid", () => {
     expect(meaning(["1H", "P", "1S"])).toContain("four or more spades and 6+ points");
     expect(meaning(["1H", "P", "2H"])).toContain("6–10 points");
     expect(meaning(["1H", "P", "3H"])).toContain("Limit raise");
+    expect(meaning(["1C", "P", "3C"])).toContain("Limit raise: 10–12 points");
+    expect(meaning(["1C", "P", "3NT"])).toContain("13 or more points and no four-card major");
+    expect(meaning(["1D", "P", "4NT"])).toContain("Blackwood");
     expect(meaning(["1S", "P", "1NT"], "SAYC")).toContain("6–10 points");
     expect(meaning(["1S", "P", "1NT"], "2/1")).toContain("Forcing 1NT");
     expect(meaning(["1S", "P", "2D"], "SAYC")).toContain("10+ points");

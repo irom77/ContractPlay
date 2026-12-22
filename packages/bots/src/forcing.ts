@@ -201,7 +201,10 @@ function firstResponse(hand: Hand, opening: Contract, style: BiddingStyle, passe
     .filter((suit) => order(1, suit) < order(1, opened) && length(suit) >= (suit === "hearts" || passedHand ? 5 : 4))
     .sort((a, b) => length(b) - length(a))[0];
   if (twoLevel && hcp >= twoLevelMinimum && !(passedHand && hcp > 11)) return bid(2, twoLevel);
-  if (fits) return bid(isMajor(opened) ? 4 : 3, opened);
+  if (fits && isMajor(opened)) return bid(4, opened);
+  // Three of a minor only invites. With more, no major and no other minor to show, notrump is the likely game;
+  // facing an opening bid, 19 points (17 with a distributional hand) are enough to ask for aces on the way to slam.
+  if (fits) return hcp >= (balanced ? 19 : 17) ? "4notrump" : "3notrump";
   if (hcp <= 10 || (style === "2/1" && isMajor(opened) && hcp <= 12 && !passedHand)) return "1notrump";
   if (hcp <= 12) return balanced || !twoLevel ? "2notrump" : bid(2, twoLevel);
   return hcp <= 15 ? "3notrump" : twoLevel ? bid(2, twoLevel) : "3notrump";

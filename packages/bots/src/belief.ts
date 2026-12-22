@@ -83,7 +83,7 @@ export function auctionBounds(auction: readonly PublicBid[], seat: Seat, style: 
       if (openedSuit && !opponentsActed) {
         if (token === "P") add("respond-pass", [0, 5]);
         else if (strain === openedSuit && level === 2) add("respond-raise", [0, 10]);
-        else if (strain === openedSuit && level === 3 && jump === 1 && (openedSuit === "H" || openedSuit === "S")) add("respond-limit-raise", [8, 12]);
+        else if (strain === openedSuit && level === 3 && jump === 1) add("respond-limit-raise", [8, 12]);
         else if (token === "1N") add(openedSuit === "C" || openedSuit === "D" ? "respond-1N-minor" : "respond-1N-major",
           [0, openedSuit === "C" || openedSuit === "D" || style === "SAYC" ? 10 : 12], openedSuit === "C" || openedSuit === "D" ? { hearts: [0, 3], spades: [0, 3] } : undefined);
       } else if (opening === "1N" && !opponentsActed) {

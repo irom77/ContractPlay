@@ -81,6 +81,30 @@ describe("game with known values", () => {
   });
 });
 
+describe("responding to a minor opening with support and game values", () => {
+  it.each(["beginner", "intermediate", "expert"] as const)("has the %s responder bid game, not an invitational raise", async (skill) => {
+    for (const style of ["SAYC", "2/1"] as const) {
+      expect(await bidOf("AK2.AQ3.K432.543", "1D P", { skill, style })).toBe("3notrump");
+      expect(await bidOf("A2.K43.AQ2.K8543", "1C P", { skill, style })).toBe("3notrump");
+      expect(await bidOf("A32.K43.2.AQ8543", "1C P", { skill, style })).toBe("3notrump");
+    }
+  });
+
+  it.each(["beginner", "expert"] as const)("has the %s responder ask for aces with slam values", async (skill) => {
+    expect(await bidOf("AK2.AK.Q32.KQ543", "1C P", { skill })).toBe("4notrump");
+    expect(await bidOf("AK2.A43.4.KQJ543", "1C P", { skill })).toBe("4notrump");
+  });
+
+  it("keeps the raise to three for 10–12 points", async () => {
+    expect(await bidOf("A32.43.K2.KJ8543", "1C P")).toBe("3clubs");
+    expect(await bidOf("A32.432.KJ543.Q2", "1D P")).toBe("3diamonds");
+  });
+
+  it("still shows a four-card major first", async () => {
+    expect(await bidOf("AK32.A3.K5432.Q2", "1D P")).toBe("1spades");
+  });
+});
+
 describe("passes before the opening bid", () => {
   it.each(["beginner", "intermediate", "expert"] as const)("makes the same %s overcall whether or not the dealer passed first", async (skill) => {
     const direct = await bidOf("98.AJ7.AQT43.Q32", "1S", { skill });

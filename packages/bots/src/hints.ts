@@ -449,6 +449,7 @@ function explainResponse(view: AuctionView, call: Contract): string {
       : isMajor(openedSuit)
         ? `Jacoby 2NT: four-card ${openedSuit.slice(0, -1)} support and 13+ points. Forcing to game; asks opener to show a short suit.`
         : "2NT response: balanced with no four-card major and 10–12 points. Invites game.";
+    if (!contested && !isMajor(openedSuit) && call.level === 3) return "3NT: 13 or more points and no four-card major to show. To play.";
     return "3NT: balanced with game values and no major-suit fit. To play.";
   }
   const splinter = openedSuit === "hearts" ? call.level === 3 && suit !== "hearts" : openedSuit === "spades" && call.level === 4 && suit !== "spades";
