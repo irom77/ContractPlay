@@ -1477,6 +1477,15 @@ describe("OnlineTable connection", () => {
       expect(item("Take back").disabled).toBe(true);
     });
 
+    it("stops offering Take back to dummy once a human declarer's hand is shown", () => {
+      const service = setup();
+      const dummy = { yourSeat: "south" as const, seats: { ...seatedNorth, south: human("Sue") } };
+      service.push(live(oneNoTrump(), dummy));
+      expect(item("Take back").disabled).toBe(false);
+      service.push(live(playOne(oneNoTrump()), { ...dummy, revision: 4 }));
+      expect(item("Take back").disabled).toBe(true);
+    });
+
     it("offers the host Cancel this hand, and leaves only once the service frees the seat", async () => {
       const user = userEvent.setup();
       const service = setup();

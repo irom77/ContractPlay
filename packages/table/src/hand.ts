@@ -231,7 +231,8 @@ export function act(state: TableState, player: PlayerId, message: { handNumber: 
 
 /**
  * Takes back the sender's most recent call or card in the live hand, together with every bot action made since.
- * Refused when another human (not a stand-in bot) has acted after it, so nobody else's decision is ever undone.
+ * Refused when another human (not a stand-in bot) has acted after it, so nobody else's decision is ever undone, and
+ * to a human declarer's dummy once the opening lead has shown them declarer's hand.
  */
 export function takeBack(state: TableState, player: PlayerId, at: number): Outcome {
   const mine = seatOf(state, player);
@@ -239,6 +240,9 @@ export function takeBack(state: TableState, player: PlayerId, at: number): Outco
   const game = state.game;
   const own = state.seats[mine];
   if (!game || betweenHands(state) || (own.kind === "human" && own.standIn !== undefined)) return refuse(state, "not-allowed");
+  // Dummy's last decision was a call, and dummy has since seen a human declarer's hand: no bidding again with that.
+  if ((game.completedTricks.length > 0 || game.currentTrick.length > 0) && mine === dummyOf(game)
+    && state.seats[game.contract!.declarer].kind === "human") return refuse(state, "not-allowed");
   // Partners who swapped seats this hand may not undo what the other made from that seat before the swap.
   const swapCursor = state.seatSwap?.hand === state.handNumber ? state.seatSwap.cursor : 0;
   for (let count = game.history.cursor - 1; count >= swapCursor; count--) {

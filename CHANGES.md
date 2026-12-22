@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.69 - 2026-12-22
+
+- At online tables, dummy can no longer take back their last call after the opening lead has shown them a human partner's hand.
+
 ## 0.1.68 - 2026-12-22
 
 - At online tables, dummy now sees declarer's cards as well as their own once the opening lead is made, so both partners can follow the play. Declarer still plays both hands. Before, dummy saw them only when a bot was declarer.

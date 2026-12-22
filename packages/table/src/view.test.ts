@@ -2,7 +2,7 @@ import { SEATS, TRAIT_PRESETS, cardId, createDeck, createGameState, deal } from 
 import type { Card, Seat } from "@contractplay/core";
 import { describe, expect, it } from "vitest";
 import type { TableState } from "./state.js";
-import { afterOnePassedOut, fourHumans, newTable, othersReady, playOut, replayRecord, seededRandom, sendOk, tableInPlay, tableWithBots } from "./test-helpers.js";
+import { afterOnePassedOut, fourHumans, newTable, othersReady, playOut, replayRecord, seededRandom, send, sendOk, tableInPlay, tableWithBots } from "./test-helpers.js";
 import { observerViewFor, summaryOf, viewFor } from "./view.js";
 
 /** Every card object found anywhere in a JSON value. */
@@ -104,6 +104,12 @@ describe("viewFor", () => {
     expect(seen.north).toHaveLength(13);
     expect([seen.east, seen.west]).toEqual([[], []]);
     for (const defender of ["east", "west"]) expect(viewFor(after, defender).game!.hands.south).toEqual([]);
+  });
+
+  it("does not let dummy return to the auction after seeing a human declarer's hand", () => {
+    const partners = { north: "human", east: "bot", south: "human", west: "bot" } as const;
+    expect(send(tableInPlay(partners, false), "north", { type: "takeBack" }).refused).toBeUndefined();
+    expect(send(tableInPlay(partners), "north", { type: "takeBack" }).refused).toBe("not-allowed");
   });
 
   it("shows a human dummy a bot declarer's hand", () => {

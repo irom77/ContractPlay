@@ -137,6 +137,9 @@ function queueOwnerSeats(view: TableViewData): Seat[] {
 function canTakeBack(game: PublicGame, seats: TableViewData["seats"], yourSeat: Seat): boolean {
   const mine = seats[yourSeat];
   if (!isLive(game) || (mine.kind === "human" && mine.standIn !== undefined)) return false;
+  // Dummy has seen a human declarer's hand since the opening lead, so may not bid again.
+  if (game.contract && yourSeat === partnerOf(game.contract.declarer) && seats[game.contract.declarer].kind === "human"
+    && (game.completedTricks.length > 0 || game.currentTrick.length > 0)) return false;
   const deciders = [
     ...game.auction.map((call) => call.seat),
     ...[...game.completedTricks.flat(), ...game.currentTrick].map((play) => cardDecider(game, seats, play.seat))
