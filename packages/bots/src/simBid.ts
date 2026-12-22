@@ -1,4 +1,4 @@
-import { SEATS, cardId, impsFor, scoreContract, type Bid, type Contract, type DoubleDummySolver, type Hand, type PlayContext, type PublicBid, type Seat, type Suit } from "@contractplay/core";
+import { SEATS, cardId, impsFor, scoreContract, type Bid, type Contract, type DoubleDummySolver, type Hand, type PlayContext, type PublicBid, type Seat, type Suit, type Vulnerability } from "@contractplay/core";
 import { createView, gameLevel, isGame, levelOf, partnerOf, rank, toBid, type Letter, type StrainLetter, type Style, type Token } from "./auction.js";
 import { beliefFrom, sampleLayouts } from "./belief.js";
 import { forcedToBid } from "./meaning.js";
@@ -15,6 +15,8 @@ import { keyCardAsk } from "./reading.js";
 
 export type SimBidOptions = Readonly<{ samples: number; margin: number }>;
 export const SIM_BID_DEFAULTS: SimBidOptions = { samples: 20, margin: 0.5 };
+
+export type SimBidSettings = Readonly<{ options?: SimBidOptions | undefined; vulnerability?: Vulnerability | undefined }>;
 
 export type SimBidChoice = Readonly<{
   call: Bid;
@@ -57,7 +59,8 @@ export async function simulatedBid(...decision: Parameters<typeof weighGame>): P
  * where our side holds the last contract, the next opponent passed, and no one has doubled since.
  */
 export async function weighGame(
-  hand: Hand, auction: readonly PublicBid[], seat: Seat, style: Style, chosen: Bid, solver: DoubleDummySolver, options: SimBidOptions = SIM_BID_DEFAULTS
+  hand: Hand, auction: readonly PublicBid[], seat: Seat, style: Style, chosen: Bid, solver: DoubleDummySolver,
+  { options = SIM_BID_DEFAULTS, vulnerability = "None" }: SimBidSettings = {}
 ): Promise<SimBidVerdict | undefined> {
   const v = createView(auction, seat, style, "expert");
   const { tokens } = v;
@@ -113,10 +116,10 @@ export async function weighGame(
     const scores = solved[contracts.findIndex((other) => other.strain === contract.strain && other.declarer === contract.declarer) * sample.layouts.length + layout];
     return scores && scores.size > 0 ? 13 - Math.max(...scores.values()) : undefined;
   };
-  // Our side declares every contract compared. Scored as if neither side were vulnerable: a bot does not see the
-  // vulnerability while it bids.
+  // Our side declares every contract compared, so only its own vulnerability matters: a vulnerable game is worth bidding
+  // at slightly lower odds.
   const ours = (contract: Contract, taken: number): number => {
-    const score = scoreContract(contract, taken, "None").score;
+    const score = scoreContract(contract, taken, vulnerability).score;
     return contract.declarer === "north" || contract.declarer === "south" ? score : -score;
   };
   const baseContract = contractOf(base);

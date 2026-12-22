@@ -3757,7 +3757,7 @@ export function createBot(config: BotConfig, services: BotServices = {}): Explai
         }
       }
       if (services.simBid === false) return { bid: ruled };
-      const game = await weighGame(hand, auction, seat, style, ruled, services.doubleDummy, services.simBid);
+      const game = await weighGame(hand, auction, seat, style, ruled, services.doubleDummy, { options: services.simBid, vulnerability });
       if (!game) return { bid: ruled };
       if (!game.worthwhile || !isLegalCall(game.best.call, auction, seat)) return { bid: ruled, game };
       // A simulated slam checks for key cards on the way, where 4NT would ask in its suit and every answer is safe.

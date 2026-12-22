@@ -214,7 +214,7 @@ The original sketch:
   - `strongPass` acts with a strong hand the rules pass: 17+ over a one-level opening (1NT, a suit or a double), and opener with 18+ over partner's 1NT response.
   - Together these change about 2 boards in 1000 (−0.01 IMPs a board), so they are correctness fixes, not a gain.
 - **Game and slam by simulation** (`simBid.ts`, `sim` engine with a solver):
-  - When the rules would pass partner's part-score, the bot deals 20 layouts of the other three hands that fit the auction, solves each double dummy in partner's contract and in game (and 3NT over a minor), and bids game when it gains more than 0.5 IMPs a board on average (scored non-vulnerable: `chooseBid` does not see the vulnerability). Over partner's game it compares small slam the same way.
+  - When the rules would pass partner's part-score, the bot deals 20 layouts of the other three hands that fit the auction, solves each double dummy in partner's contract and in game (and 3NT over a minor), and bids game when it gains more than 0.5 IMPs a board on average (scored non-vulnerable until 0.1.63). Over partner's game it compares small slam the same way.
   - `DoubleDummySolver.scoreCards(positions, { best: true })` asks DDS for the best card only, about 3× faster on full deals.
   - It does not stop short of a game the rules bid. On 1200 auctions that branch predicted +2.0 IMPs a decision but lost 1.3: those games made 94% of the time. Raising, it predicted +1.9 and gained 1.1.
 - **Results** (details in "Phase 5" in `docs/bot-strength-baseline.md`):
@@ -231,7 +231,7 @@ The original sketch:
   - It keeps only layouts on which the bidding rules would have made every call the other three players made (about 3% of those dealt; at most 1200 are dealt). With ranges alone, a predicted +3.4 IMPs came out as +1.6; with the replay, +3.2 came out as +2.7 (scored non-vulnerable).
   - After each candidate call the rules finish the auction on each layout, so partner's reading of a double is simulated. The final contracts are solved double dummy. Another call must gain more than 1 IMP on average, on at least 10 layouts.
   - Candidates: a pass unless forced; a double only in the pass-out seat and never of a cue-bid; a bid only in an eight-card fit, a six-card suit or notrump with stoppers, at most at the five level, and only when the hand fits what the call shows (`meaningOf`).
-  - `chooseBid` takes an optional vulnerability, used only here. Cautious Competing and Penalty doubles dials limit it, and a call another dial chose stands.
+  - `chooseBid` takes an optional vulnerability, used only here until 0.1.63. Cautious Competing and Penalty doubles dials limit it, and a call another dial chose stands.
   - `leaveDoubledCue` stops `sim` bots passing partner's doubled cue-bid. Without it, much of the predicted gain came from doubling cue-bids.
   - Bid-only: +0.33 [+0.16, +0.50] over 0.1.55 (900 boards), and +0.24 [+0.12, +0.36] when the opponents are Advanced rules bots (1094 boards). In real play (`--contested candidate --skip-equal`, both sides otherwise alike): **+0.42 [+0.25, +0.59]** on 1050 boards, which meets the +0.3 gate.
 - **Simulated bid hints (0.1.57, 2026-12-22):** `createBot(...).decideBid` returns the call with what the simulation found (`weighContested`, `weighGame`), and `chooseBid` is its call, so a hint cannot differ from the bot.
@@ -251,7 +251,11 @@ The original sketch:
   - Advancer's natural minor could hold 10–13 points, so those hands (no four-card major) now bid 3NT.
   - `shownBy` no longer reads a direct 2♦ or 2♥ as a transfer. Only the pass-out seat plays those.
   - Old against new on the same deals (7,448 overcalls, double-dummy): +2.9 ± 1.2 IMPs on the 66 hands the overcaller now passes, and +7.2 ± 1.1 on the 64 that now bid 3NT.
-- **Not done:** `knownValues` from partner's range, and the vulnerability in the game and slam decisions (`simBid.ts`).
+- **Vulnerability in game and slam decisions (0.1.63, 2026-12-22):** `weighGame` scores with the table's vulnerability (`SimBidSettings`). Only our side's matters, as we declare every contract compared.
+  - 10,184 deals where the rules passed a part-score, scored vulnerable and finished by the rules: 302 more games are bid (3 in 100 deals), gaining +0.43 IMPs each [−0.42, +1.28], about 0.01 a board. It is kept because it is the correct score, not because the gain is proven. Slam odds hardly depend on vulnerability, so slams were not measured.
+  - The margin stays at 0.5 IMPs: the total gain vulnerable is flat for margins from 0 to 1.
+  - All simulated vulnerable games together gain +2.1 ±0.4 IMPs each (predicted about 3.0), and non-vulnerable ones +1.3 ±0.3.
+- **Not done:** `knownValues` from partner's range.
 
 The original sketch:
 - `packages/bots/src/meaning.ts`:

@@ -14,4 +14,4 @@ export { ddPosition, tsDoubleDummy } from "./dd/tsSolver.js";
 export { explainKeyCards, keyCardCall } from "./keycard.js";
 export { forcedToBid, meaningOf, readCall, type BidMeaning, type Forcing } from "./meaning.js";
 export { CONTESTED_DEFAULTS, contestedBid, weighContested, type ContestedChoice, type ContestedOptions, type ContestedSettings, type ContestedVerdict, type RuleBidder } from "./contested.js";
-export { SIM_BID_DEFAULTS, simulatedBid, weighGame, type SimBidChoice, type SimBidOptions, type SimBidVerdict } from "./simBid.js";
+export { SIM_BID_DEFAULTS, simulatedBid, weighGame, type SimBidChoice, type SimBidOptions, type SimBidSettings, type SimBidVerdict } from "./simBid.js";

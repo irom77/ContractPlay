@@ -1,5 +1,10 @@
 # Changes
 
+## 0.1.63 - 2026-12-22
+
+- In solo, Expert bots on **Simulation** now take the vulnerability into account when they judge whether to go on to game or slam. A vulnerable game earns more, so when vulnerable they bid games that make a little under half the time and used to be passed. Not vulnerable, nothing changes. This adds a game on about 3 in 100 vulnerable deals; the gain is small, too small to measure reliably on 10,000 deals.
+- Bid hints follow the same calls, and the IMPs they quote for a game or slam now match the vulnerability.
+
 ## 0.1.62 - 2026-12-22
 
 - After an opponent's opening and partner's direct 1NT overcall, a bid of two in the opened suit, such as 1♦–(1NT)–Pass–(2♦), is now treated as natural by both partners: five or more cards and a hand too weak for game. Bots already bid it that way, but the overcaller took it as a question about majors and bid on. It now passes. Over a 1♣ opening, the natural bid is 3♣, because 2♣ is Stayman.

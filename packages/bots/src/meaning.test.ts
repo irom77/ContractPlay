@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SEATS, SUITS, applyAction, cardId, createDeck, createGameState, deal, shuffle, type Bid, type DoubleDummySolver, type Hand, type PublicBid, type Seat, type Suit } from "@contractplay/core";
+import { SEATS, SUITS, applyAction, cardId, createDeck, createGameState, deal, shuffle, type Bid, type DoubleDummySolver, type Hand, type PublicBid, type Seat, type Suit, type Vulnerability } from "@contractplay/core";
 import { cardHcp } from "./belief.js";
 import { forcedToBid, keepBidding, meaningOf } from "./meaning.js";
 import { createBot } from "./player.js";
@@ -125,6 +125,19 @@ describe("simulatedBid", () => {
   it("keeps the rules' call when game fails, and never stops short of the rules' game", async () => {
     expect(await simulatedBid(hand, auction, "south", "SAYC", "pass", fixed(() => 9))).toBeUndefined();
     expect(await simulatedBid(hand, auction, "south", "SAYC", "4hearts", fixed(() => 9))).toBeUndefined();
+  });
+
+  it("bids a game that makes a little under half the time only when our side is vulnerable", async () => {
+    // Game makes on 9 of the 20 layouts and is one down on the rest.
+    const close: DoubleDummySolver = { scoreCards: async (positions) => positions.map((_, index) => new Map([["any", index % 20 < 9 ? 3 : 4]])) };
+    const at = (vulnerability?: Vulnerability) => simulatedBid(hand, auction, "south", "SAYC", "pass", close, { vulnerability });
+    for (const vulnerability of ["NS", "Both"] as const) expect(await at(vulnerability)).toMatchObject({ call: "4hearts", makes: 9 });
+    for (const vulnerability of ["None", "EW", undefined] as const) expect(await at(vulnerability)).toBeUndefined();
+    // The bot passes its table's vulnerability on. The rules decline the invitation with this weaker raise.
+    const sim = createBot({ skill: "expert", biddingStyle: "SAYC", engine: "sim" }, { doubleDummy: close });
+    const raise = cards("S8 S7 S4 HK H9 H5 H2 DQ D6 D3 CJ C5 C2");
+    expect(await sim.chooseBid(raise, auction, "south", "NS")).toBe("4hearts");
+    expect(await sim.chooseBid(raise, auction, "south", "EW")).toBe("pass");
   });
 
   it("leaves doubled and opponents' contracts alone", async () => {
