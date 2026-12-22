@@ -1,0 +1,62 @@
+{
+  "schema": "contractplay-contested-match-v1",
+  "note": "Paired bid-only matches scored double dummy at true vulnerability; time-limited, so not reproducible to the board.",
+  "vs-0.1.55": {
+    "SAYC": {
+      "boards": 432,
+      "imps": 92,
+      "perBoard": 0.213,
+      "ci95": [
+        -0.052,
+        0.478
+      ]
+    },
+    "2/1": {
+      "boards": 468,
+      "imps": 205,
+      "perBoard": 0.438,
+      "ci95": [
+        0.215,
+        0.662
+      ]
+    },
+    "all": {
+      "boards": 900,
+      "imps": 297,
+      "perBoard": 0.33,
+      "ci95": [
+        0.158,
+        0.502
+      ]
+    }
+  },
+  "vs-advanced-rules": {
+    "SAYC": {
+      "boards": 490,
+      "imps": 157,
+      "perBoard": 0.32,
+      "ci95": [
+        0.139,
+        0.502
+      ]
+    },
+    "2/1": {
+      "boards": 604,
+      "imps": 103,
+      "perBoard": 0.171,
+      "ci95": [
+        0.014,
+        0.327
+      ]
+    },
+    "all": {
+      "boards": 1094,
+      "imps": 260,
+      "perBoard": 0.238,
+      "ci95": [
+        0.119,
+        0.357
+      ]
+    }
+  }
+}

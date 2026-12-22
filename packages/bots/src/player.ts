@@ -10,6 +10,9 @@ import { askBeforeSlam, keyCardCall } from "./keycard.js";
 import { keepBidding } from "./meaning.js";
 import { strongPass } from "./strongPass.js";
 import { simulatedBid, type SimBidOptions } from "./simBid.js";
+import { contestedBid, type ContestedOptions, type RuleBidder } from "./contested.js";
+import { toBid, type Eval, type View } from "./auction.js";
+import { leaveDoubledCue } from "./competitive.js";
 import { pimcChoice, type PimcOptions } from "./pimc.js";
 
 export interface ConventionSystem {
@@ -3694,14 +3697,26 @@ export type BotServices = Readonly<{
   pimc?: PimcOptions;
   /** Settings for the `sim` engine's game and slam decisions by simulation (see `simBid.ts`); false bids by the rules. */
   simBid?: SimBidOptions | false;
+  /** Settings for the `sim` Expert's competitive decisions by simulation (see `contested.ts`); false bids by the rules. */
+  contested?: ContestedOptions | false;
 }>;
+
+/** The call that leaves partner's doubled cue-bid, which the rules would pass out. */
+function doubledCue(h: Eval, v: View): Bid | undefined {
+  const token = leaveDoubledCue(h, v);
+  return token && v.legal(token) ? toBid(token) : undefined;
+}
 
 export function createBot(config: BotConfig, services: BotServices = {}): BotPlayer {
   const bot = createRuleBot(config);
   const traits = resolveTraits(config);
+  // The rules alone, for finishing auctions on simulated layouts: a bot without a solver never simulates.
+  let ruleBidder: BotPlayer | undefined;
+  const rules: RuleBidder = (hand, auction, seat) =>
+    (ruleBidder ??= createBot({ skill: "expert", biddingStyle: bot.config.biddingStyle, engine: "sim" })).chooseBid(hand, auction, seat);
   return {
     config: bot.config,
-    async chooseBid(hand, auction, seat) {
+    async chooseBid(hand, auction, seat, vulnerability) {
       const style = bot.config.biddingStyle === "2/1" ? "2/1" : "SAYC";
       const system = createSystem(hand, auction, seat, style, bot.config.skill);
       const keyCards = config.keyCards ?? (config.engine === "sim" && config.skill === "expert" && (config.partnerSkill ?? "expert") === "expert");
@@ -3722,8 +3737,15 @@ export function createBot(config: BotConfig, services: BotServices = {}): BotPla
       if (config.engine !== "sim") return call;
       // The sim engine never passes a call its system makes forcing (`meaning.ts`), and judges game and slam by
       // simulation when it has a solver (`simBid.ts`).
-      const ruled = call === "pass" ? keepBidding(hand, auction, seat, style) ?? strongPass(hand, auction, seat, style) ?? call : call;
-      if (!services.doubleDummy || services.simBid === false) return ruled;
+      const ruled = call === "pass" ? keepBidding(hand, auction, seat, style) ?? doubledCue(system.h, system.v) ?? strongPass(hand, auction, seat, style) ?? call : call;
+      if (!services.doubleDummy) return ruled;
+      // A call the bot's dials chose stands, and a Cautious dial neither pushes on nor doubles because a simulation would.
+      if (config.skill === "expert" && services.contested !== false && call === natural) {
+        const allowed = (other: Bid): boolean => other === "pass" || traits[other === "double" ? "doubles" : "competing"] !== "cautious";
+        const contested = await contestedBid(hand, auction, seat, style, ruled, services.doubleDummy, rules, { options: services.contested, vulnerability, allowed });
+        if (contested && isLegalCall(contested.call, auction, seat)) return contested.call;
+      }
+      if (services.simBid === false) return ruled;
       const simulated = await simulatedBid(hand, auction, seat, style, ruled, services.doubleDummy, services.simBid);
       if (!simulated || !isLegalCall(simulated.call, auction, seat)) return ruled;
       // A simulated slam checks for key cards on the way, where 4NT would ask in its suit and every answer is safe.

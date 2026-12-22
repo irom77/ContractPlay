@@ -1,0 +1,530 @@
+{
+  "schema": "contractplay-bot-bench-summary-v1",
+  "runs": [
+    {
+      "config": {
+        "boards": 70,
+        "seed": 20261301,
+        "mode": "full",
+        "candidate": "expert:SAYC:normal:sim",
+        "baseline": "expert:SAYC:normal:sim",
+        "pimc": {
+          "samples": 20,
+          "contractWeight": 2,
+          "margin": {
+            "declarer": 0.1,
+            "defender": 0.25
+          }
+        },
+        "simBid": {
+          "samples": 20,
+          "margin": 0.5
+        },
+        "bidSim": "both",
+        "contested": "candidate",
+        "skipEqual": true,
+        "boardsSkipped": 54
+      },
+      "match": {
+        "impsPerBoard": 0.443,
+        "ci95": [
+          -0.071,
+          1.029
+        ],
+        "totalImps": 31,
+        "boardsWon": 9,
+        "boardsLost": 4
+      }
+    },
+    {
+      "config": {
+        "boards": 70,
+        "seed": 20261302,
+        "mode": "full",
+        "candidate": "expert:SAYC:normal:sim",
+        "baseline": "expert:SAYC:normal:sim",
+        "pimc": {
+          "samples": 20,
+          "contractWeight": 2,
+          "margin": {
+            "declarer": 0.1,
+            "defender": 0.25
+          }
+        },
+        "simBid": {
+          "samples": 20,
+          "margin": 0.5
+        },
+        "bidSim": "both",
+        "contested": "candidate",
+        "skipEqual": true,
+        "boardsSkipped": 59
+      },
+      "match": {
+        "impsPerBoard": 0,
+        "ci95": [
+          -0.571,
+          0.557
+        ],
+        "totalImps": 0,
+        "boardsWon": 5,
+        "boardsLost": 5
+      }
+    },
+    {
+      "config": {
+        "boards": 70,
+        "seed": 20261303,
+        "mode": "full",
+        "candidate": "expert:2/1:normal:sim",
+        "baseline": "expert:2/1:normal:sim",
+        "pimc": {
+          "samples": 20,
+          "contractWeight": 2,
+          "margin": {
+            "declarer": 0.1,
+            "defender": 0.25
+          }
+        },
+        "simBid": {
+          "samples": 20,
+          "margin": 0.5
+        },
+        "bidSim": "both",
+        "contested": "candidate",
+        "skipEqual": true,
+        "boardsSkipped": 53
+      },
+      "match": {
+        "impsPerBoard": -0.071,
+        "ci95": [
+          -0.771,
+          0.686
+        ],
+        "totalImps": -5,
+        "boardsWon": 5,
+        "boardsLost": 9
+      }
+    },
+    {
+      "config": {
+        "boards": 70,
+        "seed": 20261304,
+        "mode": "full",
+        "candidate": "expert:SAYC:normal:sim",
+        "baseline": "expert:SAYC:normal:sim",
+        "pimc": {
+          "samples": 20,
+          "contractWeight": 2,
+          "margin": {
+            "declarer": 0.1,
+            "defender": 0.25
+          }
+        },
+        "simBid": {
+          "samples": 20,
+          "margin": 0.5
+        },
+        "bidSim": "both",
+        "contested": "candidate",
+        "skipEqual": true,
+        "boardsSkipped": 60
+      },
+      "match": {
+        "impsPerBoard": 0.1,
+        "ci95": [
+          -0.214,
+          0.557
+        ],
+        "totalImps": 7,
+        "boardsWon": 2,
+        "boardsLost": 4
+      }
+    },
+    {
+      "config": {
+        "boards": 70,
+        "seed": 20261305,
+        "mode": "full",
+        "candidate": "expert:SAYC:normal:sim",
+        "baseline": "expert:SAYC:normal:sim",
+        "pimc": {
+          "samples": 20,
+          "contractWeight": 2,
+          "margin": {
+            "declarer": 0.1,
+            "defender": 0.25
+          }
+        },
+        "simBid": {
+          "samples": 20,
+          "margin": 0.5
+        },
+        "bidSim": "both",
+        "contested": "candidate",
+        "skipEqual": true,
+        "boardsSkipped": 53
+      },
+      "match": {
+        "impsPerBoard": 0.886,
+        "ci95": [
+          0.114,
+          1.671
+        ],
+        "totalImps": 62,
+        "boardsWon": 13,
+        "boardsLost": 3
+      }
+    },
+    {
+      "config": {
+        "boards": 70,
+        "seed": 20261306,
+        "mode": "full",
+        "candidate": "expert:2/1:normal:sim",
+        "baseline": "expert:2/1:normal:sim",
+        "pimc": {
+          "samples": 20,
+          "contractWeight": 2,
+          "margin": {
+            "declarer": 0.1,
+            "defender": 0.25
+          }
+        },
+        "simBid": {
+          "samples": 20,
+          "margin": 0.5
+        },
+        "bidSim": "both",
+        "contested": "candidate",
+        "skipEqual": true,
+        "boardsSkipped": 56
+      },
+      "match": {
+        "impsPerBoard": 0.757,
+        "ci95": [
+          0.171,
+          1.443
+        ],
+        "totalImps": 53,
+        "boardsWon": 10,
+        "boardsLost": 2
+      }
+    },
+    {
+      "config": {
+        "boards": 70,
+        "seed": 20261307,
+        "mode": "full",
+        "candidate": "expert:SAYC:normal:sim",
+        "baseline": "expert:SAYC:normal:sim",
+        "pimc": {
+          "samples": 20,
+          "contractWeight": 2,
+          "margin": {
+            "declarer": 0.1,
+            "defender": 0.25
+          }
+        },
+        "simBid": {
+          "samples": 20,
+          "margin": 0.5
+        },
+        "bidSim": "both",
+        "contested": "candidate",
+        "skipEqual": true,
+        "boardsSkipped": 59
+      },
+      "match": {
+        "impsPerBoard": 0.071,
+        "ci95": [
+          -0.5,
+          0.643
+        ],
+        "totalImps": 5,
+        "boardsWon": 4,
+        "boardsLost": 5
+      }
+    },
+    {
+      "config": {
+        "boards": 70,
+        "seed": 20261308,
+        "mode": "full",
+        "candidate": "expert:SAYC:normal:sim",
+        "baseline": "expert:SAYC:normal:sim",
+        "pimc": {
+          "samples": 20,
+          "contractWeight": 2,
+          "margin": {
+            "declarer": 0.1,
+            "defender": 0.25
+          }
+        },
+        "simBid": {
+          "samples": 20,
+          "margin": 0.5
+        },
+        "bidSim": "both",
+        "contested": "candidate",
+        "skipEqual": true,
+        "boardsSkipped": 56
+      },
+      "match": {
+        "impsPerBoard": 0.643,
+        "ci95": [
+          0.157,
+          1.229
+        ],
+        "totalImps": 45,
+        "boardsWon": 8,
+        "boardsLost": 2
+      }
+    },
+    {
+      "config": {
+        "boards": 70,
+        "seed": 20261309,
+        "mode": "full",
+        "candidate": "expert:2/1:normal:sim",
+        "baseline": "expert:2/1:normal:sim",
+        "pimc": {
+          "samples": 20,
+          "contractWeight": 2,
+          "margin": {
+            "declarer": 0.1,
+            "defender": 0.25
+          }
+        },
+        "simBid": {
+          "samples": 20,
+          "margin": 0.5
+        },
+        "bidSim": "both",
+        "contested": "candidate",
+        "skipEqual": true,
+        "boardsSkipped": 62
+      },
+      "match": {
+        "impsPerBoard": 0.114,
+        "ci95": [
+          -0.486,
+          0.786
+        ],
+        "totalImps": 8,
+        "boardsWon": 4,
+        "boardsLost": 3
+      }
+    },
+    {
+      "config": {
+        "boards": 70,
+        "seed": 20261310,
+        "mode": "full",
+        "candidate": "expert:SAYC:normal:sim",
+        "baseline": "expert:SAYC:normal:sim",
+        "pimc": {
+          "samples": 20,
+          "contractWeight": 2,
+          "margin": {
+            "declarer": 0.1,
+            "defender": 0.25
+          }
+        },
+        "simBid": {
+          "samples": 20,
+          "margin": 0.5
+        },
+        "bidSim": "both",
+        "contested": "candidate",
+        "skipEqual": true,
+        "boardsSkipped": 63
+      },
+      "match": {
+        "impsPerBoard": 0.486,
+        "ci95": [
+          -0.043,
+          1.1
+        ],
+        "totalImps": 34,
+        "boardsWon": 6,
+        "boardsLost": 1
+      }
+    },
+    {
+      "config": {
+        "boards": 70,
+        "seed": 20261311,
+        "mode": "full",
+        "candidate": "expert:SAYC:normal:sim",
+        "baseline": "expert:SAYC:normal:sim",
+        "pimc": {
+          "samples": 20,
+          "contractWeight": 2,
+          "margin": {
+            "declarer": 0.1,
+            "defender": 0.25
+          }
+        },
+        "simBid": {
+          "samples": 20,
+          "margin": 0.5
+        },
+        "bidSim": "both",
+        "contested": "candidate",
+        "skipEqual": true,
+        "boardsSkipped": 60
+      },
+      "match": {
+        "impsPerBoard": -0.171,
+        "ci95": [
+          -0.614,
+          0.2
+        ],
+        "totalImps": -12,
+        "boardsWon": 5,
+        "boardsLost": 5
+      }
+    },
+    {
+      "config": {
+        "boards": 70,
+        "seed": 20261312,
+        "mode": "full",
+        "candidate": "expert:2/1:normal:sim",
+        "baseline": "expert:2/1:normal:sim",
+        "pimc": {
+          "samples": 20,
+          "contractWeight": 2,
+          "margin": {
+            "declarer": 0.1,
+            "defender": 0.25
+          }
+        },
+        "simBid": {
+          "samples": 20,
+          "margin": 0.5
+        },
+        "bidSim": "both",
+        "contested": "candidate",
+        "skipEqual": true,
+        "boardsSkipped": 60
+      },
+      "match": {
+        "impsPerBoard": 0.514,
+        "ci95": [
+          -0.129,
+          1.271
+        ],
+        "totalImps": 36,
+        "boardsWon": 7,
+        "boardsLost": 2
+      }
+    },
+    {
+      "config": {
+        "boards": 70,
+        "seed": 20261313,
+        "mode": "full",
+        "candidate": "expert:SAYC:normal:sim",
+        "baseline": "expert:SAYC:normal:sim",
+        "pimc": {
+          "samples": 20,
+          "contractWeight": 2,
+          "margin": {
+            "declarer": 0.1,
+            "defender": 0.25
+          }
+        },
+        "simBid": {
+          "samples": 20,
+          "margin": 0.5
+        },
+        "bidSim": "both",
+        "contested": "candidate",
+        "skipEqual": true,
+        "boardsSkipped": 58
+      },
+      "match": {
+        "impsPerBoard": 1.257,
+        "ci95": [
+          0.443,
+          2.129
+        ],
+        "totalImps": 88,
+        "boardsWon": 11,
+        "boardsLost": 1
+      }
+    },
+    {
+      "config": {
+        "boards": 70,
+        "seed": 20261314,
+        "mode": "full",
+        "candidate": "expert:SAYC:normal:sim",
+        "baseline": "expert:SAYC:normal:sim",
+        "pimc": {
+          "samples": 20,
+          "contractWeight": 2,
+          "margin": {
+            "declarer": 0.1,
+            "defender": 0.25
+          }
+        },
+        "simBid": {
+          "samples": 20,
+          "margin": 0.5
+        },
+        "bidSim": "both",
+        "contested": "candidate",
+        "skipEqual": true,
+        "boardsSkipped": 59
+      },
+      "match": {
+        "impsPerBoard": 0.7,
+        "ci95": [
+          0.114,
+          1.357
+        ],
+        "totalImps": 49,
+        "boardsWon": 10,
+        "boardsLost": 1
+      }
+    },
+    {
+      "config": {
+        "boards": 70,
+        "seed": 20261315,
+        "mode": "full",
+        "candidate": "expert:2/1:normal:sim",
+        "baseline": "expert:2/1:normal:sim",
+        "pimc": {
+          "samples": 20,
+          "contractWeight": 2,
+          "margin": {
+            "declarer": 0.1,
+            "defender": 0.25
+          }
+        },
+        "simBid": {
+          "samples": 20,
+          "margin": 0.5
+        },
+        "bidSim": "both",
+        "contested": "candidate",
+        "skipEqual": true,
+        "boardsSkipped": 54
+      },
+      "match": {
+        "impsPerBoard": 0.529,
+        "ci95": [
+          -0.329,
+          1.371
+        ],
+        "totalImps": 37,
+        "boardsWon": 12,
+        "boardsLost": 4
+      }
+    }
+  ]
+}

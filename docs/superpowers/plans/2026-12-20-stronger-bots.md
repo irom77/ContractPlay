@@ -227,7 +227,14 @@ The original sketch:
   - A slam found by simulation asks first when every reply is safe and the hand has no void.
   - Hints and call explanations follow it. Rules bots, weaker partners, online tables and the ladder keep plain Blackwood.
   - About +2.5 IMPs per contract changed (+416 over 480,000 deals), but 4NT is so rare that this is about 0.001 IMPs a board, or 0.003 with simulated bidding.
-- **Not done:** `knownValues` from partner's range, competitive decisions by simulation, `explainBid` from `meaningOf`, simulated bid hints, and the vulnerability in `chooseBid`.
+- **Competitive decisions by simulation (0.1.56, 2026-12-22):** `contested.ts`, for `sim` Experts with a solver, when the opponents hold the last contract and our side has acted.
+  - It keeps only layouts on which the bidding rules would have made every call the other three players made (about 3% of those dealt; at most 1200 are dealt). With ranges alone, a predicted +3.4 IMPs came out as +1.6; with the replay, +3.2 came out as +2.7 (scored non-vulnerable).
+  - After each candidate call the rules finish the auction on each layout, so partner's reading of a double is simulated. The final contracts are solved double dummy. Another call must gain more than 1 IMP on average, on at least 10 layouts.
+  - Candidates: a pass unless forced; a double only in the pass-out seat and never of a cue-bid; a bid only in an eight-card fit, a six-card suit or notrump with stoppers, at most at the five level, and only when the hand fits what the call shows (`meaningOf`).
+  - `chooseBid` takes an optional vulnerability, used only here. Cautious Competing and Penalty doubles dials limit it, and a call another dial chose stands.
+  - `leaveDoubledCue` stops `sim` bots passing partner's doubled cue-bid. Without it, much of the predicted gain came from doubling cue-bids.
+  - Bid-only: +0.33 [+0.16, +0.50] over 0.1.55 (900 boards), and +0.24 [+0.12, +0.36] when the opponents are Advanced rules bots (1094 boards). In real play (`--contested candidate --skip-equal`, both sides otherwise alike): **+0.42 [+0.25, +0.59]** on 1050 boards, which meets the +0.3 gate.
+- **Not done:** `knownValues` from partner's range, `explainBid` from `meaningOf`, simulated bid hints, and the vulnerability in the game and slam decisions (`simBid.ts`).
 
 The original sketch:
 - `packages/bots/src/meaning.ts`:

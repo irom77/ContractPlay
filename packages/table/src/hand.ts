@@ -297,7 +297,7 @@ export async function chooseBotAction(state: TableState): Promise<GameAction | u
   const skill = botSkill(state, seat)!;
   const partner = SEATS[(SEATS.indexOf(seat) + 2) % 4]!;
   const bot = createBot({ skill, partnerSkill: botSkill(state, partner) ?? "expert", biddingStyle: state.style, ...botConfig(state, seat) });
-  if (game.phase === "auction") return { type: "bid", seat, bid: await bot.chooseBid(game.hands[seat], game.auction, seat) };
+  if (game.phase === "auction") return { type: "bid", seat, bid: await bot.chooseBid(game.hands[seat], game.auction, seat, game.vulnerability) };
   return { type: "play", seat, card: await bot.chooseCard(playContextFor(game, seat)) };
 }
 

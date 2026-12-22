@@ -1,14 +1,15 @@
 // Offline bot strength harness (Phase 1 of docs/superpowers/plans/2026-12-20-stronger-bots.md). Run after pnpm build:
 //   node scripts/bot-bench.mjs [--boards 200] [--seed 20261220] [--candidate expert:SAYC] [--baseline advanced:SAYC]
 //                              [--mode full|play|bid] [--out report.json] [--rows]
-//                              [--samples 20] [--weight 2] [--margin 0.1,0.25] [--bid-samples 20] [--bid-margin 0.5] [--bid-sim both|candidate] [--skip-equal]
+//                              [--samples 20] [--weight 2] [--margin 0.1,0.25] [--bid-samples 20] [--bid-margin 0.5] [--bid-sim both|candidate] [--contested both|candidate|off] [--skip-equal]
 // A bot is skill:style[:aggression[:engine]], with engine rules (default) or sim. Each board is played at two tables: the candidate sits North–South at table A and
 // East–West at table B. Modes: full plays both auctions and both hands; play gives both tables the baseline's auction so
 // only card play differs; bid scores both auctions by double-dummy tricks so only bidding differs. IMPs are the
 // candidate's. Double-dummy analysis (bridge-dds) sees all hands here only, after each board is over.
 // A sim bot plays by sampling (PIMC) with WASM DDS; --samples, --weight and --margin set its PimcOptions. It also
 // judges game and slam by simulation; --bid-samples and --bid-margin set its SimBidOptions, and --bid-sim candidate
-// keeps the baseline's sim bots to rules bidding (to measure the simulated bidding in real play). With --skip-equal, a
+// keeps the baseline's sim bots to rules bidding (to measure the simulated bidding in real play). --contested does the
+// same for the competitive decisions, or turns them off for both. With --skip-equal, a
 // board whose two auctions are the same is not played (both tables score the double-dummy result, 0 IMPs): use it only
 // when both engines play alike, so identical auctions would give identical play.
 // The same arguments always give the same JSON; timing goes to stderr.
@@ -21,7 +22,7 @@ import { DDS_SOURCE, cardCode, dds, ddsDeal, ddsSolver, ddsStrains, direction, v
 const SCHEMA = "contractplay-bot-bench-v1";
 const options = { boards: "200", seed: "20261220", candidate: "expert:SAYC", baseline: "advanced:SAYC", mode: "full", out: "", rows: false,
   samples: String(PIMC_DEFAULTS.samples), weight: String(PIMC_DEFAULTS.contractWeight), margin: `${PIMC_DEFAULTS.margin.declarer},${PIMC_DEFAULTS.margin.defender}`,
-  "bid-samples": String(SIM_BID_DEFAULTS.samples), "bid-margin": String(SIM_BID_DEFAULTS.margin), "bid-sim": "both", "skip-equal": false };
+  "bid-samples": String(SIM_BID_DEFAULTS.samples), "bid-margin": String(SIM_BID_DEFAULTS.margin), "bid-sim": "both", contested: "both", "skip-equal": false };
 for (let index = 2; index < process.argv.length; index += 1) {
   const flag = process.argv[index].replace(/^--/, "");
   if (!(flag in options)) throw Error(`Unknown option --${flag}`);
@@ -45,6 +46,7 @@ if (!Number.isInteger(pimc.samples) || pimc.samples < 1 || [pimc.contractWeight,
 }
 const simBid = { samples: Number(options["bid-samples"]), margin: Number(options["bid-margin"]) };
 if (!["both", "candidate"].includes(options["bid-sim"])) throw Error("--bid-sim must be both or candidate");
+if (!["both", "candidate", "off"].includes(options.contested)) throw Error("--contested must be both, candidate or off");
 if (!Number.isInteger(simBid.samples) || simBid.samples < 1 || !Number.isFinite(simBid.margin)) throw Error("--bid-samples must be a positive integer and --bid-margin a number");
 /** The solver the sim engine samples with; its time is reported on stderr only. */
 const solver = ddsSolver();
@@ -52,7 +54,8 @@ const solver = ddsSolver();
 const seating = (ns) => Object.fromEntries(SEATS.map((seat) => [seat, partnership(seat) === "NS" ? ns : ns === "candidate" ? "baseline" : "candidate"]));
 const botsFor = (seats) => Object.fromEntries(SEATS.map((seat) => {
   const partner = SEATS[(SEATS.indexOf(seat) + 2) % 4];
-  return [seat, Object.assign(createBot({ ...engines[seats[seat]], partnerSkill: engines[seats[partner]].skill }, { doubleDummy: solver, pimc, simBid: seats[seat] === "baseline" && options["bid-sim"] === "candidate" ? false : simBid }), { engineName: seats[seat] })];
+  return [seat, Object.assign(createBot({ ...engines[seats[seat]], partnerSkill: engines[seats[partner]].skill }, { doubleDummy: solver, pimc, simBid: seats[seat] === "baseline" && options["bid-sim"] === "candidate" ? false : simBid,
+    ...(options["bid-sim"] === "candidate" && seats[seat] === "baseline" || options.contested === "off" || options.contested === "candidate" && seats[seat] === "baseline" ? { contested: false } : {}) }), { engineName: seats[seat] })];
 }));
 
 function advance(state, action) {
@@ -63,7 +66,7 @@ function advance(state, action) {
 async function bidOut(state, bots) {
   while (state.phase === "auction") {
     const seat = state.currentActor;
-    state = advance(state, { type: "bid", seat, bid: await bots[seat].chooseBid(state.hands[seat], state.auction, seat) });
+    state = advance(state, { type: "bid", seat, bid: await bots[seat].chooseBid(state.hands[seat], state.auction, seat, state.vulnerability) });
   }
   return state;
 }
@@ -182,7 +185,7 @@ function engineSummary(engine) {
 const imps = rows.map((row) => row.imps);
 const report = {
   schema: SCHEMA, dds: DDS_SOURCE, config: { boards: boardCount, seed, mode: options.mode, candidate: options.candidate, baseline: options.baseline,
-    ...(Object.values(engines).some((bot) => bot.engine === "sim") ? { pimc, simBid, bidSim: options["bid-sim"] } : {}),
+    ...(Object.values(engines).some((bot) => bot.engine === "sim") ? { pimc, simBid, bidSim: options["bid-sim"], contested: options.contested } : {}),
     ...(options["skip-equal"] ? { skipEqual: true, boardsSkipped: skipped } : {}) },
   match: { impsPerBoard: round(imps.reduce((a, b) => a + b, 0) / imps.length), ci95: bootstrap(imps).map((value) => round(value)),
     totalImps: imps.reduce((a, b) => a + b, 0), boardsWon: imps.filter((value) => value > 0).length, boardsLost: imps.filter((value) => value < 0).length },

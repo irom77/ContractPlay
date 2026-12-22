@@ -80,7 +80,8 @@ export type PlayContext = Readonly<{
 
 export interface BotPlayer {
   readonly config: BotConfig;
-  chooseBid(hand: Hand, auction: readonly PublicBid[], seat: Seat): Promise<Bid>;
+  /** `vulnerability` is optional: only the `sim` engine reads it, for its competitive decisions. */
+  chooseBid(hand: Hand, auction: readonly PublicBid[], seat: Seat, vulnerability?: Vulnerability): Promise<Bid>;
   chooseCard(context: PlayContext): Promise<Card>;
 }
 

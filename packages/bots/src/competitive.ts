@@ -518,6 +518,14 @@ export const advancePreemptOvercall: Handler = (h, v) => {
 export const neverPassCue: Handler = (h, v) => {
   const length = v.tokens.length;
   if (length < 3 || v.tokens[length - 1] !== "P") return undefined;
+  return leaveCue(h, v);
+};
+
+/** Partner's cue-bid was doubled: still not a place to play. (The rules read only an undoubled cue; the `sim` engine uses this.) */
+export const leaveDoubledCue: Handler = (h, v) => v.tokens.length >= 3 && v.tokens.at(-1) === "X" ? leaveCue(h, v) : undefined;
+
+const leaveCue: Handler = (h, v) => {
+  const length = v.tokens.length;
   const cue = v.tokens[length - 2]!;
   const strain = cue[1];
   if (rank(cue) === 0 || !isSuit(strain) || isGame(cue) || levelOf(cue) >= 4) return undefined;

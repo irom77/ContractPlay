@@ -175,3 +175,26 @@ Bidding losses against double-dummy par, SAYC seed 20261220, count over 1000 boa
 - **Much of the rules gain is 4NT over notrump.** After Stayman or a transfer, 4NT was answered as an ace ask with Stayman's 2♦ taken as trumps. It is now quantitative.
 - **Grand slam threshold:** 29, 31 and 33 combined points gave +439, +430 and +385 IMPs on the same 300,000 deals, which is within noise. The bots use 31.
 - **Conformance** (10,000 deals a style): still 99.1%, with no forcing passes, the queen and king asks included.
+
+## Phase 5: competitive decisions by simulation (2026-12-22)
+
+When the opponents hold the last contract and our side has acted, `sim` Experts now choose between passing, doubling and bidding on by simulation (`packages/bots/src/contested.ts`). The bid-only matches use the same deals at both tables, true vulnerability and double-dummy scoring. Summaries: [bid only](bot-benchmarks/2026-12-22/contested-bid-only.json), [full play](bot-benchmarks/2026-12-22/contested-full.json).
+
+| Match | Mode | Boards | IMPs/board | 95% CI |
+|---|---|---|---|---|
+| vs 0.1.55, SAYC | bid only | 432 | +0.21 | [−0.05, +0.48] |
+| vs 0.1.55, 2/1 | bid only | 468 | +0.44 | [+0.22, +0.66] |
+| **vs 0.1.55, both** | bid only | 900 | **+0.33** | [+0.16, +0.50] |
+| Same comparison, opponents Advanced rules bots | bid only | 1094 | +0.24 | [+0.12, +0.36] |
+| Contested simulation vs without, SAYC | full | 700 | +0.44 | [+0.25, +0.64] |
+| Contested simulation vs without, 2/1 | full | 350 | +0.37 | [+0.05, +0.69] |
+| **Contested simulation vs without, both** | full | 1050 | **+0.42** | [+0.25, +0.59] |
+
+The full matches are `node scripts/bot-bench.mjs --boards 70 --candidate expert:<style>:normal:sim --baseline expert:<style>:normal:sim --contested candidate --skip-equal` on seeds 20261301–20261315 (every third is 2/1). 866 boards had the same auction at both tables and count as 0 IMPs. This meets the plan's +0.3 gate for Phase 5.
+
+- **Replaying the auction is what makes it work.** On 627 logged decisions, sampling from the belief ranges alone predicted +3.4 IMPs a change and gained 1.6. Keeping only layouts where the rules would have made the same calls, it predicted +3.2 and gained 2.7.
+- **The opponents need not bid like the simulation assumes.** Against Advanced rules bots the gain is a little smaller but still clear.
+- **Knowing the vulnerability helps:** on the logged decisions, +2.9 IMPs a change with it and +2.1 without.
+- **Doubling cue-bids was a false gain.** The rules passed partner's doubled cue-bid, so the simulation learned to double cue-bids for +10 IMPs or more. Cue-bids are now never doubled this way, and `sim` bots no longer pass them.
+- **Conformance** (5000 deals a style): 99.1%, no forcing passes. This check runs without a solver, so it covers the doubled cue-bid fix; simulated calls are held to the same ranges when they are chosen.
+- **Time** (Node, idle machine): dealing and replaying takes 77 ms at the median and 222 ms at worst, on the main thread. Solving takes 0.6 s at the median and 1.4 s at p90, in the browser's worker with its 1.2 s budget. Phones are not measured.

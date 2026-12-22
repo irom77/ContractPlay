@@ -1,5 +1,5 @@
 import { SEATS, cardId, impsFor, scoreContract, type Bid, type Contract, type DoubleDummySolver, type Hand, type PlayContext, type PublicBid, type Seat, type Suit } from "@contractplay/core";
-import { createView, gameLevel, isGame, levelOf, partnerOf, rank, toBid, type StrainLetter, type Style, type Token } from "./auction.js";
+import { createView, gameLevel, isGame, levelOf, partnerOf, rank, toBid, type Letter, type StrainLetter, type Style, type Token } from "./auction.js";
 import { beliefFrom, sampleLayouts } from "./belief.js";
 import { forcedToBid } from "./meaning.js";
 import { seededRandom } from "./random.js";
@@ -25,10 +25,11 @@ export type SimBidChoice = Readonly<{
   makes: number;
 }>;
 
-const STRAIN: Readonly<Record<StrainLetter, Suit | "notrump">> = { C: "clubs", D: "diamonds", H: "hearts", S: "spades", N: "notrump" };
+export const SUIT_OF: Readonly<Record<Letter, Suit>> = { C: "clubs", D: "diamonds", H: "hearts", S: "spades" };
+const STRAIN: Readonly<Record<StrainLetter, Suit | "notrump">> = { ...SUIT_OF, N: "notrump" };
 
 /** A 32-bit FNV-1a hash of the bidder's hand and the auction, so the same position always samples the same layouts. */
-function bidSeed(hand: Hand, auction: readonly PublicBid[], seat: Seat): number {
+export function bidSeed(hand: Hand, auction: readonly PublicBid[], seat: Seat): number {
   const text = `${seat}|${hand.map(cardId).sort().join(",")}|${auction.map(({ seat: caller, bid }) => `${caller}:${bid}`).join(",")}`;
   let hash = 0x811c9dc5;
   for (let index = 0; index < text.length; index += 1) hash = Math.imul(hash ^ text.charCodeAt(index), 0x01000193);

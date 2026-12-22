@@ -1,5 +1,11 @@
 # Changes
 
+## 0.1.56 - 2026-12-22
+
+- In solo, Expert bots on **Simulation** now think through contested auctions. When the opponents have bid over your side, the bot deals up to 20 likely sets of the other hands, finishes the auction on each one after a pass, a double or a further bid, and picks the call that scores best. It takes the vulnerability into account, so it sacrifices more readily when not vulnerable. In offline matches this gained about 0.4 IMPs a board. A decision can take a second or more, and longer on slow devices.
+- These bots double for penalties only when their pass would end the auction, and bid only suits their hand and partner's bidding support, so you can still trust what their calls show. Characters keep their temperament: one that **Sells out** is not talked into bidding on, and one that doubles **Rarely** is not talked into doubling.
+- Simulation Expert bots no longer pass when partner's cue-bid of the opponents' suit is doubled. They used to leave the partnership playing in the opponents' suit.
+
 ## 0.1.55 - 2026-12-22
 
 - In solo, Expert bots on **Simulation** now play **key-card Blackwood** (1430) with each other, and with you when your partner is one. 4NT asks for five key cards, the four aces and the king of trumps: 5♣ shows one or four, 5♦ none or three, 5♥ two without the queen of trumps, and 5♠ two with it. After 5♣ or 5♦, the cheapest suit other than trumps asks for the queen. 5NT asks for side-suit kings when a major is agreed. Call explanations and bid hints follow the same answers.
