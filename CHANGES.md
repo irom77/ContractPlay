@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.71 - 2026-12-22
+
+- Click or tap anywhere outside something you've opened to close it. This now covers the bidding history (opened from the contract box), the last trick, the claim picker, the rubber progress note, **Previous result**, and **Leads and carding**, as it already did the game menu and the other dialogs. The click still does what it was aimed at, and Escape works too. A claim waiting for an answer stays until it is answered or withdrawn.
+
 ## 0.1.70 - 2026-12-22
 
 - At online tables with two or more people, nobody can take back a call once the opening lead has been made, even if the lead itself is taken back. Otherwise a player could bid again after seeing dummy's or declarer's cards. Cards can still be taken back, and playing alone against bots is unchanged.

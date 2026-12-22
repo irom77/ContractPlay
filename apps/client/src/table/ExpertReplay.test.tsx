@@ -94,3 +94,17 @@ it("waits for the viewer before playing the Expert auction", async () => {
   await screen.findByText("Card 0 of 52");
   expect(game).toEqual(before);
 });
+
+it("keeps auto-play running when its button also dismisses the bidding history", async () => {
+  vi.useFakeTimers();
+  render(<ExpertReplay game={game} bottomSeat="north" onBack={vi.fn()} />);
+  click("Replay original contract");
+  await act(async () => vi.runAllTimersAsync());
+  const contract = () => screen.getByRole("button", { name: /auction, \d+ calls/, hidden: true });
+  fireEvent.click(contract());
+  expect(contract().getAttribute("aria-expanded")).toBe("true");
+  click("Auto-play");
+  expect(contract().getAttribute("aria-expanded")).toBe("false");
+  act(() => vi.advanceTimersByTime(1000));
+  expect(screen.getByText("Card 1 of 52")).toBeTruthy();
+});

@@ -1178,6 +1178,13 @@ describe("OnlineTable connection", () => {
       game: publicGame(playing, []), canDeal: false }));
     expect(document.querySelectorAll(".hidden-hand")).toHaveLength(4);
     expect(screen.queryByRole("button", { name: "Take a seat" })).toBeNull();
+    // The bidding history closes on an outside click, but the next deal's auction still shows its calls.
+    expect(screen.getAllByRole("group", { name: / calls$/ })).toHaveLength(4);
+    fireEvent.click(document.body);
+    expect(screen.queryAllByRole("group", { name: / calls$/ })).toHaveLength(0);
+    service.push(tableView({ observer: true, benchmark: true, handNumber: 2, handInProgress: true, seats: seatedNorth,
+      game: publicGame(apply(newGame(), { type: "bid", seat: "north", bid: "pass" }), []), canDeal: false }));
+    expect(screen.getAllByRole("group", { name: / calls$/ })).toHaveLength(1);
     expect(service.sent).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "Back to open tables" }));
     expect(onLeave).toHaveBeenCalledTimes(1);
@@ -1418,6 +1425,13 @@ describe("OnlineTable connection", () => {
       await user.click(item("Previous result"));
       expect(screen.getByRole("dialog").textContent).toContain("Passed out");
       await user.click(screen.getByRole("button", { name: "Back to the table" }));
+      expect(screen.queryByRole("dialog")).toBeNull();
+
+      // jsdom has no layout, so the dialog's box is empty and any other point is on the backdrop.
+      await user.click(item("Previous result"));
+      const again = screen.getByRole("dialog", { name: "Previous result" });
+      fireEvent.mouseDown(again, { clientX: 50, clientY: 50 });
+      fireEvent.click(again, { clientX: 50, clientY: 50 });
       expect(screen.queryByRole("dialog")).toBeNull();
     });
 

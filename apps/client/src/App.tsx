@@ -55,6 +55,7 @@ import { useDealAnimation } from "./table/DealAnimation.js";
 import { bottomSeatFor } from "./table/bottomSeat.js";
 import { FORCED_PLAY_MS, forcedPlayEnabled, forcedPlayStorageKey } from "./table/forcedPlay.js";
 import { queuedPlay, queueStillValid, type QueuedCard } from "./table/queuedCard.js";
+import { useDismiss } from "./dismiss.js";
 import { ClaimPanel } from "./table/ClaimPanel.js";
 import { DraggableBanner } from "./table/DraggableBanner.js";
 import { GameMenu, type GameMenuItem } from "./table/GameMenu.js";
@@ -602,18 +603,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     return () => window.clearTimeout(timer);
   }, [queuedNow, game]);
 
-  useEffect(() => {
-    if (shownExplanation === undefined) return;
-    const close = (event: Event) => {
-      if (event instanceof KeyboardEvent ? event.key === "Escape" : !(event.target as HTMLElement | null)?.closest?.(".seat-auction-call, .call-meaning")) setExplainedCall(undefined);
-    };
-    document.addEventListener("click", close);
-    document.addEventListener("keydown", close);
-    return () => {
-      document.removeEventListener("click", close);
-      document.removeEventListener("keydown", close);
-    };
-  }, [shownExplanation]);
+  useDismiss(shownExplanation !== undefined, (target) => !!target.closest(".seat-auction-call, .call-meaning"), () => setExplainedCall(undefined));
 
   function toggleHints() {
     const next = !hintsOn;
@@ -1386,9 +1376,9 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
           displayedTrick={displayedTrick}
           agreementCards={game && defenders.length && !pickingClaim ? { defenders, select: play => setAskingAt({ game, play }) } : undefined}
           showCalls={showCalls}
-          onToggleCalls={() => setAuctionShown((shown) => !shown)}
+          onToggleCalls={setAuctionShown}
           lastTrickOpen={lastTrickOpen}
-          onToggleLastTrick={() => setLastTrickOpen((open) => !open)}
+          onToggleLastTrick={setLastTrickOpen}
           showBottomHand={showBottomHand}
           // Once the last trick has cleared, the whole deal is laid face-up around the result.
           revealedHands={displayedTrick.length ? undefined : shownGame.initialDeal}

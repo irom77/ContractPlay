@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
+import { useDismiss } from "../dismiss.js";
 
 /** One entry in the game menu. Add an entry here to offer a new table action; leave it out when it does not apply. */
 export type GameMenuItem = {
@@ -21,16 +22,7 @@ export type GameMenuProps = { items: readonly GameMenuItem[]; label?: string; de
 export function GameMenu({ items, label = "Game menu", defaultOpen = false }: GameMenuProps) {
   const menu = useRef<HTMLDetailsElement>(null);
 
-  useEffect(() => {
-    const close = (event: Event) => {
-      const details = menu.current;
-      if (!details?.open) return;
-      if (event instanceof KeyboardEvent ? event.key === "Escape" : !details.contains(event.target as Node)) details.open = false;
-    };
-    document.addEventListener("click", close);
-    document.addEventListener("keydown", close);
-    return () => { document.removeEventListener("click", close); document.removeEventListener("keydown", close); };
-  }, []);
+  useDismiss(true, (target) => !!menu.current?.contains(target), () => { if (menu.current) menu.current.open = false; });
 
   return <details ref={menu} className="table-menu game-menu" open={defaultOpen || undefined}>
     <summary className="icon-button" aria-label={label} title={label}>

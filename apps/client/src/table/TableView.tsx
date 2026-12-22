@@ -21,6 +21,7 @@ import {
   sortHand,
   suitSymbols
 } from "./labels.js";
+import { useDismiss } from "../dismiss.js";
 import { DealAnimation } from "./DealAnimation.js";
 import { defaultHandLayout, fanCardStyle, type HandLayout } from "./handLayout.js";
 import { type BiddingHistoryOrder } from "./biddingHistoryOrder.js";
@@ -37,9 +38,9 @@ export type TableViewProps = {
   actingSeat?: Seat | undefined;
   agreementCards?: { defenders: Seat[]; select(play: TrickCard): void } | undefined;
   displayedTrick: readonly TrickCard[];
-  showCalls: boolean; onToggleCalls(): void;
+  showCalls: boolean; onToggleCalls(show: boolean): void;
   /** Whether the last completed trick is laid out on the table, and the last-trick button that toggles it. */
-  lastTrickOpen: boolean; onToggleLastTrick(): void;
+  lastTrickOpen: boolean; onToggleLastTrick(open: boolean): void;
   /** Show the bottom seat's cards in the hand zone when the viewer is not acting. */
   showBottomHand: boolean;
   /** Online, keep every visible hand at its seat, grouped by suit, from the deal to the last card (the bidding included). */
@@ -117,15 +118,10 @@ export function TableView({
   const [contractStrain, setContractStrain] = useState<Suit | "notrump">("notrump");
   useEffect(() => { if (picked && picked.auction !== auctionKey) setPicked(undefined); }, [picked, auctionKey]);
 
-  useEffect(() => {
-    if (!pickedNow) return;
-    const clear = (event: Event) => {
-      if (event instanceof KeyboardEvent ? event.key === "Escape" : !bidPickerRef.current?.contains(event.target as Node)) setPicked(undefined);
-    };
-    document.addEventListener("click", clear);
-    document.addEventListener("keydown", clear);
-    return () => { document.removeEventListener("click", clear); document.removeEventListener("keydown", clear); };
-  }, [pickedNow]);
+  useDismiss(!!pickedNow, (target) => !!bidPickerRef.current?.contains(target), () => setPicked(undefined));
+  // During the auction the calls are the table itself; only in the play are they a history opened from the contract box.
+  useDismiss(phase === "play" && showCalls, (target) => !!target.closest(".contract-badge, .seat-auction-calls, .call-meaning"), () => onToggleCalls(false));
+  useDismiss(lastTrickOpen, (target) => !!target.closest(".last-trick-button, .trick-card"), () => onToggleLastTrick(false));
 
   useEffect(() => {
     const list = auctionListRef.current;
@@ -203,12 +199,10 @@ export function TableView({
     <section className={`table-panel hand-layout-${handLayout}${dealing ? " dealing" : ""}`} aria-label={ariaLabel} onClickCapture={(event) => {
       if (queuedCard && event.target instanceof Element && !event.target.closest("[data-queue-card]")) onCancelQueue?.();
     }}>
-      <div ref={surfaceRef} onClick={(event) => {
-        if (lastTrickOpen && event.target === event.currentTarget) onToggleLastTrick();
-      }} className={`table-surface ${revealed ? "hands-revealed" : ""} ${phase === "play" && showCalls ? "calls-shown" : ""} ${sideDummy ? `dummy-on-${sideDummy}` : ""} ${handOnTop ? "hand-on-top" : ""}`} style={sideDummySpan ? { "--dummy-span": sideDummySpan } as CSSProperties : undefined}>
+      <div ref={surfaceRef} className={`table-surface ${revealed ? "hands-revealed" : ""} ${phase === "play" && showCalls ? "calls-shown" : ""} ${sideDummy ? `dummy-on-${sideDummy}` : ""} ${handOnTop ? "hand-on-top" : ""}`} style={sideDummySpan ? { "--dummy-span": sideDummySpan } as CSSProperties : undefined}>
         {tableWatermark}
         <div className={`table-status${contract ? " has-contract" : ""}`}>
-          {contract ? <button style={{ gridRow: `1 / span ${1 + (contract ? 1 : 0) + (matchScore ? 1 : 0)}` }} className="contract-badge" type="button" disabled={phase !== "play"} aria-expanded={showCalls} aria-label={`${showCalls ? "Hide" : "Show"} auction, ${game.auction.length} calls. Contract ${callLabel(`${contract.level}${contract.strain}` as Bid)} by ${seatNames[contract.declarer]}`} title={phase === "play" ? `${showCalls ? "Hide" : "Show"} the bidding` : undefined} onClick={onToggleCalls}>
+          {contract ? <button style={{ gridRow: `1 / span ${1 + (contract ? 1 : 0) + (matchScore ? 1 : 0)}` }} className="contract-badge" type="button" disabled={phase !== "play"} aria-expanded={showCalls} aria-label={`${showCalls ? "Hide" : "Show"} auction, ${game.auction.length} calls. Contract ${callLabel(`${contract.level}${contract.strain}` as Bid)} by ${seatNames[contract.declarer]}`} title={phase === "play" ? `${showCalls ? "Hide" : "Show"} the bidding` : undefined} onClick={() => onToggleCalls(!showCalls)}>
             <strong>{contractText(contract)}</strong><span>{seatNames[contract.declarer][0]}</span>
           </button> : null}
           {contract || matchScore ? <>
@@ -302,7 +296,7 @@ export function TableView({
 
         {/* The last trick lies beside the card of the seat that won it, as a won trick is gathered in front of its winner; once
             every hand is face-up at the end of the deal there is no trick to look back on. */}
-        {lastTrick && lastTrickWinner && !revealed ? <div className={`last-trick-spot last-trick-at-${positionOf(lastTrickWinner)}`}><button className="last-trick-button" type="button" aria-pressed={lastTrickOpen} aria-label={lastTrickOpen ? "Hide last trick" : "Last trick"} title={lastTrickOpen ? "Hide the last completed trick" : "Show the last completed trick on the table"} onClick={onToggleLastTrick}>
+        {lastTrick && lastTrickWinner && !revealed ? <div className={`last-trick-spot last-trick-at-${positionOf(lastTrickWinner)}`}><button className="last-trick-button" type="button" aria-pressed={lastTrickOpen} aria-label={lastTrickOpen ? "Hide last trick" : "Last trick"} title={lastTrickOpen ? "Hide the last completed trick" : "Show the last completed trick on the table"} onClick={() => onToggleLastTrick(!lastTrickOpen)}>
           <span className="last-trick-label" aria-hidden="true">Last trick</span>
           {lastTrick.filter(({ seat }) => seat === lastTrickWinner).map(({ seat, card }) => <span className={`last-trick-chip ${isRedSuit(card.suit) ? "red-card" : ""}`} key={seat} aria-hidden="true">{card.rank === "T" ? "10" : card.rank}{suitSymbols[card.suit]}</span>)}
         </button></div> : null}

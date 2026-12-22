@@ -23,6 +23,7 @@ import { bottomSeatFor } from "../table/bottomSeat.js";
 import { TableView } from "../table/TableView.js";
 import { useDealAnimation } from "../table/DealAnimation.js";
 import { Agreements } from "../table/Agreements.js";
+import { useBackdropDismiss, useDismiss } from "../dismiss.js";
 import { ClaimPanel } from "../table/ClaimPanel.js";
 import { DraggableBanner } from "../table/DraggableBanner.js";
 import { handsOnCard, playerSideNames, Scorecard } from "../table/Scorecard.js";
@@ -211,6 +212,7 @@ function PreviousResult({ result, status, onClose }: {
 }) {
   const preview = usePreviewMode();
   const dialog = useRef<HTMLDialogElement>(null);
+  const backdrop = useBackdropDismiss(onClose);
   useEffect(() => {
     const node = dialog.current!;
     const menu = document.querySelector<HTMLElement>(".game-menu summary");
@@ -222,7 +224,7 @@ function PreviousResult({ result, status, onClose }: {
   const hand = result.rubberHand;
   return <dialog ref={dialog} className="about-dialog previous-result" aria-label="Previous result"
     onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); onClose(); } }}
-    onCancel={onClose}>
+    onCancel={onClose} {...backdrop}>
     <p className="about-version">Previous result · Hand {result.handNumber}</p>
     <HandResultSummary game={result.game} rubberHand={hand} />
     {result.invalidated ? <strong>Invalidated</strong> : hand ?
@@ -613,15 +615,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
     setExplainedCall((shown) => shown && (shown.handNumber !== view?.handNumber || shown.auctionLength !== view?.game?.auction.length) ? undefined : shown);
   }, [view?.handNumber, view?.game?.auction.length]);
 
-  useEffect(() => {
-    if (explainedCall === undefined) return;
-    const close = (event: Event) => {
-      if (event instanceof KeyboardEvent ? event.key === "Escape" : !(event.target as HTMLElement | null)?.closest?.(".seat-auction-call, .call-meaning")) setExplainedCall(undefined);
-    };
-    document.addEventListener("click", close);
-    document.addEventListener("keydown", close);
-    return () => { document.removeEventListener("click", close); document.removeEventListener("keydown", close); };
-  }, [explainedCall]);
+  useDismiss(explainedCall !== undefined, (target) => !!target.closest(".seat-auction-call, .call-meaning"), () => setExplainedCall(undefined));
 
   const send = (message: Outgoing) => {
     setNotice(undefined);
@@ -845,9 +839,9 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
             displayedTrick={displayedTrick}
             agreementCards={canAsk && !inputDisabled && (!view.agreement || view.agreement.answer) ? { defenders, select: selectCard } : undefined}
             showCalls={game.phase !== "play" || auctionShown}
-            onToggleCalls={() => setAuctionShown((shown) => !shown)}
+            onToggleCalls={setAuctionShown}
             lastTrickOpen={lastTrickOpen}
-            onToggleLastTrick={() => setLastTrickOpen((open) => !open)}
+            onToggleLastTrick={setLastTrickOpen}
             showBottomHand
             fixedSeatHands
             cardsDisabled={inputDisabled || !!pendingClaim || pickingClaim}
@@ -1043,8 +1037,8 @@ function ObserverTable({ tableId, benchmarkAdmin, view, onLeave, status }: { tab
   return <main className="app-shell">
     <div className={`game-layout online-table ${game.phase === "auction" ? "auction-layout" : "play-layout"}`}>
       <TableView game={game} bottomSeat="south" displayedTrick={game.currentTrick} handLayout={loadHandLayout(browserStorage())}
-        showCalls={callsOpen} onToggleCalls={() => setCallsOpen((open) => !open)}
-        lastTrickOpen={lastTrickOpen} onToggleLastTrick={() => setLastTrickOpen((open) => !open)}
+        showCalls={game.phase !== "play" || callsOpen} onToggleCalls={setCallsOpen}
+        lastTrickOpen={lastTrickOpen} onToggleLastTrick={setLastTrickOpen}
         showBottomHand={false} fixedSeatHands showBacksAtBottom cardsDisabled bidsDisabled statusText={statusText}
         ariaLabel={`Benchmark match ${view.name}, read-only observer`} botSeats={botSeatsOf(view.seats)}
         seatLabel={(seat) => <SeatTag info={view.seats[seat]} isHost={false} onHandToBot={undefined} seat={seat} />}

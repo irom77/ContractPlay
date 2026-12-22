@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useDismiss } from "../dismiss.js";
 
 export type ClaimPanelProps =
   /** Choosing a claim: all remaining tricks in one tap, or a number from 0 to `remaining`. */
@@ -30,8 +31,10 @@ export function ClaimPanel(props: ClaimPanelProps) {
 
 function ClaimPicker({ remaining, onClaim, onCancel }: Extract<ClaimPanelProps, { mode: "pick" }>) {
   const [tricks, setTricks] = useState(remaining);
+  const panel = useRef<HTMLDivElement>(null);
+  useDismiss(true, (target) => !!panel.current?.contains(target), onCancel);
   const count = Math.min(tricks, remaining);
-  return <div className="claim-panel" role="group" aria-label="Claim tricks">
+  return <div ref={panel} className="claim-panel" role="group" aria-label="Claim tricks">
     <p>How many of the remaining {remaining} tricks does your side take?</p>
     <button className="primary-button" type="button" onClick={() => onClaim(remaining)}>Claim all {remaining}</button>
     <div className="claim-stepper" role="group" aria-label="Claim some of the tricks">

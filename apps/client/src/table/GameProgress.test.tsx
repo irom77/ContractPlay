@@ -41,6 +41,15 @@ describe("rubber counter games won", () => {
   });
 });
 
+it("closes the tooltip on a tap elsewhere even when the counter keeps focus", () => {
+  render(<GameProgress summary={summary({ NS: 0, EW: 0 })} />);
+  fireEvent.click(counter());
+  fireEvent.click(within(counter()).getByRole("tooltip"));
+  expect(screen.queryByRole("tooltip")).toBeTruthy();
+  fireEvent.click(document.body);
+  expect(screen.queryByRole("tooltip")).toBeNull();
+});
+
 describe("rubber counter styles", () => {
   it("keeps the rows on one line with aligned circles but lets the tooltip wrap", () => {
     const clientStyles = resolve(process.cwd(), "src/styles.css");

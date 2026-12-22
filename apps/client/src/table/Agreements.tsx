@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cardId, type Seat, type TrickCard } from "@contractplay/core";
 import { BOT_AGREEMENTS, type AgreementRequest } from "@contractplay/protocol";
+import { useBackdropDismiss } from "../dismiss.js";
 import { cardLabel, partnerOf, seatNames } from "./labels.js";
 
 type Props = {
@@ -18,6 +19,7 @@ type Props = {
 export function Agreements({ selected, defenders, request, onAsk, onAnswer, disabled, onClose }: Props) {
   const preview = usePreviewMode();
   const dialog = useRef<HTMLDialogElement>(null);
+  const backdrop = useBackdropDismiss(onClose);
   const [answer, setAnswer] = useState("");
   const card = selected?.card ?? request?.card;
   const defender = selected?.seat ?? request?.defender;
@@ -45,7 +47,7 @@ export function Agreements({ selected, defenders, request, onAsk, onAnswer, disa
       node.close?.();
     };
   }, [card, preview]);
-  return createPortal(<dialog ref={dialog} className="about-dialog agreements" aria-label="Leads and carding" onCancel={onClose}>
+  return createPortal(<dialog ref={dialog} className="about-dialog agreements" aria-label="Leads and carding" onCancel={onClose} {...backdrop}>
     <h2>Leads and carding</h2>
     {card && defender && <strong>{seatNames[defender]} played the {cardLabel(card)}</strong>}
     {onAnswer && request ? <>

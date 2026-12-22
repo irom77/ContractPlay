@@ -1,5 +1,6 @@
-import { useEffect, useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { Rubber, RubberSummary } from "@contractplay/core";
+import { useDismiss } from "../dismiss.js";
 
 /** Count only earlier valid deals so recording the result never advances the displayed hand. */
 export function rubberHandLabel(rubber: Rubber): string {
@@ -14,14 +15,9 @@ export function rubberHandLabel(rubber: Rubber): string {
 export function GameProgress({ summary }: { summary: RubberSummary }) {
   const [open, setOpen] = useState(false);
   const tooltipId = useId();
-  useEffect(() => {
-    if (!open) return;
-    const dismiss = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("keydown", dismiss);
-    return () => document.removeEventListener("keydown", dismiss);
-  }, [open]);
+  const button = useRef<HTMLButtonElement>(null);
+  // Tapping plain felt on a tablet need not take focus away, so blur alone would leave it open.
+  useDismiss(open, (target) => !!button.current?.contains(target), () => setOpen(false));
 
   const game = summary.games.at(-1);
   if (!game || game.winner) return null;
@@ -29,7 +25,7 @@ export function GameProgress({ summary }: { summary: RubberSummary }) {
   const gamesLabel = (["NS", "EW"] as const)
     .map(side => `${side} ${won[side]} ${won[side] === 1 ? "game" : "games"} won`).join(", ");
 
-  return <button type="button" className="game-progress"
+  return <button ref={button} type="button" className="game-progress"
     aria-label={`Contract points toward game, NS ${game.below.NS}, EW ${game.below.EW}. Games won: ${gamesLabel}`}
     aria-describedby={open ? tooltipId : undefined}
     onPointerEnter={event => { if (event.pointerType === "mouse") setOpen(true); }}

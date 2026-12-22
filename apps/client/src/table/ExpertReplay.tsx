@@ -119,8 +119,8 @@ export function ExpertReplay({ game, bottomSeat, biddingStyle, onBack, previewSt
         <div className="game-layout online-table play-layout">
           <TableView game={frame} handLayout="line" bottomSeat={bottomSeat} fixedSeatHands showBottomHand={false} botSeats={seats}
             displayedTrick={last || !frame.currentTrick.length ? frame.completedTricks.at(-1) ?? [] : frame.currentTrick}
-            showCalls={calls} onToggleCalls={() => { setRunning(false); setCalls(!calls); }}
-            lastTrickOpen={last} onToggleLastTrick={() => { setRunning(false); setLast(!last); }}
+            showCalls={calls} onToggleCalls={(show) => { if (show) setRunning(false); setCalls(show); }}
+            lastTrickOpen={last} onToggleLastTrick={(open) => { if (open) setRunning(false); setLast(open); }}
             statusText="Expert replay" ariaLabel="Expert play" cardsDisabled />
         </div>
         <div className="expert-controls">

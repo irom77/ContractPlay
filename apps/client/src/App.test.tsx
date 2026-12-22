@@ -263,6 +263,38 @@ describe("bridge table", () => {
     expect(currentTrick.querySelectorAll(".trick-card")).toHaveLength(1);
   });
 
+  it("dismisses the last trick and the bidding history on any click outside them", async () => {
+    const user = userEvent.setup();
+    storeCurrentGame(gameAfterPlays(5));
+    render(<App />);
+    const contract = () => screen.getByRole("button", { name: /auction, \d+ calls/ });
+    const lastTrick = () => screen.getByRole("button", { name: /last trick/i });
+
+    await user.click(contract());
+    expect(contract().getAttribute("aria-expanded")).toBe("true");
+    // Explaining a call is part of the history, so it stays open.
+    await user.click(screen.getAllByRole("button", { name: /^Explain / })[0]!);
+    expect(contract().getAttribute("aria-expanded")).toBe("true");
+    await user.click(screen.getByRole("region", { name: "Bridge table" }));
+    expect(contract().getAttribute("aria-expanded")).toBe("false");
+
+    await user.click(contract());
+    await user.click(contract());
+    expect(contract().getAttribute("aria-expanded")).toBe("false");
+
+    // Opening one closes the other, and the other table controls count as outside too.
+    await user.click(contract());
+    await user.click(lastTrick());
+    expect(contract().getAttribute("aria-expanded")).toBe("false");
+    expect(lastTrick().getAttribute("aria-pressed")).toBe("true");
+    await user.click(menuToggle());
+    expect(lastTrick().getAttribute("aria-pressed")).toBe("false");
+
+    await user.click(contract());
+    await user.keyboard("{Escape}");
+    expect(contract().getAttribute("aria-expanded")).toBe("false");
+  });
+
   it("clears the temporary trick on undo after trick completion", () => {
     vi.useFakeTimers();
     const game = gameAfterPlays(3);
@@ -1490,6 +1522,19 @@ describe("bridge table", () => {
       fireEvent.click(screen.getByRole("button", { name: "Claim" }));
 
       expect(within(screen.getByRole("region", { name: "Hand result" })).getByText("Claimed by South (declarer): 11 of the remaining 13 tricks")).toBeTruthy();
+    });
+
+    it("closes the picker on a click outside it, not on its own buttons", async () => {
+      const user = userEvent.setup();
+      storeCurrentGame(southDeclaresAfterLead("1spades"));
+      render(<App />);
+      await user.click(menuToggle());
+      await user.click(claimItem()!);
+      await user.click(screen.getByRole("button", { name: "Fewer tricks" }));
+      expect(screen.getByLabelText("Tricks to claim").textContent).toBe("12");
+      await user.click(screen.getByRole("region", { name: "Bridge table" }));
+      expect(screen.queryByRole("group", { name: "Claim tricks" })).toBeNull();
+      expect(loadSoloData(window.localStorage).currentGame!.phase).toBe("play");
     });
 
     it("closes the picker on Cancel", () => {
