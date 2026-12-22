@@ -14,8 +14,6 @@ The core rules, PBN package, and solo client are in place, and the solo app road
 
 ## Hand records and replays
 
-- [x] Let Expert bots rebid the same deal and optionally play their contract.
-
 - [ ] Review the effect of assistance weights on live rubber results, including late AutoPlay use. Separate bidding from play only when a reliable comparison is available.
 
 Solo PBN board sets against the field shipped on 2026-11-13 (see [TODO-archive.md](TODO-archive.md)). Research: `docs/research/2026-11-13-hand-record-archives.md`; plan: `docs/superpowers/plans/2026-11-13-pbn-board-sets-vs-field.md`. Code: `packages/core/src/field.ts` (comparison), `packages/pbn/src/pbn.ts` (`ScoreTable`, inheritance, `pbnBoardToRecord`), `packages/persistence` (`BoardSet`, `HandRecord`), `apps/client/src/boardSet.ts`, `apps/client/src/table/FieldResult.tsx`, and the board-set flow in `apps/client/src/App.tsx`.
@@ -27,9 +25,8 @@ MiniBridge hands carry a separate `[MiniBridge "Yes"]` tag in PBN exports, inclu
 ## Bots
 
 - [ ] Introduce fixed lead and signaling agreements for bots. Use the same agreements to choose leads, give and interpret signals, and answer declarer’s questions in solo and online play.
-- [x] Stronger bots: card play and bidding by simulation in solo, an endgame solver and key cards for online Experts, and benchmark ladder version 2 (0.1.50–0.1.67; completed plan: [`docs/superpowers/plans/2026-12-20-stronger-bots.md`](docs/superpowers/plans/2026-12-20-stronger-bots.md), results: [`docs/bot-strength-baseline.md`](docs/bot-strength-baseline.md)). Left over:
-  - [ ] Time solo Expert bots (Simulation) and Hints on a real iPad (tablet first, phones second). If a turn or hint feels slow, reduce the thinking time.
-  - [ ] Optional: rebuild `checkClaim` on the pure-TS solver. Claims work today.
+- [ ] Time solo Expert bots (Simulation) and Hints on a real iPad (tablet first, phones second). If a turn or hint feels slow, reduce the thinking time.
+- [ ] Optional: rebuild `checkClaim` on the pure-TS solver. Claims work today.
 - [ ] BEN neural-network engine for solo custom bots, opt-in through a "Bot engine" setting (plan: [`docs/superpowers/plans/2026-11-27-ben-bot-engine.md`](docs/superpowers/plans/2026-11-27-ben-bot-engine.md)). BEN (`lorserker/ben`, GPL-3.0) runs unmodified as a separate HTTP service. The Worker proxies `/api/bots/ben/*` for signed-in accounts (secrets `BEN_API_URL`, `BEN_API_KEY`), and the rule bot takes over whenever BEN is slow, down, or answers an illegal call or card. Follow-ups: BEN at online tables, a BEN benchmark profile, and BEN's call explanations. WBridge5 (closed-source, Windows-only, needs the author's permission) and GIB (proprietary to BBO) were ruled out on 2026-11-27.
 - [ ] Decide whether to version the benchmark score transform for close cohorts. Live session margins are about a third of the calibration fixture's (75th percentile 2.4 against 5 cross-IMPs a board), so `cross-imp-per-board-10.5-v1` compresses the rating spread and deviations shrink slowly. Refitting to the live cohort would give a scale of 5.0, but it needs a new transform version, and old ratings would not compare with new ones. Also run a 2/1 cohort, which has not run live yet. Evidence: "Live review" in `docs/benchmark-rating-calibration.md`.
 
