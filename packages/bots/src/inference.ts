@@ -229,13 +229,23 @@ export const blackwood: Handler = (h, v) => {
 /**
  * Game, or an ace ask on the way to slam, when the calls so far show the partnership holds the values and the player's
  * pass would otherwise leave the contract short of it. This is the check for auctions the opponents have joined.
+ *
+ * A major game in a known fit, 3NT and a penalty double count on part of partner's range: half its width above the
+ * minimum, up to 3 points for the major game and 2 for the others. Forced on about 28,000 deals, such calls gained 1 to
+ * 3 IMPs each over passing. A range as narrow as a 1NT opening's hides nothing to count on, and the minors, cue-bids and
+ * slam tries gained nothing, so all of these need the minimum alone.
+ * `partnerMost` gives the most points partner's calls allow.
  */
-export const knownValues: Handler = (h, v) => {
+export function knownValues(h: Eval, v: View, partnerMost: () => number): Token | undefined {
   const partner = shownBy(v, "partner");
   if (partner.min === 0 || !v.last) return undefined;
   const fit = majorFit(h, partner);
   const strength = (fit ? Math.max(h.hcp, h.support(fit) - 1) : h.hcp) + partner.min;
-  if (strength < 25) return undefined;
+  if (strength < 22) return undefined;
+  const width = strength < 25 ? partnerMost() - partner.min : 0;
+  const extra = width > 3 ? Math.floor(width / 2) : 0;
+  const majorGame = strength + Math.min(3, extra) >= 25, likelyGame = strength + Math.min(2, extra) >= 25, sure = strength >= 25;
+  if (!majorGame) return undefined;
   // Our own game is already bid, or the opponents have bid past where ours would be.
   if (v.lastIsOurs && isGame(v.last)) {
     if (fit && strength >= 33 && h.hcp >= 16 && v.legal("4N") && v.last[1] === fit) return "4N";
@@ -246,15 +256,15 @@ export const knownValues: Handler = (h, v) => {
     if (strength >= 33 && h.hcp >= 16 && v.legal("4N") && LETTERS.every((suit) => h[suit] <= 1 || h.count(suit, "AK") >= 1 || suit === fit)) return "4N";
     if (v.legal(`4${fit}`)) return `4${fit}`;
   }
-  if (!fit && v.legal("3N") && (stopped || partner.notrump)) return "3N";
+  if (!fit && likelyGame && v.legal("3N") && (stopped || partner.notrump)) return "3N";
   const minor = (["D", "C"] as const).find((suit) => partner.len[suit] > 0 && h[suit] + partner.len[suit] >= 9);
   if (minor && strength >= 28 && v.legal(`5${minor}`)) return `5${minor}`;
-  if (minor && v.legal(v.cheapest(minor)) && levelOf(v.cheapest(minor)) <= 4) return v.cheapest(minor);
-  if (!v.lastIsOurs && v.legal("X") && levelOf(v.last) >= 3 && h.len(v.last[1]) >= 2) return "X";
-  if (v.legal("3N") && v.theirSuits.length === 0) return "3N";
+  if (minor && sure && v.legal(v.cheapest(minor)) && levelOf(v.cheapest(minor)) <= 4) return v.cheapest(minor);
+  if (likelyGame && !v.lastIsOurs && v.legal("X") && levelOf(v.last) >= 3 && h.len(v.last[1]) >= 2) return "X";
+  if (likelyGame && v.legal("3N") && v.theirSuits.length === 0) return "3N";
   // No fit and no stopper yet: cue-bid the opponents' suit once to ask partner to describe the hand further.
   const their = v.theirSuits.at(-1);
   const cued = v.mine.some((token) => rank(token) > 0 && v.theirSuits.includes(token[1] as Letter));
-  if (their && !cued && v.lastIsOurs && levelOf(v.cheapest(their)) <= 3) return v.cheapest(their);
+  if (sure && their && !cued && v.lastIsOurs && levelOf(v.cheapest(their)) <= 3) return v.cheapest(their);
   return undefined;
-};
+}

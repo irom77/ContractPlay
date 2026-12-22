@@ -1,5 +1,6 @@
 import type { Bid, Hand, PublicBid, Seat, SkillLevel } from "@contractplay/core";
-import { createView, evaluate, isLegalCall, isSuit, levelOf, rank, toBid, toToken, type Eval, type Handler, type Style, type Token, type View } from "./auction.js";
+import { createView, evaluate, isLegalCall, isSuit, levelOf, partnerOf, rank, toBid, toToken, type Eval, type Handler, type Style, type Token, type View } from "./auction.js";
+import { auctionBounds } from "./belief.js";
 import {
   advanceDouble, advanceOverNotrump, advanceOvercall, advancePreemptOvercall, advanceTwoSuiter, afterFreeBid, neverPassCue, afterAdvanceCue, afterReopeningDouble, balance, doublerRebid,
   openerInCompetition, overPreempt, overTheirNotrump, overcallerRebid, responderInCompetition
@@ -51,6 +52,7 @@ export function createSystem(hand: Hand, auction: readonly PublicBid[], seat: Se
     }
     return undefined;
   };
+  const partnerMost = (): number => Math.min(...auctionBounds(auction, partnerOf(seat), style).map(({ hcp }) => hcp?.[1] ?? 37));
   return {
     h, v,
     agreed: () => first(agreements),
@@ -89,6 +91,6 @@ export function createSystem(hand: Hand, auction: readonly PublicBid[], seat: Se
       return undefined;
     },
     continued: () => first(continuations),
-    values: () => v.uncontested ? undefined : legal(knownValues(h, v))
+    values: () => v.uncontested ? undefined : legal(knownValues(h, v, partnerMost))
   };
 }

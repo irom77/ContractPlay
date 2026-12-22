@@ -198,7 +198,7 @@ The original sketch:
 
 ### Phase 5: Bidding with declared meanings (incremental)
 
-**Status (2026-12-21): first step done (0.1.54).** What landed, and how it differs from the sketch below:
+**Status (2026-12-22): done, except timing on a real phone.** What landed, and how it differs from the sketch below:
 - **Meanings** (`packages/bots/src/meaning.ts`, `reading.ts`):
   - `meaningOf(auction, index, style)` gives a call's `BidMeaning`: the points and suit lengths the caller has shown by then (the belief's `auctionBounds`, so bidding, sampling and the check share one reading), its forcing status (`none`, `oneRound`, `game`) and whether it is artificial.
   - `readCall` classifies forcing calls: 2♣ openings and positive responses, Stayman and transfers, new suits by an unpassed responder, two over one (game in 2/1), jump shifts, reverses, cue-bids of the opponents' suit, negative doubles, the fourth suit, a new minor after 1NT, Blackwood and the king ask. It marks transfer completions, Stayman's 2♦, the fourth suit, the new minor and ace and king answers artificial, so they show no length.
@@ -260,7 +260,13 @@ The original sketch:
   - One Expert among Advanced or Intermediate rules bots (8,472 deals): game +0.7 ±0.8 and +1.1 ±1.1, slam +1.7 ±2.9 and +1.4 ±3.4.
   - With fewer than 10 layouts (13% of decisions) the rules' call stands: bidding on from unfiltered layouts gained nothing there. The 0.5 margin stays, as totals are flat around it.
   - Dealing and replaying takes 115 ms at the median and 0.66 s at p99 (Node, busy machine), and longest, up to 1.3 s, when too few layouts are found.
-- **Not done:** `knownValues` from partner's range.
+- **Game on partner's range (0.1.65, 2026-12-22):** `knownValues`, the fallback for contested auctions at every level and in both engines, added only partner's minimum. It now adds half the width of partner's range (`auctionBounds`): up to 3 points for a major game in a known fit, up to 2 for 3NT and penalty doubles.
+  - Ranges 3 points wide or less add nothing (3NT on 9 points opposite an overcalled 1NT lost 0.9 to 1.8 IMPs). The minors, cue-bids and slam tries gained nothing and still need the minimum.
+  - New pairs against the old rules on 97,746 fresh deals, each side in turn, double-dummy: 5,119 changed results gain +1.64 ±0.16 IMPs not vulnerable and +2.14 ±0.22 vulnerable, about 0.05 a board. Expert, Advanced and Intermediate all gain. Of nine cap pairs tried on other deals, 3 and 2 gained the most.
+  - The `sim` engine's rules gain the same: +1.57 ±0.16 and +2.04 ±0.23 on 4,778 changed results (85,976 deals, no solver). Matches with simulated decisions on top were not run.
+  - Four Beginners at normal aggression never contest an auction, so nothing changes among themselves. Beside stronger or aggressive bots or people they follow the same rule, which was not measured.
+  - Conformance is about 0.06 points lower, 99.0%: some game calls hold a few points fewer than `shownBy` reads. `readCall` still reads the new penalty doubles as takeout.
+- **Not done:** timing on a real phone.
 
 The original sketch:
 - `packages/bots/src/meaning.ts`:

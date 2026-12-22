@@ -343,7 +343,7 @@ describe("system agreements", () => {
       ["J83.AQ9654.T62.A", "P 2H 2S 3H", "4S"],
       ["Q9654.J83.T62.32", "2D 2H 3C", "P"],
       ["AQ9654.83.JT62.A", "2D 2H 3C", "P"],
-      ["AQ9654.J83.T62.A", "2D 2H 4S", "P"],
+      ["AQ9654.J83.T62.A", "2D 2H 4S", "X"],
       ["AQ9654.J83.T62.A", "2D 2N 3C", "3N"],
       ["AQ9654.J83.T62.A", "2D 2H 3C P 4C 4H P", "P"],
       ["2.AQ54.KQ32.AJ32", "3S", "P/X/X/X"],
@@ -509,4 +509,13 @@ describe("what the calls have shown", () => {
     expect(worth.balanced).toBe(false);
     expect(evaluate(hand("AKJ87.A4.KT2.732")).goodSuit("S")).toBe(true);
   });
+});
+
+describe("game on partner's likely strength in contested auctions", () => {
+  check([
+    // Ten points opposite an opening of 12 to 21: partner's middle strength is enough for a major game.
+    ["K84.73.KQ62.Q954", "1S 2H 3H P 3S P", "4S"],
+    // A 1NT opening's range is too narrow to hold extra strength worth counting on.
+    ["Q4.KJ5.K9743.T62", "1N 2S", "P"]
+  ]);
 });

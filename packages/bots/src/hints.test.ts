@@ -352,7 +352,7 @@ describe("bid hints that follow simulated bidding", () => {
     scoreCards: async (positions) => positions.map(({ trump }) => new Map([["any", 13 - (tricks[trump ?? "notrump"] ?? 0)]]))
   });
   const invited = auction("1H", "P", "2H", "P", "3H", "P"), raiser = "874.K952.Q63.J52";
-  const contested = auction("1H", "1S", "2S", "3S", "P", "P"), cueBidder = "72.K853.A4.KJ762";
+  const contested = auction("1H", "1S", "2H", "3S", "P", "P"), competitor = "72.K853.A4.JT762";
   const hint = (cards: string, prior: PublicBid[], doubleDummy?: DoubleDummySolver) =>
     suggestBid(holding(cards), prior, "south", "SAYC", "expert", true, doubleDummy && { doubleDummy, vulnerability: "None" });
 
@@ -375,24 +375,24 @@ describe("bid hints that follow simulated bidding", () => {
   });
 
   it("explains a competitive call against the rules' call", async () => {
-    const bidOn = await hint(cueBidder, contested, taking({ spades: 9, hearts: 10 }));
+    const bidOn = await hint(competitor, contested, taking({ spades: 9, hearts: 10 }));
     expect(bidOn.bid).toBe("4hearts");
     expect(bidOn.reason).toMatch(/Beats Pass on (\d+) of \1 likely layouts \(about \+\d+ IMPs a board\)\.$/);
-    expect((await hint(cueBidder, contested, taking({ spades: 6, hearts: 7 }))).bid).toBe("double");
-    const kept = await hint(cueBidder, contested, taking({ spades: 9, hearts: 7 }));
+    expect((await hint(competitor, contested, taking({ spades: 6, hearts: 7 }))).bid).toBe("double");
+    const kept = await hint(competitor, contested, taking({ spades: 9, hearts: 7 }));
     expect(kept.bid).toBe("pass");
     expect(kept.reason).toMatch(/No other call tried does clearly better on \d+ likely layouts\.$/);
   });
 
   it("falls back to the rules' call and meaning when solving fails", async () => {
     const failing: DoubleDummySolver = { scoreCards: async () => { throw new Error("worker failed"); } };
-    expect(await hint(cueBidder, contested, failing)).toEqual(await hint(cueBidder, contested));
+    expect(await hint(competitor, contested, failing)).toEqual(await hint(competitor, contested));
   });
 
   it("is the simulated Expert's own call", async () => {
     const doubleDummy = taking({ spades: 9, hearts: 10 });
     const bot = createBot({ skill: "expert", biddingStyle: "SAYC", engine: "sim" }, { doubleDummy });
-    for (const [cards, prior] of [[raiser, invited], [cueBidder, contested]] as const) {
+    for (const [cards, prior] of [[raiser, invited], [competitor, contested]] as const) {
       expect((await hint(cards, prior, doubleDummy)).bid).toBe(await bot.chooseBid(holding(cards), prior, "south"));
     }
   });

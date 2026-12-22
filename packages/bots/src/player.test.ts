@@ -3287,13 +3287,13 @@ describe("beginner bot", () => {
     expect(await bot.chooseBid(responder, auction, "south")).not.toBe("4hearts");
   });
 
-  it("does not use the quick-trick major game raise after interference", async () => {
+  it("bids the major game on values after interference over partner's preempt", async () => {
     const bot = createBot({ skill: "intermediate", biddingStyle: "2/1" });
     const responder = hand("spades:A", "spades:K", "spades:8", "spades:6", "hearts:K", "diamonds:A", "diamonds:9", "diamonds:6", "diamonds:4", "clubs:K", "clubs:Q", "clubs:8", "clubs:7");
     const auction = [
       { seat: "north", bid: "3hearts" as const }, { seat: "east", bid: "double" as const }
     ] as const;
-    expect(await bot.chooseBid(responder, auction, "south")).not.toBe("4hearts");
+    expect(await bot.chooseBid(responder, auction, "south")).toBe("4hearts");
   });
 
   it.each([

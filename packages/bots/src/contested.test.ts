@@ -21,9 +21,9 @@ const decide = (hand: string, text: string, solver: DoubleDummySolver, options?:
   return contestedBid(cards(hand), auction, SEATS[auction.length % 4]!, "SAYC", "pass", solver, rules, { options, vulnerability });
 };
 
-/** South raised North's hearts with a cue-bid, and the opponents competed to 3S. */
-const RAISED = "1H 1S 2S 3S P P";
-const RAISER = "72.K853.A4.KJ762";
+/** South raised North's hearts, and the opponents competed to 3S. */
+const RAISED = "1H 1S 2H 3S P P";
+const RAISER = "72.K853.A4.JT762";
 
 describe("contestedBid", () => {
   it("bids on in the known fit when that scores better than defending", async () => {

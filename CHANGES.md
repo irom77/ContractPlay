@@ -1,5 +1,10 @@
 # Changes
 
+## 0.1.65 - 2026-12-22
+
+- Bots bid more good games when the opponents have joined the auction. They used to count only the fewest points partner could hold, and passed when that fell just short of game. Now, when partner's calls leave a wide range of strength, they count on part of it for a major-suit game with a known fit, 3NT, or a penalty double.
+- This applies to bots at every level, in solo and online, and to bid hints. It changes about 1 deal in 40 for each pair. In offline matches between Intermediate, Advanced and Expert pairs and the same pairs without the change, those deals gained about 2 IMPs each, or 0.05 IMPs a board overall.
+
 ## 0.1.64 - 2026-12-22
 
 - In solo, Expert bots on **Simulation** judge games and slams better. When deciding whether to go on, the bot now only considers likely hands on which the other players would really have made their calls, as it already did in contested auctions. It finds more good games and slams and stays out of more bad ones. In offline tests, each changed decision gained about 1 to 3 IMPs, and less when partner and the opponents weren't Experts.
