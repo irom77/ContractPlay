@@ -287,7 +287,10 @@ The original sketch:
 
 ### Phase 6: Compute boundary and rollout
 - Solo: the `sim` engine first appears as an opt-in "Bot engine" setting, using the same setting the BEN plan defines.
-- Online tables: the decision follows section 3.
+- Online tables: the decision follows section 3. Server time was measured on 2026-12-22 ("Phase 6: server time" in `docs/bot-strength-baseline.md`). Next step, not built yet:
+  - Online Expert bots get the endgame solver with a limit of 10,000 nodes a decision, deciding on the layouts solved when the limit is reached. They also get key-card Blackwood and the forcing-pass guard, which cost almost no time.
+  - Leave out the simulated-auction opening lead (too slow for its gain) and everything that needs a double-dummy solver before the last five tricks.
+  - Online hints must use the same setting, so a hint still matches the bot. Benchmark tables keep the rules until the ladder's engine version is bumped.
 - Benchmark ladder: add a `sim` profile version and bump `BENCHMARK_ENGINE_VERSION` (`apps/server/src/table-object.ts:25`). Only do this once the ladder can run the engine within budget.
 - Update TODO.md, CHANGES.md, the README bot description, and the BEN plan's interfaces as each phase lands.
 
@@ -295,7 +298,9 @@ The original sketch:
 
 ## 3. Cloudflare Workers feasibility
 
-**To check before Phase 6:** the current Workers and Durable Objects CPU and memory limits. Understood limits: Free is about 10 ms CPU per invocation; Paid defaults to 30 s and can be configured higher; an isolate has about 128 MB. TODO.md already lists confirming free-plan CPU as open.
+**Checked 2026-12-22:** the Workers limits page gives Free 10 ms CPU per HTTP request, and Paid 30 s by default (up to 5 minutes). The Durable Objects page gives 30 s per invocation, alarms included, without saying whether that holds on Free. Memory is 128 MB per isolate. An occasional overrun is tolerated; the size of the allowance is not published.
+
+**Before that check:** the current Workers and Durable Objects CPU and memory limits. Understood limits: Free is about 10 ms CPU per invocation; Paid defaults to 30 s and can be configured higher; an isolate has about 128 MB. TODO.md already lists confirming free-plan CPU as open.
 
 | Bot turn | CPU (estimate, to measure in Phase 2/4) | Memory |
 |---|---|---|

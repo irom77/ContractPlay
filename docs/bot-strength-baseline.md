@@ -198,3 +198,25 @@ The full matches are `node scripts/bot-bench.mjs --boards 70 --candidate expert:
 - **Doubling cue-bids was a false gain.** The rules passed partner's doubled cue-bid, so the simulation learned to double cue-bids for +10 IMPs or more. Cue-bids are now never doubled this way, and `sim` bots no longer pass them.
 - **Conformance** (5000 deals a style): 99.1%, no forcing passes. This check runs without a solver, so it covers the doubled cue-bid fix; simulated calls are held to the same ranges when they are chosen.
 - **Time** (Node, idle machine): dealing and replaying takes 77 ms at the median and 222 ms at worst, on the main thread. Solving takes 0.6 s at the median and 1.4 s at p90, in the browser's worker with its 1.2 s budget. Phones are not measured.
+
+## Phase 6: server time (2026-12-22)
+
+Which solo-only parts of the `sim` engine could online tables run without simulation? Online bots decide inside the table's alarm, one decision each. Node on one machine, with other measurements running; the local Workers runtime (workerd) took the same time as Node on 156 endgame positions.
+
+**Live service** (`wrangler tail`, four hands at one private table, today's rules bots): 192 of 193 alarms used 0–3 ms of CPU. The first alarm of the new table used 11 ms and still finished normally, so one run past 10 ms is tolerated. Regular runs past 10 ms were not tested. A fresh Node process shows the same start-up cost: about 15 ms for the first bid.
+
+**Time and gain per part**, added to Expert (SAYC and 2/1). Card play is matched over the same auctions, bidding by double-dummy result, both with and without the part for the whole pair:
+
+| Part | Time: mean / p99 / worst | IMPs/board vs rules Expert |
+|---|---|---|
+| Key-card Blackwood and forcing-pass guard | no measurable addition | +0.008 ±0.003 (91,309 boards; +1.1 ±0.5 on the 685 that change) |
+| Opening lead that reads the auction | 12 / 62 / 86 ms | +0.03 ±0.19 (1,068 boards) |
+| Endgame, solo limit (1.5 million nodes) | 8 / 157 / 438 ms | +1.35 ±0.14 (1,731 boards) |
+| Endgame, 10,000 nodes, all layouts or none | 1.1 / 4.1 / 18 ms | +0.72 ±0.13 (1,068 boards) |
+| Endgame, 5,000 nodes, using the layouts solved | 0.9 / 4.5 / 18 ms | +0.92 ±0.12 (1,731 boards) |
+| **Endgame, 10,000 nodes, using the layouts solved** | **1.3 / 5.9 / 27 ms** | **+1.05 ±0.13** (1,731 boards) |
+| Endgame, 20,000 nodes, using the layouts solved | 1.9 / 9.4 / 40 ms | +1.24 ±0.14 (1,731 boards) |
+
+- **"Using the layouts solved"** solves them in a seeded random order. At the limit it chooses on those done, or plays the rules card when fewer than 8 are. The engine today discards them all. This was a patched copy and is not in the code yet.
+- **At 10,000 nodes**, 0.17% of endgame decisions took more than 10 ms once warm. In fresh processes the first one took 11 ms (median; worst 26 ms).
+- **Advanced would gain more** (+3.25 ±0.39 on 428 boards), but that would blur the levels, and solo gives the endgame to Expert only.

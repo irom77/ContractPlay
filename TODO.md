@@ -36,7 +36,7 @@ MiniBridge hands carry a separate `[MiniBridge "Yes"]` tag in PBN exports, inclu
 Online tables show each human player’s Hints status to the other players. Suggestions remain private.
 
 - [ ] Let external bots play ContractPlay through a documented API and/or MCP server. Start with a protocol-neutral, authenticated bot identity and explicit table/seat permissions; expose table discovery or creation, joining a seat, receiving only that seat's legal view, submitting validated calls/cards/claims, and observing table updates. Keep action validation and hidden-hand rules in the server/core boundary, with rate limits, disconnect/reconnect behavior, and clear ownership of bot credentials. Define whether MCP wraps the same API or is a separate adapter, then ship a minimal end-to-end bot example and integration guidance.
-- [ ] Repeat the two-window check on the deployed address and confirm the Workers free-plan CPU limit holds for bot decisions (if not, the paid Workers plan is the owner's decision).
+- [ ] Repeat the two-window check on the deployed address and confirm the Workers free-plan CPU limit holds for bot decisions (four live hands on 2026-12-22: 0–3 ms a turn, 11 ms for the first; see `docs/bot-strength-baseline.md`, Phase 6. If it does not hold, the paid Workers plan is the owner's decision).
 - [ ] Add basic optional voice and video chat for players at a table.
 
 ## Production readiness
