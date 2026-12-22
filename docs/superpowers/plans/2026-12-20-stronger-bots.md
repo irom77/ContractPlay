@@ -1,5 +1,7 @@
 # Stronger ContractPlay bots: bidding, card play, measurement
 
+**Status (2026-12-22): completed.** Phases 0–6 are built and live (0.1.67). The unfinished follow-ups are in the "Bots" section of [`TODO.md`](../../../TODO.md): timing on a real iPad and rebuilding `checkClaim` on the solver. Server load with many busy tables is under "Online multiplayer" there.
+
 ## Context
 
 The bots are rule stacks: Beginner → Intermediate → Advanced → Expert, each falling through to the level below, with a token-based agreement layer (`system.ts`) and trait dials (`traits.ts`) on top. The live Glicko-2 ladder shows Advanced and Expert overlap within noise (`docs/benchmark-rating-calibration.md`, "Live review"). Both tables reached the same contract on 84% of boards, so the bots' real weakness is probably card play, not bidding. The goal is a measurably stronger opt-in engine that does not regress latency, determinism, hidden-information safety, or the Worker CPU budget. TODO.md already lists "Double-dummy card play for bots (GIB-style)" and the BEN engine; this plan covers the first and shares infrastructure with the second.
@@ -198,7 +200,7 @@ The original sketch:
 
 ### Phase 5: Bidding with declared meanings (incremental)
 
-**Status (2026-12-22): done, except timing on a real iPad.** What landed, and how it differs from the sketch below:
+**Status (2026-12-22): done.** Timing on a real iPad moved to `TODO.md`. What landed, and how it differs from the sketch below:
 - **Meanings** (`packages/bots/src/meaning.ts`, `reading.ts`):
   - `meaningOf(auction, index, style)` gives a call's `BidMeaning`: the points and suit lengths the caller has shown by then (the belief's `auctionBounds`, so bidding, sampling and the check share one reading), its forcing status (`none`, `oneRound`, `game`) and whether it is artificial.
   - `readCall` classifies forcing calls: 2♣ openings and positive responses, Stayman and transfers, new suits by an unpassed responder, two over one (game in 2/1), jump shifts, reverses, cue-bids of the opponents' suit, negative doubles, the fourth suit, a new minor after 1NT, Blackwood and the king ask. It marks transfer completions, Stayman's 2♦, the fourth suit, the new minor and ace and king answers artificial, so they show no length.
