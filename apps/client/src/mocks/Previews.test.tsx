@@ -528,6 +528,10 @@ const expectations: Record<string, () => Promise<void> | void> = {
     const user = userEvent.setup();
     const request = screen.getByRole("group", { name: "Seat swap" });
     expect(request.textContent).toContain("Alex asks to swap seats with you");
+    // Dummy sees declarer's hand across the table, but can't play or queue its cards.
+    const declarer = screen.getByRole("region", { name: "North's hand" });
+    expect(declarer.closest(".pos-top")).toBeTruthy();
+    expect(within(declarer).queryAllByRole("button")).toHaveLength(0);
     await user.click(within(request).getByRole("button", { name: "Swap seats" }));
     expect(await screen.findByText("Ann and Alex swapped seats.")).toBeTruthy();
   },

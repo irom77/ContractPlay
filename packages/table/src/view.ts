@@ -25,8 +25,9 @@ export function summaryOf(state: TableState): TableSummary {
 }
 
 /**
- * The game as `viewer` may see it: only own cards, plus dummy once the opening lead is made, and, for the
- * claimer's opponents, the claiming side's seat while its claim is pending.
+ * The game as `viewer` may see it: only own cards, plus dummy once the opening lead is made (dummy sees
+ * declarer's cards from then too, so the partners share a view), and, for the claimer's opponents, the claiming side's
+ * seat while its claim is pending.
  */
 function publicGame(state: TableState, viewerSeat: Seat): PublicGame | undefined {
   const g = state.game;
@@ -34,13 +35,10 @@ function publicGame(state: TableState, viewerSeat: Seat): PublicGame | undefined
   const declarer = g.contract?.declarer ?? (g.phase === "contract-choice" ? g.currentActor : undefined);
   const dummy = declarer ? SEATS[(SEATS.indexOf(declarer) + 2) % 4] : undefined;
   const dummyShown = g.completedTricks.length > 0 || g.currentTrick.length > 0 || (g.phase === "contract-choice" && viewerSeat === g.currentActor);
-  const viewerInfo = state.seats[viewerSeat];
-  const declarerShownToHumanDummy = dummyShown && dummy === viewerSeat && g.contract !== undefined &&
-    state.seats[g.contract.declarer].kind === "bot" && viewerInfo.kind === "human" &&
-    (viewerInfo.standIn !== undefined || state.awaySince[viewerInfo.player] === undefined);
+  const viewerIsDummy = dummyShown && viewerSeat === dummy;
   const claimShown = state.pendingClaim !== undefined && sideOf(viewerSeat) !== sideOf(state.pendingClaim.seat);
   const hands = Object.fromEntries(SEATS.map((seat) => [
-    seat, seat === viewerSeat || (claimShown && seat === state.pendingClaim!.seat) || (dummyShown && seat === dummy) || (declarerShownToHumanDummy && seat === g.contract!.declarer) ? [...g.hands[seat]] : []
+    seat, seat === viewerSeat || (claimShown && seat === state.pendingClaim!.seat) || (dummyShown && seat === dummy) || (viewerIsDummy && seat === declarer) ? [...g.hands[seat]] : []
   ])) as unknown as Deal;
   return {
     phase: g.phase, mode: g.mode ?? "auction", ...(g.highCardPoints ? { highCardPoints: g.highCardPoints } : {}), dealer: g.dealer, vulnerability: g.vulnerability, currentActor: g.currentActor,
@@ -102,7 +100,7 @@ export function viewFor(state: TableState, player: PlayerId | undefined, session
     ...(proposal && (player === proposal.from || player === proposal.to)
       ? { swapProposal: { id: proposal.id, from: seatOf(state, proposal.from)!, to: seatOf(state, proposal.to)! } } : {}),
     ...(canProposeSwap ? { canProposeSwap: true as const } : {}),
-    ...(yourSeat && state.seatSwap?.hand === state.handNumber ? { seatSwap: { reason: state.seatSwap.reason, side: state.seatSwap.side } } : {}),
+    ...(yourSeat && state.seatSwap?.hand === state.handNumber ? { seatSwap: { side: state.seatSwap.side } } : {}),
     ...(hostSeat ? { host: hostSeat } : {}),
     ...(yourSeat ? { yourSeat } : {}),
     ...(yourSeat && mine && betweenHands(state) ? { assistance: auto ? hints ? "Both" : "AutoPlay" : hints ? "Hints" : "Unaided" } : {}),

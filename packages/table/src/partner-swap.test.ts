@@ -40,54 +40,13 @@ function auction(t: TableState, opener: Seat): TableState {
 
 const occupant = (t: TableState, seat: Seat) => { const s = t.seats[seat]; return s.kind === "human" ? s.player : s.kind; };
 
-describe("human partners take turns declaring", () => {
-  it("swaps seats when the same human would declare twice in a row for the side", async () => {
+describe("human partners keep their seats", () => {
+  it("lets the same human declare hand after hand", async () => {
     let t = auction(dealNext(partners()), "north");
-    expect(occupant(t, "north")).toBe("ann");
-    expect(t.declarers?.NS).toBe("ann");
-    expect(viewFor(t, "ann").seatSwap).toBeUndefined();
-
-    // An opponents' contract in between neither counts nor resets the turn.
-    t = auction(dealNext(await playOut(t)), "east");
-    expect(occupant(t, "north")).toBe("ann");
-
     t = auction(dealNext(await playOut(t)), "north");
     expect(t.game?.contract?.declarer).toBe("north");
-    expect([occupant(t, "north"), occupant(t, "south")]).toEqual(["ben", "ann"]);
-    expect(t.declarers?.NS).toBe("ben");
-    expect(viewFor(t, "ben").yourSeat).toBe("north");
-    expect(viewFor(t, "ann").seatSwap).toEqual({ reason: "turn", side: "NS" });
-    // Nobody can take back a call their partner made from the seat before the swap.
-    expect(send(t, "ann", { type: "takeBack" }).refused).toBe("not-allowed");
-    expect(send(t, "ben", { type: "takeBack" }).refused).toBe("not-allowed");
-
-    // Ann declares from South next: her turn again, so no swap.
-    t = auction(dealNext(await playOut(t)), "south");
-    expect([occupant(t, "north"), occupant(t, "south")]).toEqual(["ben", "ann"]);
-    expect(t.declarers?.NS).toBe("ann");
+    expect([occupant(t, "north"), occupant(t, "south")]).toEqual(["ann", "ben"]);
     expect(viewFor(t, "ann").seatSwap).toBeUndefined();
-  });
-
-  it("forgets a declarer turn that is taken back or cancelled", () => {
-    const t = auction(dealNext(partners()), "north");
-    expect(t.declarers?.NS).toBe("ann");
-    const rewound = sendOk(t, "ben", { type: "takeBack" });
-    expect(rewound.game?.phase).toBe("auction");
-    expect(rewound.declarers?.NS).toBeUndefined();
-    expect(auction(rewound, "north").declarers?.NS).toBe("ann");
-    expect(sendOk(t, "ann", { type: "cancelHand" }).declarers?.NS).toBeUndefined();
-  });
-
-  it("does not swap when either partner is a bot or a stand-in", async () => {
-    let t = auction(dealNext(tableWithBots(), "alice"), "north");
-    t = auction(dealNext(await playOut(t), "alice"), "north");
-    expect(occupant(t, "north")).toBe("alice");
-    expect(viewFor(t, "alice").seatSwap).toBeUndefined();
-
-    let p = sendOk(dealNext(partners()), "ben", { type: "autoPlay" });
-    p = auction(p, "north");
-    p = auction(dealNext(await playOut(p)), "north");
-    expect(occupant(p, "north")).toBe("ann");
   });
 });
 
@@ -109,7 +68,14 @@ describe("agreed seat swaps between human partners", () => {
     t = sendOk(t, "ben", { type: "answerSeatSwap", id, approve: true });
     expect([occupant(t, "north"), occupant(t, "south")]).toEqual(["ben", "ann"]);
     expect(t.swapProposal).toBeUndefined();
-    expect(viewFor(t, "ann").seatSwap).toEqual({ reason: "agreed", side: "NS" });
+    expect(viewFor(t, "ann").seatSwap).toEqual({ side: "NS" });
+  });
+
+  it("does not let a take-back undo what a partner did from the seat before the swap", () => {
+    let t = lead(auction(dealNext(partners()), "north"));
+    t = sendOk(t, "ann", { type: "proposeSeatSwap" });
+    t = sendOk(t, "ben", { type: "answerSeatSwap", id: t.swapProposal!.id, approve: true });
+    for (const player of ["ann", "ben"]) expect(send(t, player, { type: "takeBack" }).refused).toBe("not-allowed");
   });
 
   it("refuses swaps that would show a partner hidden cards", () => {

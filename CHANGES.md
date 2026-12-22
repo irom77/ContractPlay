@@ -1,5 +1,10 @@
 # Changes
 
+## 0.1.68 - 2026-12-22
+
+- At online tables, dummy now sees declarer's cards as well as their own once the opening lead is made, so both partners can follow the play. Declarer still plays both hands. Before, dummy saw them only when a bot was declarer.
+- Human partners no longer swap seats automatically to take turns declaring. Seats change only when one partner chooses **Swap seats with partner** in the game menu and the other agrees.
+
 ## 0.1.67 - 2026-12-22
 
 - The bot benchmark starts a new ladder, version 2. Its Expert bot now plays like the Expert bots at online tables, with the stronger last five tricks and key-card Blackwood, and all its bots have the improvements made since the first ladder last ran on 1 December.

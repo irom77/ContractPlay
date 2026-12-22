@@ -54,8 +54,8 @@ export type TableView = TableSummary & {
   swapProposal?: { id: number; from: Seat; to: Seat };
   /** The viewer and their partner are both humans playing their own seats, so the viewer may send `proposeSeatSwap`. */
   canProposeSwap?: true;
-  /** `side`'s partners swapped seats during this hand: to take turns declaring, or because both agreed. */
-  seatSwap?: { reason: "turn" | "agreed"; side: "NS" | "EW" };
+  /** `side`'s partners agreed to swap seats during this hand. */
+  seatSwap?: { side: "NS" | "EW" };
   host?: Seat; yourSeat?: Seat; canDeal: boolean;
   nextHand?: { ready: Seat[]; waitingOn: Seat[] };
   game?: PublicGame;

@@ -178,6 +178,12 @@ describe("hand layout", () => {
     expect(fanOf(container.querySelector(".seat-east .card-back"))).toBe("-0.9167");
   });
 
+  it("lays declarer's hand flat across from dummy, so every card stays on the table", () => {
+    const { container } = renderTable(publicGame(afterOpeningLead(), ["north", "south"]), { bottomSeat: "south", handLayout: "fan" });
+    expect(screen.getByRole("region", { name: "North's hand" }).closest(".pos-top")).toBeTruthy();
+    expect(container.querySelector(".fanned-hand")).toBeNull();
+  });
+
   it("lays every hand in a line when asked", () => {
     const { container } = renderTable(publicGame(afterOpeningLead(), ["north", "south"]), { handLayout: "line" });
     expect(container.querySelector(".table-panel")?.classList).toContain("hand-layout-line");

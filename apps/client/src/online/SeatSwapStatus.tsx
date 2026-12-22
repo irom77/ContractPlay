@@ -29,6 +29,6 @@ export function SeatSwapStatus({ view, send }: { view: TableView; send: (message
   const [first, second] = swap.side === "NS" ? ["north", "south"] as const : ["east", "west"] as const;
   const names = `${nameAt(view, first)} and ${nameAt(view, second)}`;
   return <p className="online-status" role="status">
-    {swap.reason === "turn" ? `${names} swapped seats so partners take turns declaring.` : `${names} swapped seats.`}
+    {names} swapped seats.
   </p>;
 }

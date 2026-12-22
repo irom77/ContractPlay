@@ -63,9 +63,7 @@ describe("viewFor", () => {
           const allowed = new Set([...original[own].map(cardId), ...played]);
           if (dummy && played.length > 0) {
             original[dummy].forEach((c) => allowed.add(cardId(c)));
-            if (dummy === own && g.contract && s.seats[g.contract.declarer].kind === "bot") {
-              original[g.contract.declarer].forEach((c) => allowed.add(cardId(c)));
-            }
+            if (dummy === own) original[g.contract!.declarer].forEach((c) => allowed.add(cardId(c)));
           }
           for (const id of cards) expect(allowed.has(id)).toBe(true);
           expect("revealed" in view).toBe(false);
@@ -95,7 +93,20 @@ describe("viewFor", () => {
     expect(viewFor(t, undefined).canDeal).toBe(false);
   });
 
-  it("reveals declarer to the human dummy only when a bot is declarer", () => {
+  it("shows dummy a human declarer's hand from the opening lead, and nobody else", () => {
+    const humans = { north: "human", east: "human", south: "human", west: "human" } as const;
+    const before = tableInPlay(humans, false);
+    expect(viewFor(before, "north").game!.hands.south).toEqual([]);
+
+    const after = tableInPlay(humans);
+    const seen = viewFor(after, "north").game!.hands;
+    expect(seen.south).toEqual(after.game!.hands.south);
+    expect(seen.north).toHaveLength(13);
+    expect([seen.east, seen.west]).toEqual([[], []]);
+    for (const defender of ["east", "west"]) expect(viewFor(after, defender).game!.hands.south).toEqual([]);
+  });
+
+  it("shows a human dummy a bot declarer's hand", () => {
     let t = sendOk(newTable(), "alice", { type: "sit", seat: "south" });
     for (const seat of ["north", "east", "west"] as const) t = sendOk(t, "alice", { type: "setBot", seat, skill: "advanced" });
     t = sendOk(t, "alice", { type: "deal" }, 1, seededRandom(11));
@@ -125,7 +136,8 @@ describe("viewFor", () => {
     const pending = sendOk(t, "south", { type: "claim", tricks: 9 });
     expect(viewFor(pending, "east").game!.hands.south).toEqual(t.game!.hands.south);
     expect(viewFor(pending, "west").game!.hands.south).toEqual(t.game!.hands.south);
-    expect(viewFor(pending, "north").game!.hands.south).toEqual([]);
+    // Dummy already sees declarer's hand, claim or not.
+    expect(viewFor(pending, "north").game!.hands.south).toEqual(t.game!.hands.south);
     expect(viewFor(pending, "west").game!.hands.east).toEqual([]);
     const rejected = sendOk(pending, "east", { type: "answerClaim", accept: false, claimId: pending.pendingClaim!.madeAt });
     expect(viewFor(rejected, "east").game!.hands.south).toEqual([]);

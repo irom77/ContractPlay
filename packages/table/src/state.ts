@@ -38,12 +38,8 @@ export type TableState = Readonly<{
   /** A new limit selected after settlement. Null means unlimited. */
   nextMaxHands?: number | null;
   limitVote?: { id: number; maxHands: number | null; approved: readonly PlayerId[]; participants: readonly PlayerId[] };
-  /** For each side, the human who last declared for it while both partners were humans playing their own seats. */
-  declarers?: Readonly<{ NS?: PlayerId; EW?: PlayerId }>;
-  /** Set once hand `hand`'s contract has been taken into `declarers`, at history `cursor`; `before` is restored if it is undone. */
-  declarerTurn?: Readonly<{ hand: number; cursor: number; before?: TableState["declarers"] }>;
   /** The last time two partners swapped seats: in hand `hand`, at history `cursor`, which a take-back may not rewind past. */
-  seatSwap?: Readonly<{ hand: number; cursor: number; reason: "turn" | "agreed"; side: "NS" | "EW" }>;
+  seatSwap?: Readonly<{ hand: number; cursor: number; side: "NS" | "EW" }>;
   /** `from` asked their partner `to` to swap seats. */
   swapProposal?: Readonly<{ id: number; from: PlayerId; to: PlayerId }>;
   decisions?: readonly Decision[];

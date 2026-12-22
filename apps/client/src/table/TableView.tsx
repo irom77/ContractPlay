@@ -259,8 +259,9 @@ export function TableView({
             : <span className={`seat-auction-call ${callChipClass(bid)}`} key={index}>{compactCallLabel(bid)}</span>)}</span> : null;
           // Beside a face-up hand at a side seat, the calls get their own row under the name, as wide as the hand.
           const callsInHead = !(revealed && (position === "left" || position === "right"));
-          // Only the viewer's held hand fans along a top or bottom edge; dummy keeps its real-table suit rows.
-          const fanned = handLayout === "fan" && fixedPlayHands && !revealed && seat !== dummySeat && (position === "top" || position === "bottom");
+          // Only a held hand fans along a top or bottom edge; dummy keeps its real-table suit rows, and declarer's hand
+          // across from dummy does too, because a fan at the top edge runs its outer cards off the table.
+          const fanned = handLayout === "fan" && fixedPlayHands && !revealed && seat !== dummySeat && (position === "bottom" || (position === "top" && dummyPosition !== "bottom"));
           const fanOrder = fanned ? handSuitOrder(seatCards).flatMap((suit) => seatCards.filter((card) => card.suit === suit)) : [];
           const fanStyle = (card: Card) => fanned ? fanCardStyle(handLayout, fanOrder.indexOf(card), fanOrder.length) : undefined;
           const seatCanPlay = fixedPlayHands ? canAct && phase === "play" && shownActor === seat : playFromDummy && seat === dummySeat;

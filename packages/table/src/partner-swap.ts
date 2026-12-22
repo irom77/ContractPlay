@@ -32,7 +32,7 @@ export function swapPartner(state: TableState, player: PlayerId): { seat: Seat; 
 }
 
 /** The seats with `seat` and its partner's occupants exchanged, and the swap recorded so it cannot be taken back across. */
-function swapped(state: TableState, seat: Seat, reason: "turn" | "agreed") {
+function swapped(state: TableState, seat: Seat) {
   const other = partnerSeat(seat);
   // A hint seen, or shown, for a seat's pending decision stays with that seat: whoever moves into it decides with that help.
   const hinted = [seat, other].find(s => {
@@ -43,7 +43,7 @@ function swapped(state: TableState, seat: Seat, reason: "turn" | "agreed") {
   return {
     seats: { ...state.seats, [seat]: state.seats[other], [other]: state.seats[seat] },
     ...(heir?.kind === "human" ? { hintSeen: heir.player } : {}),
-    seatSwap: { hand: state.handNumber, cursor: state.game?.history.cursor ?? 0, reason, side: partnership(seat) }
+    seatSwap: { hand: state.handNumber, cursor: state.game?.history.cursor ?? 0, side: partnership(seat) }
   };
 }
 
@@ -62,37 +62,7 @@ export function answerSwap(state: TableState, player: PlayerId, id: number, appr
   if (!approve) return { state: withoutKeys(state, "swapProposal") };
   const pair = swapPartner(state, proposal.from);
   if (player !== proposal.to || !pair || pair.partner !== proposal.to || state.pendingClaim) return refuse(state, "not-allowed");
-  const change = swapped(state, pair.seat, "agreed");
-  // Once this hand's contract is set, whoever now holds the declaring seat is the side's declarer.
-  const contract = state.game?.contract;
-  const holder = contract && state.declarerTurn?.hand === state.handNumber && partnership(contract.declarer) === partnership(pair.seat)
-    ? change.seats[contract.declarer] : undefined;
-  const declarers = holder?.kind === "human" ? { declarers: { ...state.declarers, [partnership(pair.seat)]: holder.player } } : {};
-  return accept(withoutKeys(state, "swapProposal"), { ...change, ...declarers });
-}
-
-/**
- * Once a hand's contract is set, before the opening lead: when both partners on the declaring side are humans playing
- * their own seats and the same one declared the side's last such contract, they swap seats so the other declares.
- */
-export function takeDeclarerTurn(state: TableState): TableState {
-  const game = state.game;
-  if (!game?.contract || game.phase !== "play" || fixedSeats(state) || state.declarerTurn?.hand === state.handNumber
-    || game.completedTricks.length > 0 || game.currentTrick.length > 0) return state;
-  const declarer = game.contract.declarer;
-  const side = partnership(declarer);
-  const declarerTurn = { hand: state.handNumber, cursor: game.history.cursor, ...(state.declarers ? { before: state.declarers } : {}) };
-  const player = ownPlayer(state, declarer);
-  const partner = ownPlayer(state, partnerSeat(declarer));
-  if (player === undefined || partner === undefined) return { ...state, declarerTurn };
-  if (state.declarers?.[side] !== player) return { ...state, declarerTurn, declarers: { ...state.declarers, [side]: player } };
-  return { ...withoutKeys(state, "agreement", "swapProposal"), ...swapped(state, declarer, "turn"), declarerTurn, declarers: { ...state.declarers, [side]: partner } };
-}
-
-/** The declarer record as it was before this hand's contract, for when the contract is taken back or the hand cancelled. */
-export function undoDeclarerTurn(state: TableState, cursor = 0): Partial<Record<keyof TableState, unknown>> {
-  const turn = state.declarerTurn;
-  return turn?.hand === state.handNumber && cursor < turn.cursor ? { declarers: turn.before, declarerTurn: undefined } : {};
+  return accept(withoutKeys(state, "swapProposal"), swapped(state, pair.seat));
 }
 
 /** Drops a proposal once its two players are no longer humans partnered in their own seats. */

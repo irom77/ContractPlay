@@ -1679,8 +1679,8 @@ describe("OnlineTable connection", () => {
       await user.click(screen.getByRole("button", { name: "Swap seats" }));
       expect(service.sent.at(-1)).toEqual({ type: "answerSeatSwap", id: 3, approve: true });
 
-      service.push(live(oneNoTrump(), { revision: 4, seats: partners, seatSwap: { reason: "turn", side: "NS" } }));
-      expect(screen.getByText("Bob and Sue swapped seats so partners take turns declaring.")).toBeTruthy();
+      service.push(live(oneNoTrump(), { revision: 4, seats: partners, seatSwap: { side: "NS" } }));
+      expect(screen.getByText("Bob and Sue swapped seats.")).toBeTruthy();
     });
 
     it("offers Auto play in the auction and card play, and shows it until the viewer stops it", async () => {

@@ -1,5 +1,7 @@
 # Human partners take turns declaring
 
+> **Superseded in part (0.1.68, 2026-12-22).** Automatic turns were removed after player feedback, along with `declarers`, `declarerTurn` and `seatSwap.reason`. Agreed swaps remain. See [the follow-up plan](2026-12-22-feedback-partnership-cards-when-dummy.md).
+
 Source: player feedback "When humans are partners" (2026-12-20, from an online table with two humans as North/South against bots).
 
 ## Behaviour
