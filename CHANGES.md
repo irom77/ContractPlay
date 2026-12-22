@@ -1,5 +1,11 @@
 # Changes
 
+## 0.1.64 - 2026-12-22
+
+- In solo, Expert bots on **Simulation** judge games and slams better. When deciding whether to go on, the bot now only considers likely hands on which the other players would really have made their calls, as it already did in contested auctions. It finds more good games and slams and stays out of more bad ones. In offline tests, each changed decision gained about 1 to 3 IMPs, and less when partner and the opponents weren't Experts.
+- If too few hands fit the auction, the bot makes its normal call instead of guessing.
+- Bid hints follow the same calls. These decisions typically take 0.1–0.4 seconds longer on a desktop computer, and more on slow devices.
+
 ## 0.1.63 - 2026-12-22
 
 - In solo, Expert bots on **Simulation** now take the vulnerability into account when they judge whether to go on to game or slam. A vulnerable game earns more, so when vulnerable they bid games that make a little under half the time and used to be passed. Not vulnerable, nothing changes. This adds a game on about 3 in 100 vulnerable deals; the gain is small, too small to measure reliably on 10,000 deals.

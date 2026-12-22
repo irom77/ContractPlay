@@ -255,6 +255,11 @@ The original sketch:
   - 10,184 deals where the rules passed a part-score, scored vulnerable and finished by the rules: 302 more games are bid (3 in 100 deals), gaining +0.43 IMPs each [−0.42, +1.28], about 0.01 a board. It is kept because it is the correct score, not because the gain is proven. Slam odds hardly depend on vulnerability, so slams were not measured.
   - The margin stays at 0.5 IMPs: the total gain vulnerable is flat for margins from 0 to 1.
   - All simulated vulnerable games together gain +2.1 ±0.4 IMPs each (predicted about 3.0), and non-vulnerable ones +1.3 ±0.3.
+- **Replayed layouts for game and slam (0.1.64, 2026-12-22):** `weighGame` now judges only layouts on which the rules would have made the other players' calls, as `weighContested` does. The shared code is `replay.ts` (`consistentLayouts`).
+  - 2,239 deals with four Experts, bid the old and new way and finished by the rules (double-dummy). Changed decisions gain, not vulnerable and vulnerable: game +1.3 ±0.8 and +2.5 ±1.0, slam +2.9 ±2.5 and +3.4 ±2.9 IMPs. Game predictions are still about 0.7 too high; slam predictions are close.
+  - One Expert among Advanced or Intermediate rules bots (8,472 deals): game +0.7 ±0.8 and +1.1 ±1.1, slam +1.7 ±2.9 and +1.4 ±3.4.
+  - With fewer than 10 layouts (13% of decisions) the rules' call stands: bidding on from unfiltered layouts gained nothing there. The 0.5 margin stays, as totals are flat around it.
+  - Dealing and replaying takes 115 ms at the median and 0.66 s at p99 (Node, busy machine), and longest, up to 1.3 s, when too few layouts are found.
 - **Not done:** `knownValues` from partner's range.
 
 The original sketch:

@@ -4,6 +4,7 @@ import { cardHcp } from "./belief.js";
 import { forcedToBid, keepBidding, meaningOf } from "./meaning.js";
 import { createBot } from "./player.js";
 import { seededRandom } from "./random.js";
+import type { RuleBidder } from "./replay.js";
 import { simulatedBid } from "./simBid.js";
 import { strongPass } from "./strongPass.js";
 
@@ -138,6 +139,26 @@ describe("simulatedBid", () => {
     const raise = cards("S8 S7 S4 HK H9 H5 H2 DQ D6 D3 CJ C5 C2");
     expect(await sim.chooseBid(raise, auction, "south", "NS")).toBe("4hearts");
     expect(await sim.chooseBid(raise, auction, "south", "EW")).toBe("pass");
+  });
+
+  it("judges only layouts on which the rules would have made the other players' calls", async () => {
+    const expert = createBot({ skill: "expert", biddingStyle: "SAYC", engine: "sim" });
+    const rules: RuleBidder = (held, prior, seat) => expert.chooseBid(held, prior, seat);
+    const dealt = new Set<Readonly<Record<Seat, Hand>>>();
+    const watching: DoubleDummySolver = { scoreCards: async (positions) => {
+      for (const { hands } of positions) dealt.add(hands);
+      return positions.map(() => new Map([["any", 3]]));
+    } };
+    expect(await simulatedBid(hand, auction, "south", "SAYC", "pass", watching, { rules })).toMatchObject({ call: "4hearts", makes: 20 });
+    expect(dealt.size).toBe(20);
+    for (const layout of dealt) for (const [at, { seat, bid }] of auction.entries()) {
+      if (seat !== "south") expect(await rules(layout[seat], auction.slice(0, at), seat)).toBe(bid);
+    }
+  });
+
+  it("keeps the rules' call when too few layouts fit the auction", async () => {
+    const never: RuleBidder = async () => "7notrump";
+    expect(await simulatedBid(hand, auction, "south", "SAYC", "pass", fixed(() => 10), { rules: never })).toBeUndefined();
   });
 
   it("leaves doubled and opponents' contracts alone", async () => {

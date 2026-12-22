@@ -1,11 +1,11 @@
-import { SEATS, applyAction, createGameState, impsFor, scoreContract, type Bid, type Contract, type DoubleDummySolver, type Hand, type PlayContext, type PublicBid, type Seat, type Vulnerability } from "@contractplay/core";
+import { SEATS, applyAction, createGameState, impsFor, scoreContract, type Bid, type Contract, type DoubleDummySolver, type Hand, type PublicBid, type Seat, type Vulnerability } from "@contractplay/core";
 import { LETTERS, createView, evaluate, gameLevel, isGame, levelOf, partnerOf, rank, toBid, toToken, type Eval, type Letter, type StrainLetter, type Style, type Token, type View } from "./auction.js";
-import { auctionBounds, beliefFrom, fits, sampleLayouts, type Range } from "./belief.js";
+import { auctionBounds, fits, type Range } from "./belief.js";
 import type { Layout } from "./dd/layouts.js";
 import { forcedToBid, meaningOf } from "./meaning.js";
-import { seededRandom } from "./random.js";
 import { keyCardAsk } from "./reading.js";
-import { SUIT_OF, bidSeed } from "./simBid.js";
+import { consistentLayouts, type RuleBidder } from "./replay.js";
+import { SUIT_OF } from "./simBid.js";
 
 /**
  * Competitive decisions by simulation, for the `sim` engine: when the opponents hold the last contract and our side
@@ -27,8 +27,6 @@ export type ContestedOptions = Readonly<{
 }>;
 export const CONTESTED_DEFAULTS: ContestedOptions = { samples: 20, margin: 1, deals: 1200 };
 
-/** The bidding rules without simulation: the call a seat makes with a hand after an auction. */
-export type RuleBidder = (hand: Hand, auction: readonly PublicBid[], seat: Seat) => Promise<Bid>;
 export type ContestedChoice = Readonly<{
   call: Bid;
   /** Mean IMPs a board gained over the rules' call. */
@@ -93,29 +91,6 @@ async function finish(layout: Layout, auction: readonly PublicBid[], seat: Seat,
     state = result.state;
   }
   return state.contract ?? undefined;
-}
-
-/** Layouts that fit the auction and on which the rules would have made every call the other three seats made. */
-async function consistentLayouts(hand: Hand, auction: readonly PublicBid[], seat: Seat, style: Style, rules: RuleBidder, options: ContestedOptions): Promise<Layout[]> {
-  const context: PlayContext = { seat, hand, auction, tricks: [], currentTrick: [], played: [] };
-  const belief = beliefFrom(context, style);
-  const random = seededRandom(bidSeed(hand, auction, seat));
-  const found: Layout[] = [];
-  const batch = 100;
-  for (let dealt = 0; dealt < options.deals && found.length < options.samples; dealt += batch) {
-    const sample = sampleLayouts(context, belief, { count: batch, random, tries: 4000 });
-    if (!sample || sample.loosened >= 2) break;
-    for (const layout of sample.layouts) {
-      let agrees = true;
-      // The latest calls say the most about the hands, so they rule a layout out soonest.
-      for (let at = auction.length - 1; at >= 0 && agrees; at -= 1) {
-        const { seat: caller, bid } = auction[at]!;
-        if (caller !== seat) agrees = await rules(layout[caller], auction.slice(0, at), caller) === bid;
-      }
-      if (agrees && found.push(layout) >= options.samples) break;
-    }
-  }
-  return found;
 }
 
 /** The call the simulation prefers to the rules' `chosen` call, or undefined to keep it. */

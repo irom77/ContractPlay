@@ -10,7 +10,8 @@ import { askBeforeSlam, keyCardCall } from "./keycard.js";
 import { keepBidding } from "./meaning.js";
 import { strongPass } from "./strongPass.js";
 import { weighGame, type SimBidOptions, type SimBidVerdict } from "./simBid.js";
-import { weighContested, type ContestedOptions, type ContestedVerdict, type RuleBidder } from "./contested.js";
+import { weighContested, type ContestedOptions, type ContestedVerdict } from "./contested.js";
+import type { RuleBidder } from "./replay.js";
 import { toBid, type Eval, type View } from "./auction.js";
 import { leaveDoubledCue } from "./competitive.js";
 import { pimcChoice, type PimcOptions } from "./pimc.js";
@@ -3757,7 +3758,7 @@ export function createBot(config: BotConfig, services: BotServices = {}): Explai
         }
       }
       if (services.simBid === false) return { bid: ruled };
-      const game = await weighGame(hand, auction, seat, style, ruled, services.doubleDummy, { options: services.simBid, vulnerability });
+      const game = await weighGame(hand, auction, seat, style, ruled, services.doubleDummy, { options: services.simBid, vulnerability, rules });
       if (!game) return { bid: ruled };
       if (!game.worthwhile || !isLegalCall(game.best.call, auction, seat)) return { bid: ruled, game };
       // A simulated slam checks for key cards on the way, where 4NT would ask in its suit and every answer is safe.

@@ -1,22 +1,36 @@
-import { SEATS, cardId, impsFor, scoreContract, type Bid, type Contract, type DoubleDummySolver, type Hand, type PlayContext, type PublicBid, type Seat, type Suit, type Vulnerability } from "@contractplay/core";
+import { SEATS, impsFor, scoreContract, type Bid, type Contract, type DoubleDummySolver, type Hand, type PlayContext, type PublicBid, type Seat, type Suit, type Vulnerability } from "@contractplay/core";
 import { createView, gameLevel, isGame, levelOf, partnerOf, rank, toBid, type Letter, type StrainLetter, type Style, type Token } from "./auction.js";
 import { beliefFrom, sampleLayouts } from "./belief.js";
+import type { Layout } from "./dd/layouts.js";
 import { forcedToBid } from "./meaning.js";
 import { seededRandom } from "./random.js";
 import { keyCardAsk } from "./reading.js";
+import { bidSeed, consistentLayouts, type RuleBidder } from "./replay.js";
 
 /**
  * Game and slam decisions by simulation, for the `sim` engine. At the points where the rule bots most often lose
  * against double-dummy par (Phase 1 of the stronger-bots plan): passing partner's part-score short of game, and
- * passing partner's game short of slam. The bot deals the other three hands to
- * fit the auction (`beliefFrom`, `sampleLayouts`), solves each layout double dummy in the contracts it is choosing
- * between, and changes the rules' call only when another is worth `margin` IMPs a board more on average.
+ * passing partner's game short of slam. The bot deals the other three hands to fit the auction, keeping the layouts on
+ * which the rules would have made the other players' calls (`replay.ts`), solves each double dummy in the contracts it
+ * is choosing between, and changes the rules' call only when another is worth `margin` IMPs a board more on average.
  */
 
-export type SimBidOptions = Readonly<{ samples: number; margin: number }>;
-export const SIM_BID_DEFAULTS: SimBidOptions = { samples: 20, margin: 0.5 };
+export type SimBidOptions = Readonly<{
+  /** Layouts to decide on. */
+  samples: number;
+  /** Mean IMPs a board bidding on must gain over the rules' call. */
+  margin: number;
+  /** Layouts that may be dealt and checked against the auction to find them; 1200 by default. */
+  deals?: number;
+}>;
+export const SIM_BID_DEFAULTS = { samples: 20, margin: 0.5, deals: 1200 } as const satisfies SimBidOptions;
 
-export type SimBidSettings = Readonly<{ options?: SimBidOptions | undefined; vulnerability?: Vulnerability | undefined }>;
+export type SimBidSettings = Readonly<{
+  options?: SimBidOptions | undefined;
+  vulnerability?: Vulnerability | undefined;
+  /** The rules the other players bid by; with them, only layouts on which they would have made their calls count. */
+  rules?: RuleBidder | undefined;
+}>;
 
 export type SimBidChoice = Readonly<{
   call: Bid;
@@ -33,19 +47,20 @@ export type SimBidVerdict = Readonly<{ over: Bid; best: SimBidChoice; worthwhile
 export const SUIT_OF: Readonly<Record<Letter, Suit>> = { C: "clubs", D: "diamonds", H: "hearts", S: "spades" };
 const STRAIN: Readonly<Record<StrainLetter, Suit | "notrump">> = { ...SUIT_OF, N: "notrump" };
 
-/** A 32-bit FNV-1a hash of the bidder's hand and the auction, so the same position always samples the same layouts. */
-export function bidSeed(hand: Hand, auction: readonly PublicBid[], seat: Seat): number {
-  const text = `${seat}|${hand.map(cardId).sort().join(",")}|${auction.map(({ seat: caller, bid }) => `${caller}:${bid}`).join(",")}`;
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < text.length; index += 1) hash = Math.imul(hash ^ text.charCodeAt(index), 0x01000193);
-  return hash >>> 0;
-}
-
 /** The contract a token names for our side: declared by whichever partner first bid the strain (the bidder if neither). */
 function contractFor(token: Token, tokens: readonly Token[], seats: readonly Seat[], seat: Seat): Contract {
   const strain = token[1] as StrainLetter;
   const first = tokens.findIndex((other, at) => rank(other) > 0 && other[1] === strain && (seats[at] === seat || seats[at] === partnerOf(seat)));
   return { level: levelOf(token) as Contract["level"], strain: STRAIN[strain], declarer: first >= 0 ? seats[first]! : seat, doubled: 0 };
+}
+
+/** Layouts to judge on: those the rules would have bid the same way, or without `rules` any that fit the ranges shown. */
+async function likelyLayouts(hand: Hand, auction: readonly PublicBid[], seat: Seat, style: Style, options: SimBidOptions, rules?: RuleBidder): Promise<readonly Layout[]> {
+  const { samples, deals = SIM_BID_DEFAULTS.deals } = options;
+  if (rules) return consistentLayouts(hand, auction, seat, style, rules, { samples, deals });
+  const context: PlayContext = { seat, hand, auction, tricks: [], currentTrick: [], played: [] };
+  const sample = sampleLayouts(context, beliefFrom(context, style), { count: samples, random: seededRandom(bidSeed(hand, auction, seat)), tries: 4000 });
+  return sample && sample.loosened < 2 ? sample.layouts : [];
 }
 
 /** The call the simulation prefers to the rules' `chosen` call, or undefined to keep it. */
@@ -60,7 +75,7 @@ export async function simulatedBid(...decision: Parameters<typeof weighGame>): P
  */
 export async function weighGame(
   hand: Hand, auction: readonly PublicBid[], seat: Seat, style: Style, chosen: Bid, solver: DoubleDummySolver,
-  { options = SIM_BID_DEFAULTS, vulnerability = "None" }: SimBidSettings = {}
+  { options = SIM_BID_DEFAULTS, vulnerability = "None", rules }: SimBidSettings = {}
 ): Promise<SimBidVerdict | undefined> {
   const v = createView(auction, seat, style, "expert");
   const { tokens } = v;
@@ -95,17 +110,16 @@ export async function weighGame(
   alternatives = alternatives.filter((token) => token === "P" || legal(token));
   if (alternatives.length === 0) return undefined;
 
-  const context: PlayContext = { seat, hand, auction, tricks: [], currentTrick: [], played: [] };
-  const sample = sampleLayouts(context, beliefFrom(context, style), { count: options.samples, random: seededRandom(bidSeed(hand, auction, seat)), tries: 4000 });
-  // An auction the belief cannot deal to is outside what the simulation can judge.
-  if (!sample || sample.loosened >= 2 || sample.layouts.length < Math.ceil(options.samples / 2)) return undefined;
+  const layouts = await likelyLayouts(hand, auction, seat, style, options, rules);
+  // An auction too few layouts fit is outside what the simulation can judge.
+  if (layouts.length < Math.ceil(options.samples / 2)) return undefined;
 
   const contractOf = (token: Token): Contract => contractFor(token === "P" ? current : token, [...tokens, token === "P" ? current : token], [...seats, seat], seat);
   const contracts = [...new Map([base, ...alternatives].map((token) => {
     const contract = contractOf(token);
     return [`${contract.strain}:${contract.declarer}`, contract] as const;
   })).values()];
-  const positions = contracts.flatMap((contract) => sample.layouts.map((layout) => ({
+  const positions = contracts.flatMap((contract) => layouts.map((layout) => ({
     hands: layout, leader: SEATS[(SEATS.indexOf(contract.declarer) + 1) % 4]!, currentTrick: [],
     ...(contract.strain === "notrump" ? {} : { trump: contract.strain })
   })));
@@ -113,7 +127,7 @@ export async function weighGame(
   if (!solved) return undefined;
   // Declarer's tricks in each strain on each layout: the defenders' best lead leaves declarer the rest.
   const tricks = (contract: Contract, layout: number): number | undefined => {
-    const scores = solved[contracts.findIndex((other) => other.strain === contract.strain && other.declarer === contract.declarer) * sample.layouts.length + layout];
+    const scores = solved[contracts.findIndex((other) => other.strain === contract.strain && other.declarer === contract.declarer) * layouts.length + layout];
     return scores && scores.size > 0 ? 13 - Math.max(...scores.values()) : undefined;
   };
   // Our side declares every contract compared, so only its own vulnerability matters: a vulnerable game is worth bidding
@@ -127,7 +141,7 @@ export async function weighGame(
   for (const token of alternatives) {
     const contract = contractOf(token);
     let total = 0, counted = 0, makes = 0;
-    for (let layout = 0; layout < sample.layouts.length; layout += 1) {
+    for (let layout = 0; layout < layouts.length; layout += 1) {
       const taken = tricks(contract, layout), baseTaken = tricks(baseContract, layout);
       if (taken === undefined || baseTaken === undefined) continue;
       counted += 1;
