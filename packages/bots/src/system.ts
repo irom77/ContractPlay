@@ -6,7 +6,7 @@ import {
 } from "./competitive.js";
 import { afterFourthSuit, constructiveAgreements, constructiveContinuations, fiveFiveAfterStayman, gameForce, lightOpening, opening, weakOppositeTwoNotrump } from "./constructive.js";
 import { blackwood, knownValues } from "./inference.js";
-import { afterNotrumpOvercall, gamblingRaise, notrumpStructure, overNotrumpOvercall } from "./notrump.js";
+import { afterNotrumpOvercall, gamblingRaise, notrumpStructure, overNotrumpOvercall, partnersNotrumpOvercall } from "./notrump.js";
 import { preemptResponse, strongTwoClubs, weakTwo } from "./twos.js";
 
 /**
@@ -16,7 +16,7 @@ import { preemptResponse, strongTwoClubs, weakTwo } from "./twos.js";
 
 /** Agreements that settle the call before the rules are consulted. */
 const agreements: readonly Handler[] = [
-  opening, weakOppositeTwoNotrump, constructiveAgreements, advanceDouble, doublerRebid, afterAdvanceCue, overPreempt, overTheirNotrump, advanceOverNotrump,
+  opening, weakOppositeTwoNotrump, constructiveAgreements, advanceDouble, doublerRebid, afterAdvanceCue, overPreempt, overTheirNotrump, advanceOverNotrump, partnersNotrumpOvercall,
   overcallerRebid, openerInCompetition, afterReopeningDouble, balance, advancePreemptOvercall
 ];
 

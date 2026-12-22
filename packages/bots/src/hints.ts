@@ -479,7 +479,11 @@ function explainAdvance(view: AuctionView, call: Contract): string {
     if (!suit) return call.level === 2 ? "Asks partner which minor they hold alongside the major." : "Bid to play in notrump.";
     return isGame(call) ? `Bids game in one of the suits partner showed: to play.` : `Chooses ${suit} from the two suits partner showed with the ${twoSuited}. It may be a very weak hand.`;
   }
-  if (suit && suit !== overcall.strain && theirSuits.has(suit)) return `Cue bid of their suit: a good raise of partner's ${overcall.strain === "notrump" ? "overcall" : overcall.strain}, with about 9+ points.`;
+  if (suit && suit !== overcall.strain && theirSuits.has(suit)) {
+    // Over a direct 1NT overcall 2♣ is Stayman, and the opened suit itself is a place to play.
+    if (overcall.strain === "notrump" && overcall.level === 1 && theirs.length === 1 && !view.artificial) return `Natural, even though they opened the suit: ${suit === "clubs" ? "six" : "five"} or more ${suit} and fewer than 10 points. To play.`;
+    return `Cue bid of their suit: a good raise of partner's ${overcall.strain === "notrump" ? "overcall" : overcall.strain}, with about 9+ points.`;
+  }
   if (suit && suit === overcall.strain) {
     if (isGame(call)) return `Raises partner's overcall to game in ${suit}: to play.`;
     return jump > 0

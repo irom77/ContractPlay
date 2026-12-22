@@ -1,5 +1,11 @@
 # Changes
 
+## 0.1.62 - 2026-12-22
+
+- After an opponent's opening and partner's direct 1NT overcall, a bid of two in the opened suit, such as 1♦–(1NT)–Pass–(2♦), is now treated as natural by both partners: five or more cards and a hand too weak for game. Bots already bid it that way, but the overcaller took it as a question about majors and bid on. It now passes. Over a 1♣ opening, the natural bid is 3♣, because 2♣ is Stayman.
+- With 10 or more points and no four-card major, partner of the 1NT overcaller now bids 3NT. With a long minor it used to bid the minor, and could stop short of game.
+- Call explanations and bid hints match. Stayman, and transfers when 1NT is bid in the pass-out seat, are unchanged.
+
 ## 0.1.61 - 2026-12-22
 
 - Bots no longer stop in three of a minor with enough for game. With support for partner's 1♣ or 1♦, 13 or more points and no four-card major to show, a bot used to raise to three, which only invites game and which partner usually passed. It now bids 3NT, or asks for aces with 4NT when it is strong enough for slam (19 points, or 17 with an unbalanced hand). The raise to three again means 10–12 points. This applies to bots at every level, in solo and online, and to bid hints. The hand comes up about once in 1,000 deals, and the new call gains about 6 IMPs when it does.

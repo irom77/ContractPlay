@@ -1,4 +1,5 @@
 import { LETTERS, isGame, isMajor, isSuit, levelOf, rank, type Eval, type Handler, type Letter, type Token, type View } from "./auction.js";
+import { naturalOverOvercall } from "./reading.js";
 
 /**
  * What a player's calls have promised: a minimum point count and minimum suit lengths. The reading is deliberately
@@ -118,7 +119,10 @@ export function shownBy(v: View, who: "partner" | "me"): Shown {
         else { raise(jump >= 1 || isGame(token) ? 9 : 0); atLeast(strain, 4); }
       } else if (action[1] === "N") {
         if (strain === "N") raise(level === 2 ? 8 : 10);
-        else if (token === "2D") atLeast("H", 5);
+        else if (action === "1N" && tokens[1] !== "P") {
+          // Over a direct overcall only 2C asks; the other suits are natural.
+          if (token !== "2C" && (naturalOverOvercall(tokens, index) || !theirSuits.some((suit) => suit === strain))) atLeast(strain, strain === "C" ? 6 : 5);
+        } else if (token === "2D") atLeast("H", 5);
         else if (token === "2H") atLeast("S", 5);
       } else if (strain === action[1]) { raise(jump >= 1 ? 4 : 6); atLeast(strain, jump >= 1 ? 4 : 3); }
       else if (isSuit(strain) && theirSuits.includes(strain)) { raise(11); atLeast(action[1], 3); }

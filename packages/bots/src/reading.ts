@@ -76,6 +76,15 @@ export function keyCardStep({ trump, calls }: KeyCardAsk, token: Token): KeyCard
 }
 
 /**
+ * Whether the live call at `index` answers partner's direct 1NT overcall by naming the opened suit as a place to play:
+ * two of the suit, or three clubs because two clubs is Stayman. It is the caller's own long suit, not a cue-bid.
+ */
+export function naturalOverOvercall(tokens: readonly Token[], index: number): boolean {
+  const opened = /^1([CDHS])$/.exec(tokens[0] ?? "")?.[1];
+  return !!opened && index === 3 && tokens[1] === "1N" && (tokens[2] === "P" || tokens[2] === "X") && tokens[3] === (opened === "C" ? "3C" : `2${opened}`);
+}
+
+/**
  * The forcing status of the live call at `index` of `tokens` (the auction from the opening on, with every seat's
  * passes filled in). `passedHand` says whether the caller passed before the opening.
  */
@@ -163,7 +172,7 @@ export function readCall(tokens: readonly Token[], index: number, style: Style, 
     if (openedSuit && overcall.length === 1 && partners[0] === "1N" && (token === "2C" || (transfers && (token === "2D" || token === "2H")))) return artificial("oneRound");
     if (openedSuit && overcall.length === 2 && own[0] === "1N" && ((partners[0] === "2C" && token === "2D") ||
       (transfers && ((partners[0] === "2D" && token === "2H") || (partners[0] === "2H" && token === "2S"))))) return artificial("none");
-    if (own.length === 0 && partners.length >= 1 && isSuit(strain) && theirSuits.has(strain) && !ourSuits.has(strain) && rho === "P") return artificial("oneRound");
+    if (own.length === 0 && partners.length >= 1 && isSuit(strain) && theirSuits.has(strain) && !ourSuits.has(strain) && rho === "P" && !naturalOverOvercall(tokens, index)) return artificial("oneRound");
   }
   // A new suit by responder at the second turn, after a new-suit response: one round. Above the one level the
   // fourth suit is artificial.

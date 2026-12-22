@@ -123,3 +123,35 @@ describe("passes before the opening bid", () => {
     expect(passedHand).not.toBe(unpassedHand);
   });
 });
+
+describe("partner's bid in the opened suit over a 1NT overcall", () => {
+  const overcaller = "AQ52.KJ4.KQ3.K65";
+
+  it.each(["beginner", "intermediate", "expert"] as const)("is natural: the %s overcaller passes it", async (skill) => {
+    for (const style of ["SAYC", "2/1"] as const) {
+      expect(await bidOf(overcaller, "1D 1N P 2D P", { skill, style })).toBe("pass");
+      expect(await bidOf("AQ5.KJ42.KQ3.K65", "1D 1N P 2D P", { skill, style })).toBe("pass");
+      expect(await bidOf("KQ3.AQ52.KJ4.K65", "1H 1N P 2H P", { skill, style })).toBe("pass");
+      expect(await bidOf(overcaller, "1S 1N P 2S P", { skill, style })).toBe("pass");
+      expect(await bidOf(overcaller, "1C 1N P 3C P", { skill, style })).toBe("pass");
+    }
+  });
+
+  it("is not forcing for the simulated Expert either", async () => {
+    const auction = auctionFrom("north", "1D 1N P 2D P");
+    const bot = createBot({ skill: "expert", biddingStyle: "SAYC", engine: "sim" });
+    expect(await bot.chooseBid(hand(overcaller), auction, "east")).toBe("pass");
+  });
+
+  it("leaves Stayman, and transfers in the pass-out seat, as they were", async () => {
+    expect(await bidOf(overcaller, "1C 1N P 2C P")).toBe("2spades");
+    expect(await bidOf("AQ5.KJ4.Q32.J652", "1D P P 1N P 2D P")).toBe("2hearts");
+  });
+
+  it.each(["beginner", "expert"] as const)("has the %s partner bid 3NT, not a minor, with 10 or more points", async (skill) => {
+    expect(await bidOf("43.K2.AQ982.J874", "1D 1N P", { skill })).toBe("3notrump");
+    expect(await bidOf("43.K2.AQ982.J874", "1S 1N P", { skill })).toBe("3notrump");
+    expect(await bidOf("43.K2.J74.AQ9832", "1S 1N P", { skill })).toBe("3notrump");
+    expect(await bidOf("43.52.KJ8743.Q82", "1D 1N P", { skill })).toBe("2diamonds");
+  });
+});

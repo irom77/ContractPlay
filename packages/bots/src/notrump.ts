@@ -1,5 +1,6 @@
 import { partnership, type PublicBid, type SkillLevel } from "@contractplay/core";
 import { toToken, isMajor, isMinor, isSuit, levelOf, otherMajor, type Eval, type Handler, type Letter, type Token, type View } from "./auction.js";
+import { naturalOverOvercall } from "./reading.js";
 
 /**
  * The notrump structure: Stayman, Jacoby transfers, invitations and quantitative raises after a
@@ -178,6 +179,15 @@ export const notrumpStructure: Handler = (h, v) => {
 export const gamblingRaise: Handler = (h, v) => {
   if (!v.match(/^(?:3N P|2C P 2D P 3N P)$/)) return undefined;
   return h.hcp >= 8 ? "6N" : "P";
+};
+
+/**
+ * After partner's direct 1NT overcall: game in notrump with the values for it and no major to ask about. A bid in the
+ * opened suit is the bidder's own long suit, too weak for game, so the overcaller passes it.
+ */
+export const partnersNotrumpOvercall: Handler = (h, v) => {
+  if (v.match(/^1[CDHS] 1N P$/)) return h.hcp >= 10 && h.H < 4 && h.S < 4 ? "3N" : undefined;
+  return v.tokens.length === 5 && v.tokens[4] === "P" && naturalOverOvercall(v.tokens, 3) ? "P" : undefined;
 };
 
 /** Responder's call after an opponent overcalls partner's 1NT opening in a suit: natural, with a cue-bid as Stayman. */

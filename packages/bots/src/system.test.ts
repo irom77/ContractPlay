@@ -488,6 +488,12 @@ describe("what the calls have shown", () => {
     expect(shownBy(createView(auctionFrom("1S P 2D P"), "north", "2/1", "expert"), "partner").min).toBe(12);
   });
 
+  it("reads suits over a direct 1NT overcall as natural, and as transfers in the pass-out seat", () => {
+    expect(shown("1C 1N P 2D P").len).toMatchObject({ D: 5, H: 0 });
+    expect(shown("1D 1N P 2D P").len).toMatchObject({ D: 5, H: 0 });
+    expect(shown("1C P P 1N P 2D P").len).toMatchObject({ D: 0, H: 5 });
+  });
+
   it("reads the defending side's overcalls, doubles and advances", () => {
     expect(shown("1D 1S P")).toMatchObject({ min: 8, len: { S: 5 } });
     expect(shown("1D X P").min).toBe(12);
