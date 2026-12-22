@@ -234,7 +234,10 @@ The original sketch:
   - `chooseBid` takes an optional vulnerability, used only here. Cautious Competing and Penalty doubles dials limit it, and a call another dial chose stands.
   - `leaveDoubledCue` stops `sim` bots passing partner's doubled cue-bid. Without it, much of the predicted gain came from doubling cue-bids.
   - Bid-only: +0.33 [+0.16, +0.50] over 0.1.55 (900 boards), and +0.24 [+0.12, +0.36] when the opponents are Advanced rules bots (1094 boards). In real play (`--contested candidate --skip-equal`, both sides otherwise alike): **+0.42 [+0.25, +0.59]** on 1050 boards, which meets the +0.3 gate.
-- **Not done:** `knownValues` from partner's range, `explainBid` from `meaningOf`, simulated bid hints, and the vulnerability in the game and slam decisions (`simBid.ts`).
+- **Simulated bid hints (0.1.57, 2026-12-22):** `createBot(...).decideBid` returns the call with what the simulation found (`weighContested`, `weighGame`), and `chooseBid` is its call, so a hint cannot differ from the bot.
+  - `suggestBid` takes the solver and vulnerability. Its reason is the call's meaning, then the simulation's result. Games and slams that make on under a fifth of the layouts are left out.
+  - Check: 931 hints on 101 random deals (SAYC and 2/1) all matched the bot's call. Online hints still use the rules.
+- **Not done:** `knownValues` from partner's range, `explainBid` from `meaningOf`, and the vulnerability in the game and slam decisions (`simBid.ts`).
 
 The original sketch:
 - `packages/bots/src/meaning.ts`:

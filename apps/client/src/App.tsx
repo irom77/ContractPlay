@@ -495,7 +495,9 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     const seat = hintGame.currentActor;
     const failed = () => { if (!cancelled) setMessage("Unable to get a hint. Please try again."); };
     if (hintGame.phase === "auction") {
-      suggestBid(hintGame.hands[seat], hintGame.auction, seat, biddingStyle, biddingSkill(partnerOf(seat)), keyCardPair(seat)).then((suggestion) => {
+      // With Expert bots on Simulation, the hint is the simulated Expert's call and how it did on likely layouts.
+      suggestBid(hintGame.hands[seat], hintGame.auction, seat, biddingStyle, biddingSkill(partnerOf(seat)), keyCardPair(seat),
+        botEngine === "sim" ? { doubleDummy: browserDoubleDummy(), vulnerability: hintGame.vulnerability } : undefined).then((suggestion) => {
         if (!cancelled && isCallAvailable(hintGame, suggestion.bid)) setBidHint({ game: hintGame, ...suggestion });
       }).catch(failed);
     } else if (hintGame.phase === "play") {

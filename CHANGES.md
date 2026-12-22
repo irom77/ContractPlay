@@ -1,5 +1,11 @@
 # Changes
 
+## 0.1.57 - 2026-12-22
+
+- In solo with Expert bots on **Simulation**, bid hints now suggest the simulated Expert's call, as card hints already did. The reason gives the call's meaning first. Where the bot simulated the decision, it adds how the call did on likely sets of the other hands, for example "Makes on 14 of 20 likely layouts (about +3 IMPs a board over Pass)". In a contested auction it says how often the call beats the one the rules would make.
+- When a game or slam was considered but makes too seldom, the hint says so ("4♥ makes on 7 of 20 likely layouts, too few to bid it").
+- These hints can take a second or more to appear, and longer on slow devices. On a phone held sideways, the solo bid hint is wider and no longer covers the call of the player on your right. Online tables, and solo with Expert bots on **Rules**, keep the rules' hints.
+
 ## 0.1.56 - 2026-12-22
 
 - In solo, Expert bots on **Simulation** now think through contested auctions. When the opponents have bid over your side, the bot deals up to 20 likely sets of the other hands, finishes the auction on each one after a pass, a double or a further bid, and picks the call that scores best. It takes the vulnerability into account, so it sacrifices more readily when not vulnerable. In offline matches this gained about 0.4 IMPs a board. A decision can take a second or more, and longer on slow devices.

@@ -1,7 +1,7 @@
-import { SEATS, cardId, type Bid, type Card, type DoubleDummySolver, type Hand, type PlayContext, type PublicBid, type Seat, type SkillLevel, type Suit } from "@contractplay/core";
+import { SEATS, cardId, type Bid, type Card, type DoubleDummySolver, type Hand, type PlayContext, type PublicBid, type Seat, type SkillLevel, type Suit, type Vulnerability } from "@contractplay/core";
 import { afterStrongNotrump, puppetStayman } from "./notrump.js";
 import { explainKeyCards } from "./keycard.js";
-import { createBot } from "./player.js";
+import { createBot, type BidDecision, type BotServices } from "./player.js";
 import { endgameChoice } from "./dd/endgame.js";
 import { leadChoice, type LeadChoice } from "./lead.js";
 import { pimcChoice, type PimcOptions } from "./pimc.js";
@@ -553,13 +553,48 @@ export function explainPlay(context: PlayContext, card: Card): string {
   return "You can't win this trick, so play your lowest card.";
 }
 
-/** The call the Expert bot would make with this hand, and what that call means. */
-export async function suggestBid(hand: Hand, auction: readonly PublicBid[], seat: Seat, style: HintStyle = "SAYC", partnerSkill: SkillLevel = "expert", keyCards = false): Promise<BidHint> {
-  const bid = await createBot({ skill: "expert", partnerSkill, biddingStyle: style, keyCards }).chooseBid(hand, auction, seat);
-  return { bid, reason: explainBid([...auction, { seat, bid }], auction.length, style, "expert", partnerSkill, keyCards) };
+/** What a bid hint needs to follow Expert's simulated bidding (the `sim` engine) instead of its rules. */
+export type SimulatedBidding = Readonly<{ doubleDummy: DoubleDummySolver; vulnerability?: Vulnerability }> & Pick<BotServices, "contested" | "simBid">;
+
+const callLabel = (bid: Bid): string => {
+  const contract = parse(bid);
+  return contract ? label(contract) : `${bid[0]!.toUpperCase()}${bid.slice(1)}`;
+};
+
+const gained = (gain: number): string => {
+  const imps = Math.max(1, Math.round(gain));
+  return `about +${imps} IMP${imps === 1 ? "" : "s"} a board`;
+};
+
+/** What the simulation found about a call, as a sentence to follow its meaning; empty when it adds nothing. */
+function simulationReason({ bid, contested, game }: BidDecision): string {
+  if (contested) {
+    const { over, layouts, choice } = contested;
+    if (choice?.call !== bid) return `No other call tried does clearly better on ${layouts} likely layouts.`;
+    return `Beats ${callLabel(over)} on ${choice.better} of ${layouts} likely layouts (${gained(choice.gain)}).`;
+  }
+  if (!game) return "";
+  const { over, worthwhile, best: { call, gain, makes, layouts } } = game;
+  // A game or slam that was never close is not worth a mention.
+  if (!worthwhile && makes * 5 < layouts) return "";
+  const subject = call === bid ? "Makes" : `${callLabel(call)} makes`;
+  const verdict = worthwhile ? ` (${gained(gain)} over ${callLabel(over)})` : ", too few to bid it";
+  return `${subject} on ${makes} of ${layouts} likely layouts${verdict}.`;
 }
 
-/** The card the Expert bot would play, and why. It follows standard technique; it does not see the other hands. */
+/**
+ * The call the Expert bot would make with this hand, and what that call means. With `simulated`, it is the `sim`
+ * Expert's call, and where that bot simulates, the reason adds how the call did on likely layouts of the other hands.
+ */
+export async function suggestBid(hand: Hand, auction: readonly PublicBid[], seat: Seat, style: HintStyle = "SAYC", partnerSkill: SkillLevel = "expert", keyCards = false, simulated?: SimulatedBidding): Promise<BidHint> {
+  const { vulnerability, ...services } = simulated ?? {};
+  const bot = createBot({ skill: "expert", partnerSkill, biddingStyle: style, keyCards, ...(simulated ? { engine: "sim" } : {}) }, services);
+  const decision = await bot.decideBid(hand, auction, seat, vulnerability);
+  const { bid } = decision;
+  const meaning = explainBid([...auction, { seat, bid }], auction.length, style, "expert", partnerSkill, keyCards);
+  return { bid, reason: [meaning, simulationReason(decision)].filter(Boolean).join(" ") };
+}
+
 /** What a play hint needs to follow Expert's simulated card play (the `sim` engine) instead of its rules. */
 export type SimulatedPlay = Readonly<{ doubleDummy: DoubleDummySolver; style: "SAYC" | "2/1"; pimc?: PimcOptions }>;
 

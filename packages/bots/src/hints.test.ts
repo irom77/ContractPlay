@@ -1,5 +1,5 @@
 import { trialLead } from "./leadTrial.js";
-import { applyAction, cardId, createDeck, createGameState, deal, SEATS, shuffle, type Bid, type Hand, type PlayContext, type PublicBid, type Seat } from "@contractplay/core";
+import { applyAction, cardId, createDeck, createGameState, deal, SEATS, shuffle, type Bid, type DoubleDummySolver, type Hand, type PlayContext, type PublicBid, type Seat } from "@contractplay/core";
 import { describe, expect, it } from "vitest";
 import { explainBid, explainPlay, highCardPoints, suggestBid, suggestPlay } from "./hints.js";
 import { createBot } from "./player.js";
@@ -8,6 +8,9 @@ const hand = (...cards: string[]): Hand => cards.map((value) => {
   const [suit, rank] = value.split(":") as [Hand[number]["suit"], Hand[number]["rank"]];
   return { suit, rank };
 });
+
+const holding = (shape: string) => hand(...shape.split(".").flatMap((cards, i) =>
+  [...cards].map(rank => `${["spades", "hearts", "diamonds", "clubs"][i]}:${rank}`)));
 
 /** Builds an auction dealt by North from compact calls such as "1S", "P", "X", "2NT". */
 function auction(...calls: string[]): PublicBid[] {
@@ -246,8 +249,6 @@ describe("play hints", () => {
 });
 
 describe("December export regressions", () => {
-  const holding = (shape: string) => hand(...shape.split(".").flatMap((cards, i) =>
-    [...cards].map(rank => `${["spades", "hearts", "diamonds", "clubs"][i]}:${rank}`)));
 
   it("explains the game raise after interference over a weak two", async () => {
     const hint = await suggestBid(holding("AQ9654.J83.T62.A"), auction("2D", "2H", "3C"), "west");
@@ -337,5 +338,57 @@ describe("December export regressions", () => {
     expect(trialLead({ ...context, auction: auction("P", "P", "P", "1H", "1NT", "P", "P", "P") })?.suit).toBe("hearts");
     expect(trialLead({ ...context, auction: auction("1NT", "P", "2C", "X", "3NT", "P", "P", "P") })?.suit).toBe("clubs");
     expect(trialLead({ ...context, auction: auction("1NT", "P", "2C", "P", "3NT", "P", "P", "P") })).toBeUndefined();
+  });
+});
+
+describe("bid hints that follow simulated bidding", () => {
+  /** A solver that gives declarer the same tricks in a strain on every layout. */
+  const taking = (tricks: Readonly<Record<string, number>>): DoubleDummySolver => ({
+    scoreCards: async (positions) => positions.map(({ trump }) => new Map([["any", 13 - (tricks[trump ?? "notrump"] ?? 0)]]))
+  });
+  const invited = auction("1H", "P", "2H", "P", "3H", "P"), raiser = "874.K952.Q63.J52";
+  const contested = auction("1H", "1S", "2S", "3S", "P", "P"), cueBidder = "72.K853.A4.KJ762";
+  const hint = (cards: string, prior: PublicBid[], doubleDummy?: DoubleDummySolver) =>
+    suggestBid(holding(cards), prior, "south", "SAYC", "expert", true, doubleDummy && { doubleDummy, vulnerability: "None" });
+
+  it("suggests a game the layouts make, and says how often and what it gains", async () => {
+    const { bid, reason } = await hint(raiser, invited, taking({ hearts: 10 }));
+    expect(bid).toBe("4hearts");
+    expect(reason).toMatch(/Makes on 20 of 20 likely layouts \(about \+\d+ IMPs a board over Pass\)\.$/);
+  });
+
+  it("leaves out a game that was never close", async () => {
+    expect(await hint(raiser, invited, taking({ hearts: 9 }))).toEqual(await hint(raiser, invited));
+  });
+
+  it("mentions a game that makes too seldom to bid", async () => {
+    // Game makes on every third layout.
+    const seldom: DoubleDummySolver = { scoreCards: async (positions) => positions.map((_, index) => new Map([["any", index % 3 === 0 ? 3 : 4]])) };
+    const { bid, reason } = await hint(raiser, invited, seldom);
+    expect(bid).toBe("pass");
+    expect(reason).toMatch(/4♥ makes on 7 of 20 likely layouts, too few to bid it\.$/);
+  });
+
+  it("explains a competitive call against the rules' call", async () => {
+    const bidOn = await hint(cueBidder, contested, taking({ spades: 9, hearts: 10 }));
+    expect(bidOn.bid).toBe("4hearts");
+    expect(bidOn.reason).toMatch(/Beats Pass on (\d+) of \1 likely layouts \(about \+\d+ IMPs a board\)\.$/);
+    expect((await hint(cueBidder, contested, taking({ spades: 6, hearts: 7 }))).bid).toBe("double");
+    const kept = await hint(cueBidder, contested, taking({ spades: 9, hearts: 7 }));
+    expect(kept.bid).toBe("pass");
+    expect(kept.reason).toMatch(/No other call tried does clearly better on \d+ likely layouts\.$/);
+  });
+
+  it("falls back to the rules' call and meaning when solving fails", async () => {
+    const failing: DoubleDummySolver = { scoreCards: async () => { throw new Error("worker failed"); } };
+    expect(await hint(cueBidder, contested, failing)).toEqual(await hint(cueBidder, contested));
+  });
+
+  it("is the simulated Expert's own call", async () => {
+    const doubleDummy = taking({ spades: 9, hearts: 10 });
+    const bot = createBot({ skill: "expert", biddingStyle: "SAYC", engine: "sim" }, { doubleDummy });
+    for (const [cards, prior] of [[raiser, invited], [cueBidder, contested]] as const) {
+      expect((await hint(cards, prior, doubleDummy)).bid).toBe(await bot.chooseBid(holding(cards), prior, "south"));
+    }
   });
 });

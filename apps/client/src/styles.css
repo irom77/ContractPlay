@@ -650,6 +650,9 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
 /* Short landscape screens need compact controls, with a usable minimum tap size. */
 @media (max-height: 500px) and (min-aspect-ratio: 4/5) {
   .centered-auction { top: 45%; left: 57%; }
+  /* Wide and low, with the points beside the switch, so a long bid hint stays clear of the right-hand seat's call. */
+  .auction-layout:not(.online-table) .hint-controls { flex-flow: row wrap; justify-content: flex-end; align-items: center; width: calc(50vw - 110px); }
+  .auction-layout:not(.online-table) .hint-controls p { order: -1; flex: 1 0 100%; max-width: none; }
   .bid-cell { height: max(24px, calc(4.7 * var(--u))); }
   .bid-special { height: max(28px, calc(5 * var(--u))); }
 }

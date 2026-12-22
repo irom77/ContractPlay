@@ -29,7 +29,16 @@ export const CONTESTED_DEFAULTS: ContestedOptions = { samples: 20, margin: 1, de
 
 /** The bidding rules without simulation: the call a seat makes with a hand after an auction. */
 export type RuleBidder = (hand: Hand, auction: readonly PublicBid[], seat: Seat) => Promise<Bid>;
-export type ContestedChoice = Readonly<{ call: Bid; /** Mean IMPs a board gained over the rules' call. */ gain: number; layouts: number }>;
+export type ContestedChoice = Readonly<{
+  call: Bid;
+  /** Mean IMPs a board gained over the rules' call. */
+  gain: number;
+  layouts: number;
+  /** Layouts on which the call scores better than the rules' call. */
+  better: number;
+}>;
+/** What the simulation found: the call it prefers to the rules' `over` call, if any, on how many layouts. */
+export type ContestedVerdict = Readonly<{ over: Bid; layouts: number; choice?: ContestedChoice }>;
 
 export type ContestedSettings = Readonly<{
   options?: ContestedOptions | undefined;
@@ -109,14 +118,19 @@ async function consistentLayouts(hand: Hand, auction: readonly PublicBid[], seat
   return found;
 }
 
+/** The call the simulation prefers to the rules' `chosen` call, or undefined to keep it. */
+export async function contestedBid(...decision: Parameters<typeof weighContested>): Promise<ContestedChoice | undefined> {
+  return (await weighContested(...decision))?.choice;
+}
+
 /**
- * The call the simulation prefers to the rules' `chosen` call, or undefined to keep it. Only where the opponents hold
- * the last contract and our side has already bid or doubled.
+ * Weighs the rules' `chosen` call against the others by simulation; undefined where it cannot judge. Only where the
+ * opponents hold the last contract and our side has already bid or doubled.
  */
-export async function contestedBid(
+export async function weighContested(
   hand: Hand, auction: readonly PublicBid[], seat: Seat, style: Style, chosen: Bid, solver: DoubleDummySolver, rules: RuleBidder,
   { options = CONTESTED_DEFAULTS, vulnerability = "None", allowed = () => true }: ContestedSettings = {}
-): Promise<ContestedChoice | undefined> {
+): Promise<ContestedVerdict | undefined> {
   const v = createView(auction, seat, style, "expert");
   // Every call must be on record: the auction is replayed from the dealer.
   if (!v.last || v.lastIsOurs || v.auction.length !== auction.length || v.ours.every((token) => token === "P")) return undefined;
@@ -168,7 +182,8 @@ export async function contestedBid(
   let best: ContestedChoice | undefined;
   calls.forEach((token, index) => {
     const gain = whole.reduce((total, row) => total + impsFor(row[index + 1]! - row[0]!), 0) / whole.length;
-    if (gain > options.margin && (!best || gain > best.gain)) best = { call: toBid(token), gain, layouts: whole.length };
+    const better = whole.filter((row) => row[index + 1]! > row[0]!).length;
+    if (gain > options.margin && (!best || gain > best.gain)) best = { call: toBid(token), gain, layouts: whole.length, better };
   });
-  return best;
+  return { over: chosen, layouts: whole.length, ...(best ? { choice: best } : {}) };
 }

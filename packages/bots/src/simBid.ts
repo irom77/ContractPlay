@@ -25,6 +25,9 @@ export type SimBidChoice = Readonly<{
   makes: number;
 }>;
 
+/** What the simulation found: the game or slam that did best against the rules' `over` call, and whether to bid it. */
+export type SimBidVerdict = Readonly<{ over: Bid; best: SimBidChoice; worthwhile: boolean }>;
+
 export const SUIT_OF: Readonly<Record<Letter, Suit>> = { C: "clubs", D: "diamonds", H: "hearts", S: "spades" };
 const STRAIN: Readonly<Record<StrainLetter, Suit | "notrump">> = { ...SUIT_OF, N: "notrump" };
 
@@ -43,13 +46,19 @@ function contractFor(token: Token, tokens: readonly Token[], seats: readonly Sea
   return { level: levelOf(token) as Contract["level"], strain: STRAIN[strain], declarer: first >= 0 ? seats[first]! : seat, doubled: 0 };
 }
 
+/** The call the simulation prefers to the rules' `chosen` call, or undefined to keep it. */
+export async function simulatedBid(...decision: Parameters<typeof weighGame>): Promise<SimBidChoice | undefined> {
+  const verdict = await weighGame(...decision);
+  return verdict?.worthwhile ? verdict.best : undefined;
+}
+
 /**
- * The call the simulation prefers to the rules' `chosen` call, or undefined to keep it. Only for auctions where our
- * side holds the last contract, the next opponent passed, and no one has doubled since.
+ * Weighs game or slam against the rules' `chosen` call by simulation; undefined where it cannot judge. Only for auctions
+ * where our side holds the last contract, the next opponent passed, and no one has doubled since.
  */
-export async function simulatedBid(
+export async function weighGame(
   hand: Hand, auction: readonly PublicBid[], seat: Seat, style: Style, chosen: Bid, solver: DoubleDummySolver, options: SimBidOptions = SIM_BID_DEFAULTS
-): Promise<SimBidChoice | undefined> {
+): Promise<SimBidVerdict | undefined> {
   const v = createView(auction, seat, style, "expert");
   const { tokens } = v;
   const turn = tokens.length;
@@ -124,7 +133,7 @@ export async function simulatedBid(
     }
     if (counted < Math.ceil(options.samples / 2)) continue;
     const gain = total / counted;
-    if (gain > options.margin && (!best || gain > best.gain)) best = { call: token === "P" ? "pass" : toBid(token), gain, layouts: counted, makes };
+    if (!best || gain > best.gain) best = { call: token === "P" ? "pass" : toBid(token), gain, layouts: counted, makes };
   }
-  return best;
+  return best && { over: chosen, best, worthwhile: best.gain > options.margin };
 }
