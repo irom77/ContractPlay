@@ -121,6 +121,72 @@ Solo also has a cast of twelve named bots, one for each skill level and temperam
 
 Hints are off by default. They turn off after the next call or card, whoever makes the play. Suggestions are the Expert bot's choice in the selected bidding style, based on standard technique and not on seeing all four hands, so they can be wrong. In solo with Expert bots on Simulation, a card hint is the simulated Expert's card. Its reason says how often that card makes or beats the contract on the likely layouts, for example "Makes the contract on 17 of 20 likely layouts of the unseen cards". An opening-lead hint says what the auction points to, for example "Lead partner's suit, hearts." A bid hint is the simulated Expert's call. It gives the call's meaning and, where the bot simulated a game, slam or competitive decision, how the call did on the likely layouts, for example "Makes on 14 of 20 likely layouts (about +3 IMPs a board over Pass)". Such a hint can take a second or more, and longer on slow devices; the table says "Thinking…" until it appears. Bid hints use key-card Blackwood when you and an Expert partner play it. Online hints follow the online Expert bots: the rules, with the endgame solver in the last five tricks, and key-card Blackwood when your partner is an Expert bot. Solo with Expert bots on Rules gives the rules' hints. Call meanings are checked against the bots' own hands. They cover common SAYC and 2/1 situations and fall back to a plain natural description elsewhere. If a host supplies a solver, card hints show its legal recommendations instead.
 
+### How Expert bots think
+
+Expert bots share one engine, `packages/bots`, but run it in two places. No separate solver server is involved: [DDS](https://github.com/dds-bridge/dds), the double-dummy solver, runs as WebAssembly in the player's browser. Double dummy means solving a deal with all four hands known.
+
+```mermaid
+flowchart TB
+  subgraph browser["Player's browser"]
+    solo["Solo table<br/>(Me and bots)"]
+    page["Online table page"]
+    subgraph worker["Web Worker: full simulation"]
+      belief["Belief state<br/>points and suit lengths<br/>each hidden hand can hold"]
+      sampler["Layout sampler<br/>deals 20 layouts that fit"]
+      dds["DDS (WebAssembly)<br/>solves each layout"]
+      pick["Average the results<br/>and compare with the rules' choice"]
+      belief --> sampler --> dds --> pick
+    end
+    solo -- "own cards, auction, play" --> belief
+    pick -- "call, card or hint" --> solo
+  end
+
+  subgraph cloud["Cloudflare"]
+    edge["Worker<br/>serves the app, routes requests"]
+    bench["Benchmark Durable Object<br/>schedules bot matches"]
+    subgraph tableobj["Table Durable Object: one per online table"]
+      state["Game state and<br/>bot turn alarm"]
+      rules["Rules, key cards,<br/>forcing-call guard"]
+      endgame["Endgame solver (TypeScript)<br/>last five tricks, 10,000 nodes"]
+      state -- "bot's turn" --> rules
+      rules -- "card, last five tricks" --> endgame
+      rules -- "call or earlier card" --> state
+      endgame -- "card" --> state
+    end
+    edge <--> state
+    bench --> state
+  end
+
+  page <-- "WebSocket: moves and<br/>that player's view" --> edge
+
+  classDef new fill:#d7f0dd,stroke:#2e7d4f,color:#12331f
+  class belief,sampler,dds,pick,rules,endgame new
+```
+
+Green boxes are what the [stronger-bots plan](docs/superpowers/plans/2026-12-20-stronger-bots.md) added or extended. Online turns skip the sampler and DDS because the server allows a turn little computing time.
+
+A solo Expert on **Simulation** makes each decision like this. Sampling likely layouts and solving each one is called PIMC (perfect-information Monte Carlo).
+
+```mermaid
+flowchart TB
+  turn["Bot's turn<br/>sees its own cards, the auction,<br/>the play and dummy once it is down"] --> kind{"Call or card?"}
+
+  kind -- "call" --> rulecall["Rules, key cards and<br/>forcing-call guard pick a call"]
+  rulecall --> close{"Game, slam or<br/>competitive choice?"}
+  close -- "no" --> makecall["Make the call"]
+  close -- "yes" --> simcall["Belief state → 20 layouts whose auction fits<br/>→ DDS solves the contracts compared"]
+  simcall --> gain["Switch if another call gains enough<br/>IMPs, else keep the rules' call"] --> makecall
+
+  kind -- "card" --> lead{"Opening lead?"}
+  lead -- "yes" --> leadcard["Belief state → 64 layouts<br/>→ lead formula, no DDS"] --> playcard["Play the card"]
+  lead -- "no" --> few{"Last five tricks, and<br/>at most 300 layouts left?"}
+  few -- "yes" --> exact["Endgame solver<br/>tries every layout"] --> playcard
+  few -- "no" --> simcard["Belief state → 20 layouts<br/>→ DDS scores every legal card"]
+  simcard --> better["Switch if another card is clearly<br/>better, else keep the rules' card"] --> playcard
+```
+
+If the browser solver runs out of time, the bot decides on the layouts solved so far, or by its rules when fewer than half are done. The code is in `belief.ts` (belief state and sampler), `pimc.ts` (cards), `simBid.ts` and `contested.ts` (calls), `dd/` (endgame solver) and `player.ts` (`ONLINE_BOT`, the online settings) in `packages/bots/src`, and in `apps/client/src/bot.worker.ts` (DDS).
+
 ## Leads and carding
 
 When playing your hand or dummy as declarer, click a gold-outlined card in the current or last trick. Confirm to ask about that play, or use **Ask about leads and carding** in the game menu for a general question. Their partner replies privately about agreements, including signals and discards. You may close and reopen the question until you play. Bots answer automatically. Under [Law 20F2](https://www.worldbridge.org/wp-content/uploads/2020/02/2017LawsofDuplicateBridge-gender_neutral_1.pdf#page=28), defenders cannot consult partner during play.
