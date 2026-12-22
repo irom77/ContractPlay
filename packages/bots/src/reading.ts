@@ -113,16 +113,21 @@ export function readCall(tokens: readonly Token[], index: number, style: Style, 
   if (index % 4 === 2 && own.length === 0 && partners.length === 1) {
     if (token === "X" || token === "R") return token === "X" && opponents.length > 0 && openedSuit && levelOf(floor!) <= 3 ? natural("oneRound") : natural();
     if (opening === "2C") return token === "2D" ? artificial("none") : natural("game");
-    if ((opening === "1N" || opening === "2N") && rho === "P") {
+    if (((opening === "1N" || opening === "2N") && rho === "P") || (opening === "1N" && rho === "X")) {
       const up = levelOf(opening) + 1;
       if (token === `${up}C`) return artificial("oneRound");
       if (token === `${up}D` || token === `${up}H`) return artificial("oneRound");
       return natural();
     }
     if (/^2[DHS]$/.test(opening) && token === "2N" && rho === "P") return artificial("oneRound");
+    // A new suit over partner's preempt, or at the three level over an overcall of partner's 1NT.
+    if (isSuit(strain) && !theirSuits.has(strain) && !isGame(token) && ((/^[23][CDHS]$/.test(opening) && strain !== opening[1] && rho === "P") ||
+      (opening === "1N" && level === 3 && rank(rho) > 0))) return natural("oneRound");
     if (!openedSuit || !strain) return natural();
     if (isSuit(strain) && theirSuits.has(strain) && strain !== openedSuit) return artificial("oneRound");
-    if (passedHand || rho !== "P") return natural();
+    if (passedHand) return natural();
+    if (rank(rho) > 0) return isSuit(strain) && strain !== openedSuit && jump === 0 && !isGame(token) ? natural("oneRound") : natural();
+    if (rho !== "P") return natural();
     if (strain === "N") return level === 2 && isMajor(openedSuit) ? artificial("game") : natural();
     if (strain === openedSuit) return natural();
     if (jump >= 1) return natural("game");
@@ -131,7 +136,7 @@ export function readCall(tokens: readonly Token[], index: number, style: Style, 
   }
 
   // Opener completing a transfer or answering Stayman.
-  if (index === 4 && (opening === "1N" || opening === "2N") && partners.length === 1 && tokens[1] === "P" && rho === "P") {
+  if (index === 4 && (opening === "1N" || opening === "2N") && partners.length === 1 && (tokens[1] === "P" || (opening === "1N" && tokens[1] === "X")) && rho === "P") {
     const up = levelOf(opening) + 1;
     const response = partners[0]!;
     if (response === `${up}D` && token === `${up}H`) return artificial("none");
@@ -152,6 +157,12 @@ export function readCall(tokens: readonly Token[], index: number, style: Style, 
 
   // The defending side.
   if (index % 2 === 1) {
+    // Over partner's 1NT overcall 2C is Stayman, and in the pass-out seat transfers are on as well.
+    const overcall = opponents.length === 1 && rho === "P" && level === 2 ? [...own, ...partners] : [];
+    const transfers = tokens[1] === "P" && tokens[2] === "P";
+    if (openedSuit && overcall.length === 1 && partners[0] === "1N" && (token === "2C" || (transfers && (token === "2D" || token === "2H")))) return artificial("oneRound");
+    if (openedSuit && overcall.length === 2 && own[0] === "1N" && ((partners[0] === "2C" && token === "2D") ||
+      (transfers && ((partners[0] === "2D" && token === "2H") || (partners[0] === "2H" && token === "2S"))))) return artificial("none");
     if (own.length === 0 && partners.length >= 1 && isSuit(strain) && theirSuits.has(strain) && !ourSuits.has(strain) && rho === "P") return artificial("oneRound");
   }
   // A new suit by responder at the second turn, after a new-suit response: one round. Above the one level the
@@ -162,6 +173,9 @@ export function readCall(tokens: readonly Token[], index: number, style: Style, 
     const named = new Set([...own, ...partners].filter((other) => rank(other) > 0 && isSuit(other[1])).map((other) => other[1]!));
     // The fourth suit, and a new minor after opener's 1NT rebid, ask opener to describe the hand further.
     const newMinor = partners.at(-1) === "1N" && (strain === "C" || strain === "D") && level === 2;
+    // Checkback asks in a set minor, even the one opener bid.
+    const checkback = newMinor && !isMajor(openedSuit) && isMajor(response[1]) && token === (style === "2/1" && openedSuit === "C" ? "2D" : "2C");
+    if (checkback) return artificial("oneRound");
     if (!named.has(strain) && !isGame(token)) return named.size === 3 || newMinor ? artificial("oneRound") : natural("oneRound");
   }
   return natural();

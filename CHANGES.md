@@ -1,5 +1,12 @@
 # Changes
 
+## 0.1.60 - 2026-12-22
+
+- Call explanations and bid hints now match what the bots really hold, in solo and at online tables. We checked every kind of explanation against the bots' own hands and corrected the ones that were wrong. For Expert bots, stated points that didn't fit the hand fell from 7% of calls to 3%, and wrong suit lengths from 2% to almost none.
+- "Forcing" now appears only when partner really must bid. It used to be claimed for a passed hand's new suit, for example, which partner may pass.
+- Explanations now say the most points a limited hand can have, for example "Rebids hearts … Up to 16 points".
+- Several calls that were described as ordinary bids are now named: checkback after a 1NT rebid, Smolen, Texas transfers over 2NT, Stayman and transfers after 1NT is doubled or over a 1NT overcall, a weak two's feature, answers to a reopening double, and a strong hand's bid after its takeout double.
+
 ## 0.1.59 - 2026-12-22
 
 - In solo, Expert bots on **Simulation** and simulated hints now do all their thinking in the background, so the table no longer freezes for a moment while they work, which was most noticeable on phones. Their calls, cards and hints are unchanged.

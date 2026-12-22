@@ -79,14 +79,14 @@ describe("explainBid", () => {
   });
 
   it("does not treat a passed hand's two-level response as game forcing", () => {
-    expect(meaning(["P", "P", "1S", "P", "2D"], "2/1")).toContain("10+ points");
+    expect(meaning(["P", "P", "1S", "P", "2D"], "2/1")).toContain("10–11 points");
   });
 
   it("explains Expert-only conventions only for an Expert bidder", () => {
     expect(meaning(["1H", "P", "3C"], "SAYC", "expert")).toContain("Splinter");
     expect(meaning(["1H", "P", "3C"], "SAYC", "beginner")).toContain("Jump shift");
     expect(meaning(["P", "P", "1S", "P", "2C"], "SAYC", "expert")).toContain("Reverse Drury");
-    expect(meaning(["P", "P", "1S", "P", "2C"], "SAYC", "beginner")).toContain("10+ points");
+    expect(meaning(["P", "P", "1S", "P", "2C"], "SAYC", "beginner")).toContain("10–11 points");
     expect(meaning(["P", "P", "1S", "P", "2C", "P", "2D"])).toContain("sound, full-strength opening");
     expect(meaning(["1NT", "2H", "2NT"], "SAYC", "expert")).toContain("Lebensohl");
     expect(meaning(["1NT", "2H", "2NT"], "SAYC", "beginner")).toContain("Invites game");
@@ -125,7 +125,7 @@ describe("explainBid", () => {
     expect(meaning(["1H", "2H"])).toContain("Michaels");
     expect(meaning(["1H", "X"])).toContain("Takeout double");
     expect(meaning(["1H", "X", "P", "1S"])).toContain("Answers the takeout double");
-    expect(meaning(["1H", "X", "P", "2S"])).toContain("9–11 points");
+    expect(meaning(["1H", "X", "P", "2S"])).toContain("8–11 points");
     expect(meaning(["1D", "1S", "X"])).toContain("Negative double");
     expect(meaning(["1C", "1H", "1S"])).toContain("five or more spades");
     expect(meaning(["1D", "P", "1H", "1S", "X"])).toContain("Support double");

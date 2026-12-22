@@ -204,7 +204,7 @@ The original sketch:
   - `readCall` classifies forcing calls: 2♣ openings and positive responses, Stayman and transfers, new suits by an unpassed responder, two over one (game in 2/1), jump shifts, reverses, cue-bids of the opponents' suit, negative doubles, the fourth suit, a new minor after 1NT, Blackwood and the king ask. It marks transfer completions, Stayman's 2♦, the fourth suit, the new minor and ace and king answers artificial, so they show no length.
   - `forcedToBid(auction, seat)` says when a pass would break a force: partner's forcing call with the next opponent passing, or a game force below game with the opponents silent.
   - The belief gained maximums for limited calls: limit raises, responder's pass, preference, rebid and invitation after a one-level response, opener's jump rebids and 2NT, opener declining an invitation, and raises of weak twos. Strong takeout doubles and 2♣ openings on playing strength widen their ranges.
-  - `explainBid` still has its own text; generating it from `meaningOf` is not done.
+  - `explainBid` takes forcing status and point limits from it since 0.1.60 (below).
 - **Conformance** (`scripts/bid-conformance.mjs`, 10,000 seeded deals per style, four Expert `sim` bots):
   - 99.1% of calls lie inside the ranges they show (SAYC 817 and 2/1 828 of about 92,000 calls are outside), meeting the 99% target. Rules Expert is also at 99.1%.
   - Forcing passes: 0 with the `sim` engine. Rules Expert passes 3 game forces in 10,000 deals; its bidding is unchanged.
@@ -239,7 +239,11 @@ The original sketch:
   - Check: 931 hints on 101 random deals (SAYC and 2/1) all matched the bot's call. Online hints still use the rules.
 - **Whole decisions in the worker (0.1.59, 2026-12-22):** `bot.worker.ts` runs the `sim` bot or hint itself (`botQuestions.ts`), not only DDS. `botWorker.ts` asks it, and answers by the rules on the page if the worker fails.
   - Longest page freeze for one contested hint, before and after: 80 ms and 8 ms on a desktop, 510 ms and 22 ms with a 6x CPU slowdown. Three auto-played hands gave the same calls and cards as 0.1.58.
-- **Not done:** `knownValues` from partner's range, `explainBid` from `meaningOf`, and the vulnerability in the game and slam decisions (`simBid.ts`).
+- **Explanations from meanings (0.1.60, 2026-12-22):** the prose stays, because `meaningOf`'s ranges are deliberately loose (for sampling) and text built from them would say less. `explainBid` now takes how forcing a new suit is, and the most points a call can hold, from `meaningOf`.
+  - Every kind of explanation was checked against the hands of bots that made the call. Share of claims that were wrong for Expert bots, before and after: points 7.3% and 3.2%, suit lengths 2.4% and 0.1%, "forcing" calls partner passed 3.9% and under 0.1%. `explain.test.ts` keeps them there.
+  - The check also corrected `readCall`: checkback in opener's own minor, Stayman and transfers over a doubled 1NT and a 1NT overcall, and new suits over a preempt or an overcall. Rule-based bidding is unchanged (no different call in about 100,000 deals), and conformance is still 99.1% with no forcing violations.
+  - Found, not fixed: a minor limit raise (1♣–3♣, 1♦–3♦) is made on 10–12 points but also on 16 or more, and opener usually passes it. After 1♦–(1NT) in direct seat, advancer's 2♦ is natural but the overcaller answers it as an ask.
+- **Not done:** `knownValues` from partner's range, and the vulnerability in the game and slam decisions (`simBid.ts`).
 
 The original sketch:
 - `packages/bots/src/meaning.ts`:

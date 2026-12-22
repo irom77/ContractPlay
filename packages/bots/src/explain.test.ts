@@ -1,0 +1,116 @@
+import { SEATS, SUITS, applyAction, createDeck, createGameState, deal, shuffle, type Bid, type PublicBid } from "@contractplay/core";
+import { describe, expect, it } from "vitest";
+import { explainBid, highCardPoints } from "./hints.js";
+import { meaningOf } from "./meaning.js";
+import { createBot } from "./player.js";
+import { seededRandom } from "./random.js";
+
+const strain: Readonly<Record<string, string>> = { C: "clubs", D: "diamonds", H: "hearts", S: "spades", N: "notrump" };
+const calls = (text: string): PublicBid[] => text.split(" ").map((token, index) => ({
+  seat: SEATS[index % 4]!, bid: (token === "P" ? "pass" : token === "X" ? "double" : `${token[0]}${strain[token[1]!]}`) as Bid
+}));
+const explain = (text: string, style: "SAYC" | "2/1" = "SAYC"): string => {
+  const auction = calls(text);
+  return explainBid(auction, auction.length - 1, style);
+};
+
+describe("explanations and the bots' own hands", () => {
+  /** The points an explanation claims; undefined when it gives none, or only the usual ones. */
+  const claimedPoints = (text: string): readonly [number, number] | undefined => {
+    const range = /(?<!opposite )(\d+)–(\d+) points/.exec(text);
+    if (range) return [Number(range[1]), Number(range[2])];
+    const least = /usually|a balanced hand with 22/.test(text) ? undefined : /(\d+)\+ points/.exec(text);
+    if (least) return [Number(least[1]), 40];
+    const most = /[Uu]p to (\d+) points/.exec(text);
+    return most ? [0, Number(most[1])] : undefined;
+  };
+  const numbers: Readonly<Record<string, number>> = { three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8 };
+  /** The suit lengths an explanation promises outright. */
+  const claimedLengths = (text: string): (readonly [suit: string, least: number])[] => /possibly|but not|without|agreed|usually/.test(text) ? []
+    : [...text.matchAll(/(three|four|five|six|seven|eight)(?: or more|-card)? (club|diamond|heart|spade)s?/g)].map((match) => [`${match[2]}s`, numbers[match[1]!]!] as const);
+
+  it.each([["expert", "SAYC"], ["expert", "2/1"], ["beginner", "SAYC"]] as const)("agree for %s bots playing %s", async (skill, style) => {
+    const bot = createBot({ skill, biddingStyle: style, engine: skill === "expert" ? "sim" : "rules" });
+    const random = seededRandom(20261222);
+    const count = { points: 0, pointsWrong: 0, lengths: 0, lengthsWrong: 0, forcing: 0, forcingPassed: 0 };
+    for (let board = 0; board < 400; board += 1) {
+      let state = createGameState({ deal: deal(shuffle(createDeck(), random)), dealer: SEATS[board % 4]!, vulnerability: "None" });
+      const texts: string[] = [];
+      while (state.phase === "auction") {
+        const seat = state.currentActor, hand = state.hands[seat];
+        const bid = await bot.chooseBid(hand, state.auction, seat);
+        const result = applyAction(state, { type: "bid", seat, bid });
+        if (!result.ok) throw new Error(result.error.message);
+        state = result.state;
+        const at = state.auction.length - 1;
+        const text = explainBid(state.auction, at, style, skill, skill, skill === "expert");
+        texts.push(text);
+        const partners = state.auction[at - 2];
+        if (partners && partners.bid !== "pass" && state.auction[at - 1]!.bid === "pass" && /[Ff]orcing/.test(texts[at - 2]!.replace("Not forcing", ""))) {
+          count.forcing += 1;
+          if (bid === "pass") count.forcingPassed += 1;
+        }
+        if (bid === "pass") continue;
+        const points = claimedPoints(text), held = highCardPoints(hand);
+        if (points) { count.points += 1; if (held < points[0] || held > points[1]) count.pointsWrong += 1; }
+        const lengths = claimedLengths(text);
+        if (lengths.length) {
+          count.lengths += 1;
+          if (lengths.some(([suit, least]) => hand.filter((card) => card.suit === SUITS.find((name) => name === suit)).length < least)) count.lengthsWrong += 1;
+        }
+      }
+    }
+    expect(count.points).toBeGreaterThan(400);
+    expect(count.forcing).toBeGreaterThan(50);
+    expect(count.pointsWrong / count.points).toBeLessThan(0.06);
+    expect(count.lengthsWrong / count.lengths).toBeLessThan(0.01);
+    expect(count.forcingPassed / count.forcing).toBeLessThan(0.02);
+  });
+});
+
+describe("explanations from the declared meanings", () => {
+  it("calls a new suit forcing only when partner may not pass it", () => {
+    expect(explain("1H P 1S")).toContain("Forcing for one round");
+    expect(explain("1C 1S 2D")).toContain("Forcing for one round");
+    expect(explain("2H P 2S")).toContain("Forcing for one round");
+    // A passed hand's new suit, and one over a takeout double.
+    expect(explain("P P 1H P 1S")).not.toMatch(/[Ff]orcing/);
+    expect(explain("1D X 1H")).not.toMatch(/[Ff]orcing/);
+  });
+
+  it("gives the most points a limited hand can hold", () => {
+    expect(explain("P P 1H P 1S")).toContain("6–11 points");
+    expect(explain("1H P 1S P 2H")).toContain("Up to 16 points");
+    expect(explain("1H P 1S")).toContain("6+ points");
+  });
+
+  it("reads the answers to a double by who doubled, and when", () => {
+    expect(explain("1D 1H P P X P 2C")).toContain("Answers the reopening double");
+    expect(explain("1D 1H P P X P 2D")).toContain("prefers partner's diamonds");
+    expect(explain("1C X P 1D P 1S")).toContain("usually 17+ points");
+    expect(explain("1C X P 1S P 2S")).toContain("Raises partner's answer to the double");
+    expect(explain("1C 1D 2D 3D")).toContain("Raises partner's overcall");
+  });
+
+  it("names Smolen, checkback, Texas over 2NT and a weak two's feature", () => {
+    expect(explain("1N P 2C P 2D P 3S")).toContain("Smolen: four spades and five or more hearts");
+    expect(explain("1C P 1H P 1N P 2C")).toContain("Checkback: artificial");
+    expect(explain("1C P 1H P 1N P 2C P 2H")).toContain("three-card heart support");
+    expect(explain("1C P 1H P 1N P 2D", "2/1")).toContain("Checkback: artificial");
+    expect(explain("1C P 1H P 1N P 2C", "2/1")).not.toContain("Checkback");
+    expect(explain("2N P 4D")).toContain("Texas transfer: six or more hearts");
+    expect(explain("2H P 3D P 3S")).toContain("feature in spades");
+  });
+
+  it("knows where Stayman and transfers are on over a contested 1NT", () => {
+    expect(explain("1N X 2D")).toContain("Jacoby transfer: five or more hearts");
+    expect(explain("1D 1N P 2C")).toContain("Stayman");
+    expect(explain("1D 1N P 2H")).toContain("five or more hearts");
+    expect(explain("1D P P 1N P 2H")).toContain("Jacoby transfer: five or more spades");
+    expect(explain("1D P P 1N P 2H P 2S")).toContain("Completes the transfer to spades");
+    for (const text of ["1N X 2D", "1D 1N P 2C", "1D P P 1N P 2H", "1C P 1H P 1N P 2C"]) {
+      const auction = calls(text);
+      expect(meaningOf(auction, auction.length - 1, "SAYC"), text).toMatchObject({ artificial: true, forcing: "oneRound" });
+    }
+  });
+});
