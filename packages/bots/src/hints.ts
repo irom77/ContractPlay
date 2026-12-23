@@ -449,7 +449,7 @@ function explainResponse(view: AuctionView, call: Contract): string {
   }
   if (!suit) {
     if (call.level === 1) return twoOverOne && isMajor(openedSuit)
-      ? "Forcing 1NT: 6–12 points, no suit to show at the one level. Opener must bid again."
+      ? "Forcing 1NT: 6–12 points, no suit to show at the one level. Opener bids again, except with a light opening of about 11 points."
       : `1NT response: 6–10 points${contested ? " with a stopper in their suit" : ", no suit to show at the one level"}. Not forcing.`;
     if (call.level === 2) return contested
       ? "2NT: 10–12 points, balanced, with a stopper in their suit. Invites game."

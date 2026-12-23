@@ -143,6 +143,38 @@ describe("explanations of the calls hints recommend", () => {
     expect(wrong / checked).toBeLessThan(0.02);
   });
 
+  it.each(["SAYC", "2/1"] as const)("agree between two people who both follow their hints, playing %s", async (style) => {
+    // As at an online table: two people count as Expert and play plain Blackwood.
+    const random = seededRandom(4242);
+    const aces: Readonly<Record<string, number>> = { no: 0, one: 1, two: 2, three: 3 };
+    let answers = 0;
+    for (let board = 0; board < 3000; board += 1) {
+      let state = createGameState({ deal: deal(shuffle(createDeck(), random)), dealer: SEATS[board % 4]!, vulnerability: "None" });
+      while (state.phase === "auction") {
+        const seat = state.currentActor, hand = state.hands[seat];
+        const hint = await suggestBid(hand, state.auction, seat, style, "expert", false, {});
+        const result = applyAction(state, { type: "bid", seat, bid: hint.bid });
+        if (!result.ok) throw new Error(result.error.message);
+        state = result.state;
+        const at = state.auction.length - 1;
+        // What partner reads when clicking the call.
+        const text = explainBid(state.auction, at, style, "expert", "expert", false);
+        expect(text).toBe(hint.reason);
+        expect(text).not.toMatch(/[Kk]ey.card/);
+        const answer = /^Answers (?:Blackwood|Gerber): (no|one|two|three)/.exec(text);
+        if (answer) { answers += 1; expect(hand.filter(({ rank }) => rank === "A").length % 4).toBe(aces[answer[1]!]); }
+        if (hint.bid === "pass" && at >= 2 && state.auction[at - 1]!.bid === "pass") {
+          expect(explainBid(state.auction, at - 2, style, "expert", "expert", false)).not.toMatch(/must (respond|bid again)/);
+        }
+      }
+    }
+    expect(answers).toBeGreaterThan(0);
+  });
+
+  it("does not say opener must bid over a forcing 1NT, since a light opening passes", () => {
+    expect(explain("1S P 1N", "2/1")).toContain("except with a light opening");
+  });
+
   it("allows for a two-card club suit after a forcing 1NT", () => {
     expect(explain("1H P 1N P 2C", "2/1")).toContain("usually three or more clubs");
     expect(explain("1H P 1N P 2C")).toContain("New suit: three or more clubs");
