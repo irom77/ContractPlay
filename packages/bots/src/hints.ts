@@ -112,7 +112,7 @@ function describe(auction: readonly PublicBid[], index: number, style: HintStyle
   if (entry.bid === "redouble") return explainRedouble(view);
   const call = parse(entry.bid);
   if (!call) return "";
-  if (!bids.length) return explainOpening(call);
+  if (!bids.length) return explainOpening(call, prior.length, skill === "advanced" || skill === "expert");
   if (!ours.length) return explainOvercall(view, call);
   const conventional = explainConvention(view, call);
   if (conventional) return conventional;
@@ -152,11 +152,14 @@ function explainReopeningAnswer(view: AuctionView, call: Contract): string {
   return "Answers the reopening double: balanced, with their suit stopped.";
 }
 
-function explainOpening({ level, strain }: Contract): string {
+function explainOpening({ level, strain }: Contract, passes: number, opensLight: boolean): string {
+  // Advanced and Expert open some hands short of 12 points (`lightOpening` in `constructive.ts`).
+  const light = !opensLight ? "" : passes < 2 ? " A shapely hand with a good five-card or longer suit may open on 11."
+    : passes === 2 ? " In third seat a good five-card or longer suit may open on 10–11." : " In fourth seat a hand with a long suit may open on 10–11.";
   if (level === 1 && strain === "notrump") return "Opening 1NT: 15–17 points and a balanced hand.";
   if (level === 1) return isMajor(strain)
-    ? `Opening bid: 12–21 points with at least five ${strain}.`
-    : `Opening bid: 12–21 points with at least three ${strain} and no five-card major.`;
+    ? `Opening bid: 12–21 points with at least five ${strain}.${light}`
+    : `Opening bid: 12–21 points with at least three ${strain} and no five-card major.${light}`;
   if (level === 2 && strain === "clubs") return "Strong and artificial: a balanced hand with 22+ points, or a long suit and a hand that can nearly make game alone, sometimes with far fewer. It says nothing about clubs, and partner must respond.";
   if (level === 2 && strain === "notrump") return "Opening 2NT: 20–21 points and a balanced hand.";
   if (level === 2) return `Weak two: a good six-card ${strain.slice(0, -1)} suit and about 5–11 points.`;
@@ -193,18 +196,18 @@ function explainDouble(view: AuctionView): string {
   const { bids, ours, theirs, prior, me, partner } = view;
   const target = bids.at(-1);
   if (!target) return "Double.";
-  const penalty = `Penalty double: expects to defeat ${label(target)}.`;
-  if (target.strain === "notrump") return penalty;
+  if (target.strain === "notrump") return `Penalty double: expects to defeat ${label(target)}.`;
+  const penalty = `Penalty double: expects to defeat ${label(target)}, with good ${target.strain} or general strength.`;
   const myEarlierBids = ours.filter(({ seat }) => seat === me);
   if (!ours.length && order(target) <= order({ level: 4, strain: "hearts" })) {
     const theirSuits = [...new Set(theirs.map(({ strain }) => strain).filter(isSuit))];
     const balancing = prior.length >= 3 && prior.slice(-2).every(({ bid }) => bid === "pass") && prior.at(-3)?.seat !== partner;
-    return `Takeout double: about opening strength, short in ${theirSuits.join(" and ")}, with support for the unbid suits. It asks partner to bid.${balancing ? " In the pass-out seat it can be a little lighter." : ""}`;
+    return `Takeout double: about opening strength, short in ${theirSuits.join(" and ")}, with support for the unbid suits.${view.passedHand ? "" : " Or a strong hand, about 17+ points of any shape."} It asks partner to bid.${balancing ? " In the pass-out seat it can be a little lighter." : ""}`;
   }
   const overcall = theirs.length === 1 ? theirs[0]! : undefined;
   if (ours.length === 1 && ours[0]!.seat === partner && ours[0]!.level === 1 && isSuit(ours[0]!.strain) && overcall && overcall.index > ours[0]!.index && overcall.level <= 2) {
     const unbidMajors = (["hearts", "spades"] as const).filter((suit) => suit !== ours[0]!.strain && suit !== overcall.strain);
-    return `Negative double: 6+ points with ${unbidMajors.length === 2 ? "both majors" : unbidMajors.length === 1 ? `four ${unbidMajors[0]}` : "the unbid suits"}. It is for takeout, not penalties.`;
+    return `Negative double: 6+ points with ${unbidMajors.length === 2 ? "four cards in one or both majors" : unbidMajors.length === 1 ? `four ${unbidMajors[0]}` : "the unbid suits"}. It is for takeout, not penalties.`;
   }
   const response = ours[1];
   if (ours.length === 1 && ours[0]!.seat === me && ours[0]!.level === 1 && isSuit(ours[0]!.strain) && isSuit(target.strain) && target.level <= 3 &&
@@ -258,10 +261,11 @@ function explainOvercall(view: AuctionView, call: Contract): string {
     return "Cue bid of their suit: a strong hand, forcing. It is not an offer to play there.";
   }
   if (isGame(call)) return `Bids game in ${suit}: a long suit, to play.`;
+  if (opening.level === 1 && opening.strain === "notrump" && theirs.length === 1 && call.level === 2) return `Natural overcall of 1NT: a good ${suit.slice(0, -1)} suit, usually six or more cards, and about 8–15 points.`;
   if (jump > 0) return `Weak jump overcall: a ${call.level >= 3 ? "seven" : "six"}-card ${suit.slice(0, -1)} suit and less than opening strength.`;
   return call.level === 1
-    ? `Overcall: five or more ${suit} and about 8–16 points.`
-    : `Overcall: a good suit of five or more ${suit} and about 10–16 points.`;
+    ? `Overcall: five or more ${suit} and about 8–17 points.`
+    : `Overcall: a good suit of five or more ${suit} and about 10–17 points.`;
 }
 
 const aceAnswers = ["No aces (or all four).", "One ace.", "Two aces.", "Three aces."];
@@ -424,18 +428,21 @@ function explainResponse(view: AuctionView, call: Contract): string {
     if (!suit) return "3NT: to play.";
     return call.level === 2
       ? `Natural: five or more ${suit}, wanting to play there. Not forcing.`
-      : isGame(call) ? `Bids game in ${suit}: to play.` : `Five or more ${suit} with game values.${forcing}`;
+      : isGame(call) ? `Bids game in ${suit}: to play.`
+      : prior.slice(opening.index).some(({ seat, bid }) => seat === me && bid === "pass") ? `Competes in a long suit: five or more ${suit}, too weak to bid the first time. Not forcing.`
+      : `Five or more ${suit} with game values.${forcing}`;
   }
   if (!openedSuit || opening.level !== 1) return explainLaterBid(view, call);
 
-  if (suit && theirs.some(({ strain }) => strain === suit)) return `Cue bid of their suit: a good raise of partner's ${openedSuit}, with 10+ points and support. Not an offer to play in ${suit}.`;
+  // They can bid partner's suit too (Michaels); naming it then is still a raise.
+  if (suit && suit !== openedSuit && theirs.some(({ strain }) => strain === suit)) return `Cue bid of their suit: a good raise of partner's ${openedSuit}, with 10+ points and support. Not an offer to play in ${suit}.`;
   if (view.expert && !contested && passedHand && isMajor(openedSuit) && opening.index >= 2 && call.level === 2 && suit === "clubs") {
-    return `Reverse Drury: a passed hand with about 9–11 points and ${openedSuit.slice(0, -1)} support. Artificial; it asks whether the opening was full strength.`;
+    return `Reverse Drury: a passed hand with about 8–11 points and ${openedSuit.slice(0, -1)} support. Artificial; it asks whether the opening was full strength.`;
   }
   if (suit === openedSuit) {
     const support = isMajor(suit) ? "three" : "four";
     if (isGame(call)) return isMajor(suit) ? `Raises to game in ${suit}: a fit and enough to play there.` : `Bids game in ${suit}: to play.`;
-    if (jump === 0) return `${contested ? "Raise: about 5–9" : "Single raise: 6–10"} points with at least ${support}-card ${suit.slice(0, -1)} support.`;
+    if (jump === 0) return `${contested ? `Raise: about ${call.level === 3 && theirs.at(-1)?.level === 3 ? "5–13" : "5–9"}` : "Single raise: 6–10"} points with at least ${support}-card ${suit.slice(0, -1)} support.`;
     return contested
       ? `Jump raise in competition: at least three-card ${suit.slice(0, -1)} support and at most about 9 points, to crowd the bidding.`
       : `Limit raise: 10–12 points with at least ${support}-card ${suit.slice(0, -1)} support. Invites game.`;
@@ -488,7 +495,7 @@ function explainAdvance(view: AuctionView, call: Contract): string {
     if (isGame(call)) return `Raises partner's overcall to game in ${suit}: to play.`;
     return jump > 0
       ? `Jump raise of partner's overcall: four or more ${suit} and a weak hand, to crowd the bidding.`
-      : `Raises partner's overcall: at least three-card ${suit.slice(0, -1)} support and about 4–10 points.`;
+      : `Raises partner's overcall: at least three-card ${suit.slice(0, -1)} support and about ${theirs.at(-1)!.level >= 3 ? "5–14" : "4–10"} points.`;
   }
   if (!suit) return isGame(call)
     ? "3NT: to play, with their suit well stopped."
@@ -578,6 +585,10 @@ function explainLaterBid(view: AuctionView, call: Contract): string {
   if (theirSuits.has(suit) && !ourSuits.has(suit)) return "Cue bid of their suit: forcing. It shows strength or asks partner for a stopper, and is not an offer to play there.";
   if (partners.some(({ strain }) => strain === suit)) {
     if (isGame(call)) return `Game in partner's ${suit}: to play.`;
+    // Going back to a suit partner has bid along with another call is often only a preference.
+    if (partners.length > 1 && (partners.at(-1)!.strain !== suit || partners.filter(({ strain }) => strain === suit).length > 1)) return jump > 0
+      ? `Jumps back to partner's ${suit}: extra values, sometimes with only two cards. Invites game.`
+      : `Goes back to partner's ${suit}: a preference, sometimes with only two cards.`;
     return jump > 0
       ? `Jump raise of partner's ${suit}: a fit with extra values. Invites game.`
       : `Raises partner's ${suit}: a fit${mine.some(({ strain }) => strain === suit) ? "" : `, usually four-card support`}.`;

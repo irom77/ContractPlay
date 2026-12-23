@@ -18,8 +18,10 @@ describe("explanations and the bots' own hands", () => {
   /** The points an explanation claims; undefined when it gives none, or only the usual ones. */
   const claimedPoints = (text: string): readonly [number, number] | undefined => {
     const range = /(?<!opposite )(\d+)–(\d+) points/.exec(text);
-    if (range) return [Number(range[1]), Number(range[2])];
-    const least = /usually|a balanced hand with 22/.test(text) ? undefined : /(\d+)\+ points/.exec(text);
+    // An opening may say how light it can be.
+    const light = /may open on (\d+)/.exec(text);
+    if (range) return [Number(light?.[1] ?? range[1]), Number(range[2])];
+    const least = /usually|of any shape|a balanced hand with 22/.test(text) ? undefined : /(\d+)\+ points/.exec(text);
     if (least) return [Number(least[1]), 40];
     const most = /[Uu]p to (\d+) points/.exec(text);
     return most ? [0, Number(most[1])] : undefined;
@@ -62,7 +64,7 @@ describe("explanations and the bots' own hands", () => {
     }
     expect(count.points).toBeGreaterThan(400);
     expect(count.forcing).toBeGreaterThan(50);
-    expect(count.pointsWrong / count.points).toBeLessThan(0.06);
+    expect(count.pointsWrong / count.points).toBeLessThan(0.02);
     expect(count.lengthsWrong / count.lengths).toBeLessThan(0.01);
     expect(count.forcingPassed / count.forcing).toBeLessThan(0.02);
   });
@@ -112,5 +114,50 @@ describe("explanations from the declared meanings", () => {
       const auction = calls(text);
       expect(meaningOf(auction, auction.length - 1, "SAYC"), text).toMatchObject({ artificial: true, forcing: "oneRound" });
     }
+  });
+});
+
+describe("explanations of the calls hints recommend", () => {
+  it("calls a raise after a Michaels cue bid a raise, not a cue bid", () => {
+    expect(explain("1H 2H 3H")).toMatch(/^Raise: .*three-card heart support/);
+    expect(explain("1S 2S 4S")).toContain("Raises to game in spades");
+    // Bidding the suit only they bid is still a cue bid.
+    expect(explain("1H 1S 2S")).toContain("Cue bid of their suit");
+  });
+
+  it("says when an Advanced or Expert player opens light, by seat", () => {
+    expect(explain("1S")).toContain("may open on 11");
+    expect(explain("P P 1S")).toContain("may open on 10–11");
+    expect(explain("P P P 1S")).toContain("may open on 10–11");
+    expect(explainBid(calls("1S"), 0, "SAYC", "advanced")).toContain("may open on 11");
+    expect(explainBid(calls("1S"), 0, "SAYC", "intermediate")).not.toContain("may open");
+    expect(explainBid(calls("1S"), 0, "SAYC", "beginner")).not.toContain("may open");
+  });
+
+  it("allows for a strong hand of any shape in a takeout double, and general strength in a penalty double", () => {
+    expect(explain("1C X")).toContain("17+ points of any shape");
+    expect(explain("P 1C X")).toContain("17+ points");
+    expect(explain("P P P 1C X")).not.toContain("17+ points");
+    expect(explain("4S X")).toMatch(/^Penalty double: .*general strength/);
+    expect(explain("1D 2C X")).toContain("four cards in one or both majors");
+  });
+
+  it("does not promise a fit when going back to partner's suit", () => {
+    expect(explain("1S P 1N P 2H P 2S")).toMatch(/^Goes back to partner's spades/);
+    expect(explain("1H P 1S P 2S")).toContain("usually four-card support");
+    expect(explain("1H P 1S P 2D P 3D")).toContain("usually four-card support");
+  });
+
+  it("gives the strength an overcall or a balancing bid can have", () => {
+    expect(explain("1C 1S")).toContain("8–17 points");
+    expect(explain("1S 2H")).toContain("10–17 points");
+    expect(explain("1N 2H")).toContain("8–15 points");
+    expect(explain("1N 2H 3D")).toContain("game values");
+    expect(explain("1N P P 2H P P 3D")).not.toContain("game values");
+  });
+
+  it("allows more for a raise forced to the three level by a jump overcall", () => {
+    expect(explain("1H 3C 3H")).toContain("5–13 points");
+    expect(explain("1H 1S 2H")).toContain("5–9 points");
   });
 });

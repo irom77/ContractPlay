@@ -1,5 +1,10 @@
 # Changes
 
+## 0.1.72 - 2026-12-23
+
+- Suggested calls and their explanations agree more often. A raise after the opponents' Michaels cue bid, such as 1♥ (2♥) 3♥, is no longer explained as a cue bid that is "not an offer to play in hearts".
+- Explanations now say when an Advanced or Expert bot may open on 10–11 points, that a takeout double can be a strong hand of any shape, that a penalty double can rest on general strength, and that going back to partner's first suit can be a preference with only two cards. The point ranges for overcalls and competitive raises match what the bots bid. The bidding itself has not changed.
+
 ## 0.1.71 - 2026-12-22
 
 - Click or tap anywhere outside something you've opened to close it. This now covers the bidding history (opened from the contract box), the last trick, the claim picker, the rubber progress note, **Previous result**, and **Leads and carding**, as it already did the game menu and the other dialogs. The click still does what it was aimed at, and Escape works too. A claim waiting for an answer stays until it is answered or withdrawn.
