@@ -607,7 +607,7 @@ function explainLaterBid(view: AuctionView, call: Contract): string {
   }
   return jump > 0
     ? `Jump in a new suit: four or more ${suit} and a strong hand.${forcingText[view.forcing]}`
-    : `New suit: ${openersRebid && uncontested && partners[0]!.strain === "notrump" && !isMajor(suit) ? "three" : "four"} or more ${suit}.${forcingText[view.forcing]}`;
+    : `New suit: ${openersRebid && uncontested && partners[0]!.strain === "notrump" && !isMajor(suit) ? suit === "clubs" && view.style === "2/1" ? "usually three" : "three" : "four"} or more ${suit}.${forcingText[view.forcing]}`;
 }
 
 function legalCards(context: PlayContext): readonly Card[] {

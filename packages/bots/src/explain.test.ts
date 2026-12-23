@@ -1,6 +1,6 @@
 import { SEATS, SUITS, applyAction, createDeck, createGameState, deal, shuffle, type Bid, type PublicBid } from "@contractplay/core";
 import { describe, expect, it } from "vitest";
-import { explainBid, highCardPoints } from "./hints.js";
+import { explainBid, highCardPoints, suggestBid } from "./hints.js";
 import { meaningOf } from "./meaning.js";
 import { createBot } from "./player.js";
 import { seededRandom } from "./random.js";
@@ -118,6 +118,36 @@ describe("explanations from the declared meanings", () => {
 });
 
 describe("explanations of the calls hints recommend", () => {
+  it.each(["beginner", "intermediate", "advanced", "expert"] as const)("fit a person's hand, and match what clicking the call shows, with a %s partner", async (partnerSkill) => {
+    const bot = createBot({ skill: partnerSkill, biddingStyle: "SAYC" });
+    const random = seededRandom(20261223);
+    let checked = 0, wrong = 0;
+    for (let board = 0; board < 400; board += 1) {
+      let state = createGameState({ deal: deal(shuffle(createDeck(), random)), dealer: SEATS[board % 4]!, vulnerability: "None" });
+      while (state.phase === "auction") {
+        const seat = state.currentActor, hand = state.hands[seat];
+        const hint = seat === "south" ? await suggestBid(hand, state.auction, seat, "SAYC", partnerSkill, false, {}) : undefined;
+        const result = applyAction(state, { type: "bid", seat, bid: hint?.bid ?? await bot.chooseBid(hand, state.auction, seat) });
+        if (!result.ok) throw new Error(result.error.message);
+        state = result.state;
+        if (!hint) continue;
+        expect(hint.reason).toBe(explainBid(state.auction, state.auction.length - 1, "SAYC", "expert", partnerSkill));
+        const range = /(?<!opposite )(\d+)–(\d+) points/.exec(hint.reason);
+        if (!range) continue;
+        const least = Number(/may open on (\d+)/.exec(hint.reason)?.[1] ?? range[1]), held = highCardPoints(hand);
+        checked += 1;
+        if (held < least || held > Number(range[2])) wrong += 1;
+      }
+    }
+    expect(checked).toBeGreaterThan(100);
+    expect(wrong / checked).toBeLessThan(0.02);
+  });
+
+  it("allows for a two-card club suit after a forcing 1NT", () => {
+    expect(explain("1H P 1N P 2C", "2/1")).toContain("usually three or more clubs");
+    expect(explain("1H P 1N P 2C")).toContain("New suit: three or more clubs");
+  });
+
   it("calls a raise after a Michaels cue bid a raise, not a cue bid", () => {
     expect(explain("1H 2H 3H")).toMatch(/^Raise: .*three-card heart support/);
     expect(explain("1S 2S 4S")).toContain("Raises to game in spades");

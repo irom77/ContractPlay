@@ -3,7 +3,7 @@
 ## 0.1.72 - 2026-12-23
 
 - Suggested calls and their explanations agree more often. A raise after the opponents' Michaels cue bid, such as 1♥ (2♥) 3♥, is no longer explained as a cue bid that is "not an offer to play in hearts".
-- Explanations now say when an Advanced or Expert bot may open on 10–11 points, that a takeout double can be a strong hand of any shape, that a penalty double can rest on general strength, and that going back to partner's first suit can be a preference with only two cards. The point ranges for overcalls and competitive raises match what the bots bid. The bidding itself has not changed.
+- Explanations now say when an Advanced or Expert bot may open on 10–11 points, that a takeout double can be a strong hand of any shape, that a penalty double can rest on general strength, and that going back to partner's first suit can be a preference with only two cards. The point ranges for overcalls and competitive raises match what the bots bid. This covers the hints and explanations for your own calls as well as the bots'. The bidding itself has not changed.
 
 ## 0.1.71 - 2026-12-22
 
