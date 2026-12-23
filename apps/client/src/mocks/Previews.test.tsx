@@ -103,7 +103,8 @@ const expectations: Record<string, () => Promise<void> | void> = {
     expect((screen.getByRole("button", { name: "Take back" }) as HTMLButtonElement).disabled).toBe(false);
     expect(within(menu).getByRole("button", { name: "Cancel this hand" })).toBeTruthy();
     expect(within(menu).getByRole("button", { name: "Scores" })).toBeTruthy();
-    expect(within(menu).getByRole("button", { name: "Recent hands" })).toBeTruthy();
+    expect(within(menu).queryByRole("button", { name: "Recent hands" })).toBeNull();
+    expect(within(menu).queryByRole("button", { name: "Human leaderboard" })).toBeNull();
     expect(within(menu).getByRole("button", { name: "Leave the table" })).toBeTruthy();
   },
   "auto-play": () => {
@@ -245,7 +246,7 @@ const expectations: Record<string, () => Promise<void> | void> = {
     const menu = screen.getByRole("group", { name: "Game menu" });
     expect(menu.closest("details")!.open).toBe(true);
     expect(within(menu).getAllByRole("button").map((button) => button.textContent)).toEqual(
-      ["Back to lobby", "Human leaderboard", "Ask about leads and carding", "Claim", "Auto play this hand", "Settings", "Scores", "Recent hands", "Feedback", "About ContractPlay", "Deal a new hand"]);
+      ["Back to lobby", "Ask about leads and carding", "Claim", "Auto play this hand", "Settings", "Scores", "Feedback", "About ContractPlay", "Deal a new hand"]);
     // Take back sits beside the menu.
     expect(screen.getByRole("button", { name: "Take back" }).closest(".table-tools")).toBeTruthy();
     expect(document.querySelector(".history-controls")).toBeNull();

@@ -6,6 +6,7 @@ For a fix, link the plan or commit and use the date the fix landed. For an expla
 
 | Resolved | Report IDs | What changed | Commit |
 | --- | --- | --- | --- |
+| 2026-12-23 | Direct feedback | Human leaderboard and Recent hands are opened from the lobby, not the game menu. | [0.1.75](CHANGES.md#0175---2026-12-23) |
 | 2026-12-23 | Direct feedback | Take back is a button beside the game menu instead of an entry in it. | [0.1.74](CHANGES.md#0174---2026-12-23) |
 | 2026-12-22 | `91ce0940` | [Dummy sees declarer's cards from the opening lead, and partners' seats swap only by agreement.](docs/superpowers/plans/2026-12-22-feedback-partnership-cards-when-dummy.md) | [0.1.68](https://github.com/irom77/ContractPlay/commit/13cece3), [0.1.70](https://github.com/irom77/ContractPlay/commit/a323c42) |
 | 2026-12-20 | `562a2c7f` | [The status card centers its turn and hand lines.](docs/superpowers/plans/2026-12-20-feedback-center-status-text.md) | [0.1.50](CHANGES.md#0150---2026-12-20) |

@@ -71,10 +71,16 @@ const menuItem = (name: string) => within(screen.getByRole("group", { name: "Gam
 
 const takeBackButton = () => screen.getByRole("button", { name: "Take back" }) as HTMLButtonElement;
 
-/** Opens the game menu's entry `name` (Settings, Scores, Recent hands, About ContractPlay, ...). */
+/** Opens the game menu's entry `name` (Settings, Scores, About ContractPlay, ...). */
 function chooseMenu(name: string) {
   fireEvent.click(menuToggle());
   fireEvent.click(within(screen.getByRole("group", { name: "Game menu", hidden: true })).getByRole("button", { name, hidden: true }));
+}
+
+/** Opens Recent hands as the lobby does: solo is left, then opened again at that dialog. */
+function openRecentHands() {
+  cleanup();
+  render(<App initialDialog="hands" />);
 }
 
 /** Changes a deal setting: on the start screen directly, at the table through the game menu's Settings dialog. */
@@ -169,7 +175,7 @@ describe("bridge table", () => {
     const game = completedGame();
     storeCurrentGame(game, [{ id: "review-feedback", game, savedAt: "2026-11-30T12:00:00.000Z" }]);
     render(<App />);
-    chooseMenu("Recent hands");
+    openRecentHands();
     await userEvent.click((await screen.findAllByRole("button", { name: /Review / }))[0]!);
     expect(screen.getByRole("region", { name: "Hand review" })).toBeTruthy();
     chooseMenu("Feedback");
@@ -440,7 +446,7 @@ describe("bridge table", () => {
     storeCurrentGame(gameAfterPlays(4), [saved]);
     render(<App />);
 
-    chooseMenu("Recent hands");
+    openRecentHands();
     await user.click(screen.getByRole("button", { name: /^Review Bold Finesse, played / }));
     for (let action = 0; action < 8; action += 1) {
       await user.click(screen.getByRole("button", { name: "Next action" }));
@@ -465,6 +471,17 @@ describe("bridge table", () => {
     expect(screen.getByText("East to bid")).toBeTruthy();
   });
 
+  it("keeps Recent hands in the menu of a build without online play, which has no lobby", () => {
+    vi.stubEnv("VITE_ONLINE_URL", "none");
+    try {
+      storeCurrentGame(gameAfterPlays(0));
+      render(<App />);
+      expect(menuItem("Back to lobby")).toBeNull();
+      chooseMenu("Recent hands");
+      expect(screen.getByRole("dialog", { name: "Recent hands" })).toBeTruthy();
+    } finally { vi.unstubAllEnvs(); }
+  });
+
   it("centers the auction and offers the same game menu as online, with settings, rubber, and hands in dialogs", async () => {
     const user = userEvent.setup();
     render(<App />);
@@ -475,10 +492,7 @@ describe("bridge table", () => {
     expect(menu.closest("details")!.classList.contains("game-menu")).toBe(true);
     // The hand's actions first, then this device's settings and hands, and dealing again apart at the end.
     expect(within(menu).getAllByRole("button", { hidden: true }).map((button) => button.textContent))
-      .toEqual(["Back to lobby", "Human leaderboard", "Auto play this hand", "Settings", "Scores", "Recent hands", "Feedback", "About ContractPlay", "Deal a new hand"]);
-    chooseMenu("Human leaderboard");
-    expect(location.hash).toBe("#/players");
-    location.hash = "";
+      .toEqual(["Back to lobby", "Auto play this hand", "Settings", "Scores", "Feedback", "About ContractPlay", "Deal a new hand"]);
     expect(takeBackButton().disabled).toBe(true);
     expect(menuItem("Deal a new hand")!.classList.contains("menu-danger")).toBe(true);
 
@@ -491,7 +505,7 @@ describe("bridge table", () => {
     chooseMenu("Scores");
     expect(within(screen.getByRole("dialog", { name: "Scores" })).getByRole("region", { name: "Scorecard" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Close" }));
-    chooseMenu("Recent hands");
+    openRecentHands();
     const hands = screen.getByRole("dialog", { name: "Recent hands" });
     expect(within(hands).getByRole("region", { name: "Recent hands" })).toBeTruthy();
     await user.click(within(hands).getByText("Import a PBN deal"));
@@ -592,7 +606,7 @@ describe("bridge table", () => {
     const legacy = { id: "legacy-hand", game: completedGame(), savedAt: "2026-10-27T15:30:00.000Z" };
     storeCurrentGame(gameAfterPlays(0), [named, legacy]);
     render(<App />);
-    chooseMenu("Recent hands");
+    openRecentHands();
     await user.click(screen.getByText("Import a PBN deal"));
 
     const recent = screen.getByRole("region", { name: "Recent hands" });
@@ -607,7 +621,7 @@ describe("bridge table", () => {
   it("shows one recent entry for the same hand cached by two accounts", () => {
     const hand = { id: "online-ABC234-1", name: "Same table hand", game: completedGame(), savedAt: "2026-10-28T15:30:00.000Z" };
     storeCurrentGame(gameAfterPlays(0), ["account-a", "account-b"].map(ownerPlayerId => ({ ...hand, onlineHistory: { source: "user-imported", competitive: false, ownerPlayerId } })));
-    render(<App />); chooseMenu("Recent hands");
+    render(<App />); openRecentHands();
     expect(screen.getAllByRole("button", { name: /Review Same table hand/ })).toHaveLength(1);
     expect(loadSoloData(window.localStorage).completedHands).toHaveLength(2);
   });
@@ -1054,7 +1068,7 @@ describe("bridge table", () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
     for (const seat of ["North", "East", "South", "West"]) expect(within(screen.getByRole("region", { name: `${seat}'s hand` })).getAllByRole("img")).toHaveLength(13);
     expect(document.querySelectorAll(".hcp-badge")).toHaveLength(4);
-    chooseMenu("Recent hands");
+    openRecentHands();
     // Without bots at the table, a hand is named after South's dealt cards.
     const saved = loadSoloData(window.localStorage).completedHands[0]!;
     expect(saved.name).toBe(handName(saved.game.initialDeal.south));
@@ -1568,7 +1582,7 @@ describe("bridge table", () => {
       const hand: SavedHand = { id: "finished", game: completedGame(), savedAt: new Date().toISOString() };
       storeCurrentGame(game, [hand]);
       render(<App />);
-      chooseMenu("Recent hands");
+      openRecentHands();
       fireEvent.click(screen.getByRole("button", { name: /^Review / }));
       expect(screen.getByRole("region", { name: "Hand review" })).toBeTruthy();
       expect(claimItem()).toBeNull();
@@ -1721,7 +1735,7 @@ describe("bridge table", () => {
     expect(menuItem("Finish board set")!.title).toBe("End the board set; this hand stays on the table");
     expect(document.querySelector(".table-status .board-label")!.textContent).toBe("Board 2 · 2 of 2");
 
-    fireEvent.click(menuItem("Recent hands")!);
+    openRecentHands();
     await user.click(screen.getByText("Import a PBN deal"));
     fireEvent.change(screen.getByLabelText("PBN deal"), { target: { value: `${one("north")}\n\n${noDeal}` } });
     await user.click(screen.getByRole("button", { name: "Import hand" }));
@@ -1763,7 +1777,7 @@ describe("bridge table", () => {
       name: "Imported boards", progress: 1, completed: false
     });
 
-    chooseMenu("Recent hands");
+    openRecentHands();
     const recent = screen.getByRole("region", { name: "Recent hands" });
     expect(within(recent).getByText("Imported boards")).toBeTruthy();
     expect(within(recent).getByText("1 of 2 played")).toBeTruthy();
@@ -1843,7 +1857,7 @@ describe("bridge table", () => {
     const record = { dealer: saved.dealer, vulnerability: saved.vulnerability, deal: saved.initialDeal, original: saved.history.actions, scoring: "MP", field: [{ nsScore: saved.score!.score + 100, multiplicity: 1, artificial: false }] };
     window.localStorage.setItem("contractplay.solo", JSON.stringify({ version: 1, currentHandId: "active", currentGame: createGameState({ deal: deal(), dealer: "north", vulnerability: "None" }), completedHands: [{ id: "saved-record", game: saved, savedAt: "2026-10-25T12:00:00.000Z", record, playerSeat: "east" }] }));
     render(<App />);
-    chooseMenu("Recent hands");
+    openRecentHands();
     await user.click(screen.getByRole("button", { name: /^Review / }));
     for (let index = 0; index < saved.history.actions.length; index += 1) await user.click(screen.getByRole("button", { name: "Next action" }));
     expect(within(fieldPanel()!).getByText("100.0% · 2 of 2 matchpoints")).toBeTruthy();
@@ -1924,7 +1938,7 @@ describe("bridge table", () => {
     vi.stubGlobal("URL", { createObjectURL, revokeObjectURL });
     render(<App />);
 
-    chooseMenu("Recent hands");
+    openRecentHands();
     await user.click(screen.getByRole("button", { name: /^Export PBN of / }));
 
     const download = createObjectURL.mock.calls[0]?.[0] as CapturedBlob | undefined;
@@ -1952,7 +1966,7 @@ describe("bridge table", () => {
     vi.stubGlobal("URL", { createObjectURL, revokeObjectURL: vi.fn() });
     render(<App />);
     await user.click(screen.getByRole("button", { name: "Start a new hand" }));
-    chooseMenu("Recent hands");
+    openRecentHands();
     await user.click(screen.getByRole("button", { name: "Export all hands as PBN" }));
     const contents = (createObjectURL.mock.calls[0]?.[0] as CapturedBlob).contents;
     const boards = parsePbn(contents).boards;
@@ -2021,7 +2035,7 @@ describe("bridge table", () => {
     saveSoloData(window.localStorage, data);
     render(<App />);
 
-    chooseMenu("Recent hands");
+    openRecentHands();
     await user.click(screen.getByRole("button", { name: /^Review / }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByText("Reviewing action 0 of 56")).toBeTruthy();
@@ -2042,7 +2056,7 @@ describe("bridge table", () => {
       completedHands: [{ id: "finished-attempt", game: finished, savedAt: "2026-10-25T12:00:00.000Z" }]
     });
     render(<App />);
-    chooseMenu("Recent hands");
+    openRecentHands();
     await user.click(screen.getByRole("button", { name: /^Play this deal again/ }));
     expect(screen.getByText(/to bid/)).toBeTruthy();
     const saved = JSON.parse(window.localStorage.getItem("contractplay.solo")!);
@@ -2456,7 +2470,7 @@ describe("Solo hand account sync", () => {
     cleanup();
     // Opening solo again on the finished hand does not count it twice.
     render(<App />);
-    chooseMenu("Recent hands");
+    openRecentHands();
     const partners = await screen.findByRole("list", { name: "Your partners" });
     expect(partners.textContent).toContain("Bold Bea");
     expect(partners.textContent).toContain("1 hand together");
@@ -2505,7 +2519,7 @@ describe("Solo hand account sync", () => {
       // A result alone opens Recent hands, with no finished hands to sync.
       window.localStorage.setItem("contractplay.partnerResults", JSON.stringify([{ handId: "h1", partner: "bea", left: "custom", right: "custom", score: 0, declared: false, made: false }]));
       render(<App />);
-      chooseMenu("Recent hands");
+      openRecentHands();
       expect(await screen.findByText(/Your account already holds 24 characters/)).toBeTruthy();
     } finally { accountFull = false; }
   });
@@ -2516,7 +2530,7 @@ describe("Solo hand account sync", () => {
     window.localStorage.setItem("contractplay.solo", JSON.stringify({ version: 1, currentHandId: "mf3k2x-ab12cd", currentGame: gameAfterPlays(51), completedHands: [] }));
     render(<App />);
     await waitFor(() => expect(loadPartnerResults(window.localStorage)).toHaveLength(1), { timeout: 5000 });
-    chooseMenu("Recent hands");
+    openRecentHands();
     expect((await screen.findByRole("list", { name: "Your opponents" })).textContent).toContain("Daring Dex1 hand against");
     expect(screen.queryByRole("list", { name: "Your partners" })).toBeNull();
   });

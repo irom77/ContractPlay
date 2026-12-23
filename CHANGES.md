@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.75 - 2026-12-23
+
+- The game menu (☰) is shorter: **Human leaderboard** and **Recent hands** are no longer listed at solo and online tables. Both are in the lobby: choose **Back to lobby**, which keeps your hand and your seat. While you review a saved hand, its menu still has **Recent hands** to pick another.
+
 ## 0.1.74 - 2026-12-23
 
 - **Take back** is now a button right beside the game menu (☰), at solo and online tables, so it takes one tap instead of two. It is dimmed when there is nothing you can take back, and is no longer listed in the menu.

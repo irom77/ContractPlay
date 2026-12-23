@@ -62,8 +62,7 @@ export type OnlineTableProps = {
   observer?: true;
   /** The benchmark admin calls behind the observer's Stop button (the UI previews supply their own). */
   benchmarkAdmin?: BenchmarkAdminApi;
-  /** Opens the device's recent hands, where finished online hands are saved; the seat is kept as with Back to lobby. */
-  onRecentHands(): void; connect?: typeof defaultConnect;
+  connect?: typeof defaultConnect;
   /** Opens the game menu on arrival (the UI previews show it this way). */
   menuOpen?: boolean;
   initialSettingsOpen?: boolean;
@@ -325,7 +324,7 @@ export function OnlineTable({ storage, onLeave, ...props }: OnlineTableProps) {
   return <ConnectedTable {...props} storage={storage} onLeave={onLeave} {...(props.observer ? {} : { identity: account ?? identity! })} observer={props.observer === true} />;
 }
 
-function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, identity, observer = false, benchmarkAdmin = benchmarkAdminApi, connect = defaultConnect, menuOpen = false, initialSettingsOpen = false, rubberOpen = false, initialReviewAt, initialQueued, initialSelectedCall }: Omit<OnlineTableProps, "observer"> & { identity?: Identity | AccountSession; observer?: boolean }) {
+function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer = false, benchmarkAdmin = benchmarkAdminApi, connect = defaultConnect, menuOpen = false, initialSettingsOpen = false, rubberOpen = false, initialReviewAt, initialQueued, initialSelectedCall }: Omit<OnlineTableProps, "observer"> & { identity?: Identity | AccountSession; observer?: boolean }) {
   const accountIdentity = identity && "playerId" in identity ? identity : undefined;
   const playerId = accountIdentity?.playerId;
   const [ownCharacters, setOwnCharacters] = useState<readonly OwnCharacter[]>(() => charactersFor(loadOwnCharacters(storage), playerId));
@@ -785,14 +784,12 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
     };
     const menuItems: GameMenuItem[] = [
       { id: "lobby", label: "Back to lobby", onSelect: onLeave, title: "Keep your seat and return to the lobby" },
-      { id: "player-leaderboard", label: "Human leaderboard", onSelect: () => { location.hash = "#/players"; } },
       ...(canAsk || replying ? [{ id: "agreements", label: replying ? "Explain leads and carding" : "Ask about leads and carding",
         disabled: inputDisabled, onSelect: () => setAskingAt({ revision: view.revision }) }] : []),
       ...(canClaim && !pickingClaim ? [{ id: "claim", label: "Claim", disabled: inputDisabled,
         title: "Claim some or all of the remaining tricks", onSelect: () => setClaimPickedAt(view.revision) }] : []),
       ...rubberItem,
       ...(live && lastResult ? [{ id: "previous-result", label: "Previous result", onSelect: () => setReviewAt(view.handNumber) }] : []),
-      { id: "hands", label: "Recent hands", onSelect: onRecentHands, title: "Review recent finished hands; you keep your seat" },
       { id: "feedback", label: "Feedback", title: "Report a bug or request an enhancement", onSelect: openFeedback },
       seatingItem,
       ...(view.canProposeSwap ? [{ id: "swap-seats", label: "Swap seats with partner", disabled: status !== "open",
@@ -922,7 +919,6 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
     </>;
     const resultMenu: GameMenuItem[] = [
       { id: "lobby", label: "Back to lobby", onSelect: onLeave, title: yourSeat ? "Keep your seat and return to the lobby" : "Return to the lobby" },
-      { id: "player-leaderboard", label: "Human leaderboard", onSelect: () => { location.hash = "#/players"; } },
       seatingItem,
       ...(view.canProposeSwap ? [{ id: "swap-seats", label: "Swap seats with partner", disabled: status !== "open",
         title: "Ask your partner to trade seats and hands with you", onSelect: () => send({ type: "proposeSeatSwap" }) }] : []),

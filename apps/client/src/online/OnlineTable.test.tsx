@@ -108,13 +108,12 @@ function setup(options: { named?: boolean; storage?: StorageLike; account?: { pl
   if (options.named !== false) saveIdentity(storage, "Bob");
   const service = fakeService();
   const onLeave = vi.fn();
-  const onRecentHands = vi.fn();
   const frames: Frame[] = [];
   const utils = render(<Profiler id="table" onRender={() => frames.push(frameNow())}>
-    <OnlineTable account={options.account ?? null} baseUrl="https://x.test" tableId="ABC234" storage={storage} onLeave={onLeave} onRecentHands={onRecentHands} connect={service.connect} />
+    <OnlineTable account={options.account ?? null} baseUrl="https://x.test" tableId="ABC234" storage={storage} onLeave={onLeave} connect={service.connect} />
   </Profiler>);
   if (options.named !== false) service.status("open");
-  return { ...service, storage, onLeave, onRecentHands, frames, unmount: utils.unmount };
+  return { ...service, storage, onLeave, frames, unmount: utils.unmount };
 }
 
 /** Plays from `game` until just before the fourth card of a trick that North or South wins, so declarer leads next. */
@@ -1158,7 +1157,7 @@ describe("OnlineTable connection", () => {
     const service = fakeService();
     const onLeave = vi.fn();
     render(<OnlineTable observer account={null} baseUrl="https://x.test" tableId="BOT123" storage={storage}
-      onLeave={onLeave} onRecentHands={vi.fn()} connect={service.connect} />);
+      onLeave={onLeave} connect={service.connect} />);
     expect(service.connectMock.mock.calls[0]![0]).toMatchObject({ observer: true, tableId: "BOT123" });
     expect(service.connectMock.mock.calls[0]![0]).not.toHaveProperty("identity");
     service.status("open");
@@ -1202,7 +1201,7 @@ describe("OnlineTable connection", () => {
       const service = fakeService();
       const onLeave = vi.fn();
       render(<OnlineTable observer account={null} baseUrl="https://x.test" tableId="BOT123" storage={memoryStorage()}
-        onLeave={onLeave} onRecentHands={vi.fn()} connect={service.connect} />);
+        onLeave={onLeave} connect={service.connect} />);
       service.status("open");
       service.push(tableView({ observer: true, benchmark: true, handNumber: 1, handInProgress: true, seats: seatedNorth,
         game: publicGame(newGame(), []), canDeal: false }));
@@ -1227,7 +1226,7 @@ describe("OnlineTable connection", () => {
       vi.stubGlobal("fetch", fetchMock);
       const service = fakeService();
       render(<OnlineTable observer account={null} baseUrl="https://x.test" tableId="BOT123" storage={memoryStorage()}
-        onLeave={vi.fn()} onRecentHands={vi.fn()} connect={service.connect} />);
+        onLeave={vi.fn()} connect={service.connect} />);
       service.status("open");
       service.push(tableView({ observer: true, benchmark: true, handNumber: 1, handInProgress: true, seats: seatedNorth,
         game: publicGame(newGame(), []), canDeal: false }));
@@ -1333,20 +1332,20 @@ describe("OnlineTable connection", () => {
       expect(details.open).toBe(false);
       await user.click(screen.getByLabelText("Game menu", { selector: "summary" }));
       expect(details.open).toBe(true);
-      expect(item("Human leaderboard")).toBeTruthy();
       await user.click(item("Back to lobby"));
       expect(service.onLeave).toHaveBeenCalled();
       expect(details.open).toBe(false);
     });
 
-    it("navigates to the human leaderboard from the online table menu", async () => {
-      const user = userEvent.setup();
+    it("leaves the human leaderboard and recent hands to the lobby", () => {
       const service = setup();
+      const absent = () => ["Human leaderboard", "Recent hands"].forEach((name) =>
+        expect(within(menu()).queryByRole("button", { name, hidden: true })).toBeNull());
       service.push(live(newGame()));
-      await user.click(screen.getByLabelText("Game menu", { selector: "summary" }));
-      await user.click(item("Human leaderboard"));
-      expect(location.hash).toBe("#/players");
-      location.hash = "";
+      absent();
+      const finished = playCards(oneNoTrump(), 52);
+      service.push(live(finished, { handInProgress: false, revealed: finished.initialDeal }));
+      absent();
     });
 
     it("switches the cards between a fan and a line, and remembers it", async () => {
@@ -1464,15 +1463,6 @@ describe("OnlineTable connection", () => {
         views.forEach(view => service.push(view));
         expect(menu().textContent).not.toContain("Previous result");
       }
-    });
-
-    it("opens recent hands from the menu", async () => {
-      const user = userEvent.setup();
-      const service = setup();
-      service.push(live(newGame()));
-      await user.click(item("Recent hands"));
-      expect(service.onRecentHands).toHaveBeenCalled();
-      expect(service.onLeave).not.toHaveBeenCalled();
     });
 
     it("offers Take back only after the viewer's own call with only bots since, and sends it", async () => {
@@ -1737,7 +1727,7 @@ it("restores an account on a fresh device and connects without a guest identity"
   const service = fakeService();
   const storage = memoryStorage();
   try {
-    render(<OnlineTable baseUrl="https://x.test" tableId="ABC234" storage={storage} onLeave={vi.fn()} onRecentHands={vi.fn()} connect={service.connect} />);
+    render(<OnlineTable baseUrl="https://x.test" tableId="ABC234" storage={storage} onLeave={vi.fn()} connect={service.connect} />);
     await waitFor(() => expect(service.connectMock).toHaveBeenCalled());
     expect(service.connectMock.mock.calls[0]?.[0].identity).toEqual({ playerId: "account-player", displayName: "Account" });
     expect(storage.getItem("contractplay.online.identity")).toBeNull();

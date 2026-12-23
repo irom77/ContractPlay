@@ -147,7 +147,7 @@ export type MenuDialog = "settings" | "rubber" | "hands" | "about" | "feedback";
 const autoPlayBannerKey = "contractplay.resumeBanner";
 
 /**
- * `initialDialog` opens a menu dialog on arrival, as when online play links to Recent hands. `autoStart` deals a hand on
+ * `initialDialog` opens a menu dialog on arrival, as when the lobby links to Recent hands. `autoStart` deals a hand on
  * arrival (the lobby's Play panel), unless a hand is still being bid or played, which is resumed instead.
  */
 export default function App({ solver, preview, initialDialog, autoStart, benchmarkPractice, onExitBenchmarkPractice }: { solver?: Solver; preview?: SoloPreview; initialDialog?: MenuDialog; autoStart?: boolean; benchmarkPractice?: BenchmarkPracticeSetup; onExitBenchmarkPractice?: () => void } = {}) {
@@ -1214,14 +1214,14 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   ] : [
     ...(benchmarkPractice && onExitBenchmarkPractice ? [{ id: "benchmark-return", label: "Return to benchmark replay", onSelect: onExitBenchmarkPractice }] : []),
     ...(online ? [{ id: "online", label: "Back to lobby", title: "Go to the online lobby; this hand is kept for later", onSelect: goOnline }] : []),
-    ...(online ? [{ id: "player-leaderboard", label: "Human leaderboard", title: "View online human player ratings", onSelect: () => { location.hash = "#/players"; } }] : []),
     ...(defenders.length && !pickingClaim ? [{ id: "agreements", label: "Ask about leads and carding", onSelect: () => game && setAskingAt({ game }) }] : []),
     ...(claimSeat !== undefined && !soloClaimPending && !pickingClaim ? [{ id: "claim", label: "Claim", title: "Claim some or all of the remaining tricks", onSelect: () => setClaimPickedAt(game) }] : []),
     ...(handLive && !botsFinishing ? [{ id: "auto-play", label: "Auto play this hand",
       title: "A bot makes your calls and plays your cards until this hand ends, then you play again", onSelect: () => setBotsFinishHandId(currentHandId) }] : []),
     ...(benchmarkPractice ? [] : [{ id: "settings", label: "Settings", title: "Scoring, deal, cards, bidding, and hints", onSelect: () => setDialog("settings") }]),
     ...(scoring === "rubber" || inRubber ? [{ id: "rubber", label: "Scores", title: "The rubber scorecard: above and below the line, games, totals, and the last hand's points", onSelect: () => setDialog("rubber") }] : []),
-    ...(benchmarkPractice ? [] : [{ id: "hands", label: "Recent hands", title: "Review, export, or import hands", onSelect: () => setDialog("hands") }]),
+    // Online builds reach these from the lobby.
+    ...(benchmarkPractice || online ? [] : [{ id: "hands", label: "Recent hands", title: "Review, export, or import hands", onSelect: () => setDialog("hands") }]),
     { id: "feedback", label: "Feedback", title: "Report a bug or request an enhancement", onSelect: openFeedback },
     { id: "about", label: "About ContractPlay", onSelect: () => setDialog("about") },
     ...(benchmarkPractice && onExitBenchmarkPractice ? [

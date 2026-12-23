@@ -19,7 +19,7 @@ function LoadingScreen() { return <main className="app-shell" aria-busy="true" /
 export default function Root() {
   const [route, setRoute] = useState<Route>(() => parseRoute(location.hash));
   const storage = useMemo(() => window.localStorage, []);
-  // Online play opens the solo app at its Recent hands dialog, where finished online hands are kept too.
+  // The lobby opens the solo app at its Recent hands dialog, where finished online hands are kept too.
   const [soloDialog, setSoloDialog] = useState<MenuDialog | undefined>();
   // The lobby's Play panel asks solo to deal at once. Held only until the route leaves solo, so a later visit never deals.
   const [soloStart, setSoloStart] = useState(false);
@@ -56,6 +56,6 @@ export default function Root() {
   if (route.screen === "lobby") {
     return <Suspense fallback={<LoadingScreen />}><Lobby baseUrl={baseUrl} storage={storage} onOpenTable={(id, observer) => navigate({ screen: "table", id, ...(observer ? { observer } : {}) })} onPlaySolo={() => openSolo(undefined, true)} onRecentHands={() => openSolo("hands")} /></Suspense>;
   }
-  if (route.screen === "table") return <Suspense fallback={<LoadingScreen />}><OnlineTable key={`${route.id}:${route.observer ? "observer" : "player"}`} baseUrl={baseUrl} tableId={route.id} {...(route.observer ? { observer: true as const } : {})} storage={storage} onLeave={() => navigate({ screen: "lobby" })} onRecentHands={() => openSolo("hands")} /></Suspense>;
+  if (route.screen === "table") return <Suspense fallback={<LoadingScreen />}><OnlineTable key={`${route.id}:${route.observer ? "observer" : "player"}`} baseUrl={baseUrl} tableId={route.id} {...(route.observer ? { observer: true as const } : {})} storage={storage} onLeave={() => navigate({ screen: "lobby" })} /></Suspense>;
   return <App autoStart={soloStart} {...(soloDialog ? { initialDialog: soloDialog } : {})} />;
 }
