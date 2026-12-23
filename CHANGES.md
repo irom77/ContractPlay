@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.77 - 2026-12-23
+
+- In **Recent hands**, **Your partners** and **Your opponents** start closed, each with its number of players. Tap one to see your results.
+
 ## 0.1.76 - 2026-12-23
 
 - **Recent hands** opens at the top, on your latest hands, instead of scrolled down to **Close**. Hands are grouped by day, newest first: the latest day is open, and you tap an earlier day to see its hands.

@@ -6,6 +6,7 @@ For a fix, link the plan or commit and use the date the fix landed. For an expla
 
 | Resolved | Report IDs | What changed | Commit |
 | --- | --- | --- | --- |
+| 2026-12-23 | Direct feedback | Your partners and Your opponents start closed in Recent hands. | [0.1.77](CHANGES.md#0177---2026-12-23) |
 | 2026-12-23 | Direct feedback | Recent hands opens at the top and groups hands by day, newest first. | [0.1.76](CHANGES.md#0176---2026-12-23) |
 | 2026-12-23 | Direct feedback | Human leaderboard and Recent hands are opened from the lobby, not the game menu. | [0.1.75](CHANGES.md#0175---2026-12-23) |
 | 2026-12-23 | Direct feedback | Take back is a button beside the game menu instead of an entry in it. | [0.1.74](CHANGES.md#0174---2026-12-23) |

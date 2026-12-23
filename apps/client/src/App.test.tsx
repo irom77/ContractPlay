@@ -2478,7 +2478,10 @@ describe("Solo hand account sync", () => {
     // Opening solo again on the finished hand does not count it twice.
     render(<App />);
     openRecentHands();
-    const partners = await screen.findByRole("list", { name: "Your partners" });
+    const toggle = await screen.findByText("Your partners");
+    expect(toggle.closest("details")!.open).toBe(false);
+    fireEvent.click(toggle);
+    const partners = screen.getByRole("list", { name: "Your partners" });
     expect(partners.textContent).toContain("Bold Bea");
     expect(partners.textContent).toContain("1 hand together");
     expect(loadPartnerResults(window.localStorage)).toHaveLength(1);
@@ -2538,8 +2541,11 @@ describe("Solo hand account sync", () => {
     render(<App />);
     await waitFor(() => expect(loadPartnerResults(window.localStorage)).toHaveLength(1), { timeout: 5000 });
     openRecentHands();
-    expect((await screen.findByRole("list", { name: "Your opponents" })).textContent).toContain("Daring Dex1 hand against");
-    expect(screen.queryByRole("list", { name: "Your partners" })).toBeNull();
+    const toggle = await screen.findByText("Your opponents");
+    expect(toggle.closest("details")!.open).toBe(false);
+    fireEvent.click(toggle);
+    expect(screen.getByRole("list", { name: "Your opponents" }).textContent).toContain("Daring Dex1 hand against");
+    expect(screen.queryByText("Your partners")).toBeNull();
   });
 
   it("keeps finished solo hands local for guests", async () => {

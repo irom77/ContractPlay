@@ -265,6 +265,8 @@ const expectations: Record<string, () => Promise<void> | void> = {
     expect(within(dialog).getByRole("img", { name: "IMP changes above and below zero" })).toBeTruthy();
     expect(within(dialog).getAllByText(/2 improved · 1 unchanged · 1 worse/)).toHaveLength(2);
     expect(within(dialog).getByText("Import a PBN deal")).toBeTruthy();
+    await userEvent.click(within(dialog).getByText("Your partners"));
+    await userEvent.click(within(dialog).getByText("Your opponents"));
     const partners = within(dialog).getAllByRole("listitem").filter((item) => item.closest("[aria-label='Your partners']")).map((item) => item.textContent);
     expect(partners).toEqual([
       "Bold Bea14 hands together, +230 a hand · made 7 of 9 contracts you declared",
