@@ -1169,9 +1169,10 @@ export class BeginnerBot implements BotPlayer {
       ) {
         const responderPoints = points(hand);
         const responderMajor = response.bid === "1hearts" || response.bid === "1spades" ? response.bid.slice(1) as Suit : undefined;
-        if (responderMajor && responderPoints >= 10 && responderPoints <= 12 && hand.filter((card) => card.suit === responderMajor).length >= 5) {
-          return `3${responderMajor}` as Bid;
-        }
+        const majorLength = responderMajor ? hand.filter((card) => card.suit === responderMajor).length : 0;
+        // Three of the major is forcing and shows exactly five, for opener to choose the game; a longer suit bids it.
+        if (responderMajor && responderPoints >= 10 && majorLength >= 6) return `4${responderMajor}` as Bid;
+        if (responderMajor && responderPoints >= 10 && majorLength === 5) return `${responderPoints >= 11 ? 3 : 2}${responderMajor}` as Bid;
         if (isBalanced(hand)) {
           if (responderPoints >= 10 && responderPoints <= 12) return "2notrump";
           if (responderPoints >= 13) return "3notrump";

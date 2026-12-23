@@ -174,6 +174,9 @@ export function readCall(tokens: readonly Token[], index: number, style: Style, 
       (transfers && ((partners[0] === "2D" && token === "2H") || (partners[0] === "2H" && token === "2S"))))) return artificial("none");
     if (own.length === 0 && partners.length >= 1 && isSuit(strain) && theirSuits.has(strain) && !ourSuits.has(strain) && rho === "P" && !naturalOverOvercall(tokens, index)) return artificial("oneRound");
   }
+  // Three of responder's own major over opener's 1NT rebid: five cards and game values, for opener to choose the game.
+  if (index % 4 === 2 && own.length === 1 && partners.length === 2 && partners[1] === "1N" && rho === "P" && openedSuit && opponents.length === 0 &&
+    /^1[HS]$/.test(own[0]!) && token === `3${own[0]![1]}`) return natural("game");
   // A new suit by responder at the second turn, after a new-suit response: one round. Above the one level the
   // fourth suit is artificial.
   const response = own[0];

@@ -154,9 +154,11 @@ function responderRebid(h: Eval, v: View, opened: Letter, response: Token, rebid
   if (strain === "N") {
     if (level === 1) {
       const longMajor = (["S", "H"] as const).find((suit) => h[suit] >= 6);
-      if (hcp >= 13 && longMajor) return game(longMajor);
+      if (hcp >= (longMajor === ownSuit ? 10 : 13) && longMajor) return game(longMajor);
       if (hcp >= 19 && h.balanced) return "4N";
-      if (hcp >= 13) return sixCard && isMajor(sixCard) ? game(sixCard) : isMajor(ownSuit) && h[ownSuit] === 5 ? `3${ownSuit}` : "3N";
+      // Forcing, with exactly five: opener chooses between four of the major and 3NT (see `openerThird`).
+      if (hcp >= 11 && isMajor(ownSuit) && h[ownSuit] === 5) return `3${ownSuit}`;
+      if (hcp >= 13) return "3N";
       if (hcp >= 11) return sixCard ? `3${sixCard}` : "2N";
       return sixCard ? `2${sixCard}` : "P";
     }

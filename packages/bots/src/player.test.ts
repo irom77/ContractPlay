@@ -2850,15 +2850,17 @@ describe("beginner bot", () => {
     expect(await bot.chooseBid(balanced, auction, "south")).toBe("2notrump");
   });
 
-  it("invites game in its five-card major with 10-12 HCP after opener rebids 1NT", async () => {
+  it("shows its five-card major with 11+ HCP after opener rebids 1NT, and signs off with 10", async () => {
     const bot = createBot({ skill: "beginner", biddingStyle: "SAYC" });
-    const fiveCardHeartInvite = hand("hearts:A", "hearts:K", "hearts:J", "hearts:2", "hearts:3", "spades:Q", "spades:2", "spades:3", "diamonds:2", "diamonds:3", "diamonds:4", "clubs:2", "clubs:3");
+    const tenPoints = hand("hearts:A", "hearts:K", "hearts:J", "hearts:2", "hearts:3", "spades:Q", "spades:2", "spades:3", "diamonds:2", "diamonds:3", "diamonds:4", "clubs:2", "clubs:3");
+    const elevenPoints = hand("hearts:A", "hearts:K", "hearts:J", "hearts:2", "hearts:3", "spades:Q", "spades:2", "spades:3", "diamonds:J", "diamonds:3", "diamonds:4", "clubs:2", "clubs:3");
     const auction = [
       { seat: "north", bid: "1clubs" as const }, { seat: "east", bid: "pass" as const },
       { seat: "south", bid: "1hearts" as const }, { seat: "west", bid: "pass" as const },
       { seat: "north", bid: "1notrump" as const }, { seat: "east", bid: "pass" as const }
     ] as const;
-    expect(await bot.chooseBid(fiveCardHeartInvite, auction, "south")).toBe("3hearts");
+    expect(await bot.chooseBid(tenPoints, auction, "south")).toBe("2hearts");
+    expect(await bot.chooseBid(elevenPoints, auction, "south")).toBe("3hearts");
   });
 
   it("makes a three-card major limit raise after opener repeats the major over 1NT", async () => {

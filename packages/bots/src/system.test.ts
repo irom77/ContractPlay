@@ -192,7 +192,15 @@ describe("system agreements", () => {
       ["KQ54.2.K432.Q432", "1H P 1S P 1N P", "P"],
       ["KQ654.2.K432.432", "1H P 1S P 1N P", "2S"],
       ["KQJ654.2.K432.A2", "1H P 1S P 1N P", "4S"],
-      ["KQJ654.2.K432.32", "1H P 1S P 1N P", "2S"]
+      ["KQJ654.2.K432.32", "1H P 1S P 1N P", "2S"],
+      // Three of the major is forcing with exactly five; a six-card suit bids game itself, and 10 points with five stop.
+      ["KQ654.2.KJ32.J32", "1H P 1S P 1N P", "2S"],
+      ["KQ654.2.KJ32.Q32", "1H P 1S P 1N P", "3S"],
+      ["KQ654.32.AJ3.Q32", "1H P 1S P 1N P", "3S"],
+      ["AQ654.2.AK32.Q32", "1H P 1S P 1N P", "3S"],
+      ["KQJ654.2.K432.J2", "1H P 1S P 1N P", "4S"],
+      ["K32.AQ542.K32.32", "1H P 1S P 1N P 3S P", "4S"],
+      ["K2.AQ542.K32.432", "1H P 1S P 1N P 3S P", "3N"]
     ]);
   });
 
@@ -235,7 +243,7 @@ describe("system agreements", () => {
       ["2.AQ54.K32.AKJ32", "1C P 1S P", "2H"],
       ["K2.Q754.K32.5432", "1C P 1H P 1N P", "P"],
       ["K2.AQ754.432.K32", "1C P 1H P 1N P", "3H/3H/3H/2C", "3H/3H/3H/2D"],
-      ["K2.AQ754.K32.K32", "1C P 1H P 1N P", "3N/3N/3N/2C", "3N/3N/3N/2D"],
+      ["K2.AQ754.K32.K32", "1C P 1H P 1N P", "3H/3H/3H/2C", "3H/3H/3H/2D"],
       ["AQ543.432.K2.AJ2", "1D P 1S P 2C P", "2H"],
       ["AQ543.432.32.432", "1D P 1S P 2C P", "2D"],
       ["Q543.K32.32.K432", "1D P 1S P 2C P", "P"],

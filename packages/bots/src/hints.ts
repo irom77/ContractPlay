@@ -595,6 +595,7 @@ function explainLaterBid(view: AuctionView, call: Contract): string {
   }
   if (mine.some(({ strain }) => strain === suit)) {
     if (isGame(call)) return `Game in ${suit}: a long, self-sufficient suit. To play.`;
+    if (jump > 0 && view.forcing === "game" && partners.at(-1)!.strain === "notrump") return `Jump to three of the major over 1NT: exactly five ${suit} and ${view.passedHand ? "11" : "11+"} points.${forcingText.game} Opener chooses 4${suit === "hearts" ? "♥" : "♠"} with three-card support, otherwise 3NT.`;
     return jump > 0
       ? `Jump rebid of ${suit}: six or more cards and extra values. Invites game.`
       : `Rebids ${suit}: nothing new to show, often with extra length in the suit.`;

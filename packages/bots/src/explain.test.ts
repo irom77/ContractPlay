@@ -175,6 +175,17 @@ describe("explanations of the calls hints recommend", () => {
     expect(explain("1S P 1N", "2/1")).toContain("except with a light opening");
   });
 
+  it("explains three of responder's major over opener's 1NT as the bots play it", () => {
+    for (const text of ["1H P 1S P 1N P 3S", "1C P 1S P 1N P 3S", "P P 1H P 1S P 1N P 3S"]) {
+      expect(explain(text), text).toMatch(/exactly five spades and 11.*points.*Forcing to game/);
+      const auction = calls(text);
+      expect(meaningOf(auction, auction.length - 1, "SAYC"), text).toMatchObject({ artificial: false, forcing: "game" });
+    }
+    expect(explain("1C P 1H P 1N P 3H")).toContain("exactly five hearts");
+    // Opener's own jump rebid still invites.
+    expect(explain("1H P 1S P 3H")).toContain("six or more cards");
+  });
+
   it("allows for a two-card club suit after a forcing 1NT", () => {
     expect(explain("1H P 1N P 2C", "2/1")).toContain("usually three or more clubs");
     expect(explain("1H P 1N P 2C")).toContain("New suit: three or more clubs");

@@ -1,5 +1,5 @@
 import { SEATS, SUITS, cardId, type Card, type PlayContext, type PublicBid, type Seat, type Suit } from "@contractplay/core";
-import { createView, isGame, isSuit, levelOf, rank, type Letter, type Style } from "./auction.js";
+import { createView, isGame, isMajor, isSuit, levelOf, rank, type Letter, type Style } from "./auction.js";
 import { hiddenFacts, visibleSeat, type Layout } from "./dd/layouts.js";
 import { shownBy } from "./inference.js";
 import { readCall } from "./reading.js";
@@ -111,6 +111,7 @@ export function auctionBounds(auction: readonly PublicBid[], seat: Seat, style: 
       if (token === "P" && !forcingRebid && !isGame(rebid)) add("respond-again-pass", [0, jumpRebid ? 9 : 12]);
       else if (!jumpRebid && !forcingRebid && !newMinor && strain === openedSuit && level === 2 && jump === 0) add("respond-preference", [0, 11]);
       else if (!jumpRebid && !forcingRebid && isSuit(strain) && strain === response[1] && level === 2 && jump === 0) add("respond-rebid-suit", [0, 11]);
+      else if (rebid === "1N" && isMajor(response[1]!) && token === `3${response[1]}`) add("respond-five-card-major", [10, 37], { [SUIT[strain as Letter]]: [5, 5] });
       else if (!jumpRebid && !forcingRebid && token === "2N") add("respond-2N-invite", [9, 13]);
       else if (!jumpRebid && !forcingRebid && isSuit(strain) && named.has(strain) && level === 3 && !isGame(token) && readCall(tokens, index, style, v.iPassed).forcing === "none") add("respond-invite", [8, 13]);
       continue;
