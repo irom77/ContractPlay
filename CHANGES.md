@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.74 - 2026-12-23
+
+- **Take back** is now a button right beside the game menu (☰), at solo and online tables, so it takes one tap instead of two. It is dimmed when there is nothing you can take back, and is no longer listed in the menu.
+
 ## 0.1.73 - 2026-12-23
 
 - After an opening bid, a 1♥ or 1♠ response and opener's 1NT rebid, bots and hints now agree on what responder's major shows. Three of the major is exactly five cards with 11 or more points and forces to game; opener picks four of the major with three-card support, otherwise 3NT. With six cards and 10 or more points, responder bids game directly, and with five cards and only 10 points stops in two. Before, 3♠ was also bid on 10 points or a six-card suit, and was explained as an invitation. Expert still uses checkback instead after a minor-suit opening.

@@ -216,7 +216,7 @@ const onlineScreens: readonly PreviewScreen[] = [
     }
   },
   {
-    id: "game-menu", title: "Game menu", detail: "Mid-hand with the menu open: back to the lobby, recent hands, seating (read-only until the hand ends, with Back to the table), take back your last card, lay the cards in a line instead of a fan, bid with one tap instead of confirming each call, cancel the hand, or leave.",
+    id: "game-menu", title: "Game menu", detail: "Mid-hand with the menu open: back to the lobby, recent hands, seating (read-only until the hand ends, with Back to the table), lay the cards in a line instead of a fan, bid with one tap instead of confirming each call, cancel the hand, or leave.",
     build: () => ({ ...playUntilView({ east: "Alex" }, "east", moment(["east"], 2)), menuOpen: true })
   },
   {
@@ -454,7 +454,7 @@ export const soloScreens: readonly PreviewScreen[] = [
     build: () => solo(soloGame(8, (game) => game.completedTricks.length >= 6 && game.currentTrick.length === 0 && ["north", "south"].includes(game.currentActor)), { userSeat: "north", claiming: true })
   },
   {
-    id: "solo-menu", title: "Solo: game menu", detail: "Mid-hand with the menu open, as at an online table: claim, take back, auto play, then settings, one-tap bidding, the rubber, recent hands, and dealing again.",
+    id: "solo-menu", title: "Solo: game menu", detail: "Mid-hand with the menu open, as at an online table: claim, auto play, then settings, one-tap bidding, the rubber, recent hands, and dealing again.",
     build: () => solo(soloGame(8, moment(["north", "south"], 2)), { userSeat: "north", menuOpen: true })
   },
   {

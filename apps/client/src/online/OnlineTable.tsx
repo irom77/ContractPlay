@@ -13,6 +13,7 @@ import { retainHandHistory } from "../handHistoryRetention.js";
 import { GameMenu, type GameMenuItem } from "../table/GameMenu.js";
 import { FullscreenButton, useFullscreen } from "../table/FullscreenButton.js";
 import { ReloadButton } from "../table/ReloadButton.js";
+import { TakeBackButton } from "../table/TakeBackButton.js";
 import { FORCED_PLAY_MS, forcedPlayEnabled } from "../table/forcedPlay.js";
 import { browserStorage, loadHandLayout, saveHandLayout } from "../table/handLayout.js";
 import { loadConfirmCalls, saveConfirmCalls } from "../table/confirmCalls.js";
@@ -133,7 +134,7 @@ function queueOwnerSeats(view: TableViewData): Seat[] {
 
 /**
  * Whether `yourSeat` has a call or card the service would let them take back: their most recent decision,
- * with only bots (or stand-ins) acting since. Mirrors the service's rule so the menu entry is enabled only when it works.
+ * with only bots (or stand-ins) acting since. Mirrors the service's rule so the button is enabled only when it works.
  */
 function canTakeBack(game: PublicGame, seats: TableViewData["seats"], yourSeat: Seat, auctionLocked: boolean): boolean {
   const mine = seats[yourSeat];
@@ -797,11 +798,6 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
       ...(view.canProposeSwap ? [{ id: "swap-seats", label: "Swap seats with partner", disabled: status !== "open",
         title: "Ask your partner to trade seats and hands with you", onSelect: () => send({ type: "proposeSeatSwap" }) }] : []),
       settingsItem,
-      {
-        id: "take-back", label: "Take back", disabled: inputDisabled || !canTakeBack(game, view.seats, yourSeat, !!view.auctionLocked),
-        title: "Undo your last call or card, and any bot play since, to choose again",
-        onSelect: () => { if (!inputDisabled) { setWaiting(true); setQueued(undefined); takeBackSent.current = true; send({ type: "takeBack" }); } }
-      },
       ...(live && !standIn ? [{ id: "auto-play", label: "Auto play this hand", disabled: status !== "open",
         title: "A bot makes your calls and plays your cards until this hand ends, then you play again" + (view.scoring === "rubber" ? ". AutoPlay can reduce your rating weight above 5 HCP." : ""), onSelect: () => {
           send({ type: "autoPlay" });
@@ -868,7 +864,10 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, onRecentHands, ide
             hintedCards={visiblePlayHint?.cardIds}
             explainCall={explainCallFor(game)}
             matchScore={score}
-            tools={<><GameMenu items={menuItems} defaultOpen={menuOpen} /><span className="table-tools-icons"><FullscreenButton fullscreen={fullscreen} onToggle={toggleFullscreen} /><ReloadButton /></span></>}
+            tools={<><div className="table-tools-icons"><GameMenu items={menuItems} defaultOpen={menuOpen} />
+              <TakeBackButton disabled={inputDisabled || !canTakeBack(game, view.seats, yourSeat, !!view.auctionLocked)}
+                title="undo your last call or card, and any bot play since, to choose again"
+                onTakeBack={() => { setWaiting(true); setQueued(undefined); takeBackSent.current = true; send({ type: "takeBack" }); }} /></div><span className="table-tools-icons"><FullscreenButton fullscreen={fullscreen} onToggle={toggleFullscreen} /><ReloadButton /></span></>}
             overlay={<>
               {view.session ? <p className="session-progress" role="status">{sessionLabel(view.session)}</p> : null}
               {asking && (canAsk || replying) ? <Agreements key={view.revision} defenders={defenders} selected={selected} request={selected ? undefined : view.agreement}

@@ -48,6 +48,7 @@ import { createClientPersistenceAdapter } from "./platformPersistence.js";
 import { isNativeClient, openHandFiles, savePbnFile } from "./nativeFiles.js";
 import { FullscreenButton, useFullscreen } from "./table/FullscreenButton.js";
 import { ReloadButton } from "./table/ReloadButton.js";
+import { TakeBackButton } from "./table/TakeBackButton.js";
 import { createHandName, savedHandName } from "./handNames.js";
 import { aggressionOptions, botEngineOptions, cardLabel, claimRejectedText, claimText, compactCallLabel, pendingClaimText, contractText, isCallAvailable, partnerOf, samePartnership, seatNames, seats } from "./table/labels.js";
 import { TableView } from "./table/TableView.js";
@@ -1216,7 +1217,6 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     ...(online ? [{ id: "player-leaderboard", label: "Human leaderboard", title: "View online human player ratings", onSelect: () => { location.hash = "#/players"; } }] : []),
     ...(defenders.length && !pickingClaim ? [{ id: "agreements", label: "Ask about leads and carding", onSelect: () => game && setAskingAt({ game }) }] : []),
     ...(claimSeat !== undefined && !soloClaimPending && !pickingClaim ? [{ id: "claim", label: "Claim", title: "Claim some or all of the remaining tricks", onSelect: () => setClaimPickedAt(game) }] : []),
-    { id: "take-back", label: "Take back", disabled: !game || game.history.cursor === 0, title: "Undo the last call or card to choose again", onSelect: takeBack },
     ...(handLive && !botsFinishing ? [{ id: "auto-play", label: "Auto play this hand",
       title: "A bot makes your calls and plays your cards until this hand ends, then you play again", onSelect: () => setBotsFinishHandId(currentHandId) }] : []),
     ...(benchmarkPractice ? [] : [{ id: "settings", label: "Settings", title: "Scoring, deal, cards, bidding, and hints", onSelect: () => setDialog("settings") }]),
@@ -1236,7 +1236,10 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     ])
   ];
   const tableTools = <>
-    <GameMenu items={menuItems} defaultOpen={preview?.menuOpen ?? false} />
+    <div className="table-tools-icons">
+      <GameMenu items={menuItems} defaultOpen={preview?.menuOpen ?? false} />
+      {isReviewing ? null : <TakeBackButton disabled={!game || game.history.cursor === 0} title="undo the last call or card to choose again" onTakeBack={takeBack} />}
+    </div>
     <span className="table-tools-icons">{fullscreenButton}</span>
   </>;
 

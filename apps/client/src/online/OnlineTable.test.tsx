@@ -1323,6 +1323,7 @@ describe("OnlineTable connection", () => {
     });
     const menu = () => screen.getByRole("group", { name: "Game menu", hidden: true });
     const item = (name: string) => within(menu()).getByRole("button", { name, hidden: true }) as HTMLButtonElement;
+    const takeBackButton = () => screen.getByRole("button", { name: "Take back" }) as HTMLButtonElement;
 
     it("is collapsed by default and opens from its toggle", async () => {
       const user = userEvent.setup();
@@ -1478,26 +1479,25 @@ describe("OnlineTable connection", () => {
       const user = userEvent.setup();
       const service = setup();
       service.push(live(newGame()));
-      expect(item("Take back").disabled).toBe(true);
+      expect(takeBackButton().disabled).toBe(true);
       const afterBots = apply(newGame(), { type: "bid", seat: "north", bid: "1clubs" }, { type: "bid", seat: "east", bid: "pass" }, { type: "bid", seat: "south", bid: "pass" });
       service.push(live(afterBots, { revision: 4 }));
-      expect(item("Take back").disabled).toBe(false);
-      await user.click(screen.getByLabelText("Game menu", { selector: "summary" }));
-      await user.click(item("Take back"));
+      expect(takeBackButton().disabled).toBe(false);
+      await user.click(takeBackButton());
       expect(service.sent.at(-1)).toEqual({ type: "takeBack" });
-      expect(item("Take back").disabled).toBe(true);
+      expect(takeBackButton().disabled).toBe(true);
       const humanEast = { ...seatedNorth, east: human("Ann") };
       service.push(live(afterBots, { revision: 5, seats: humanEast }));
-      expect(item("Take back").disabled).toBe(true);
+      expect(takeBackButton().disabled).toBe(true);
     });
 
     it("stops offering Take back for a call once the auction is locked", () => {
       const service = setup();
       const dummy = { yourSeat: "south" as const, seats: { ...seatedNorth, south: human("Sue") } };
       service.push(live(oneNoTrump(), dummy));
-      expect(item("Take back").disabled).toBe(false);
+      expect(takeBackButton().disabled).toBe(false);
       service.push(live(playOne(oneNoTrump()), { ...dummy, revision: 4, auctionLocked: true }));
-      expect(item("Take back").disabled).toBe(true);
+      expect(takeBackButton().disabled).toBe(true);
     });
 
     it("offers the host Cancel this hand, and leaves only once the service frees the seat", async () => {
@@ -1538,7 +1538,7 @@ describe("OnlineTable connection", () => {
       const service = setup();
       const game = forcedForNorth();
       service.push(live(game, { revision: 21, game: publicGame(game, ["north", "south"]) }));
-      fireEvent.click(item("Take back"));
+      fireEvent.click(takeBackButton());
       expect(service.sent).toEqual([{ type: "takeBack" }]);
       service.push(live(game, { revision: 22, game: publicGame(game, ["north", "south"]) }));
       act(() => { vi.advanceTimersByTime(2000); });
@@ -1675,8 +1675,7 @@ describe("OnlineTable connection", () => {
         service.push(live(westToPlay, { revision: 15, game: publicGame(westToPlay, ["north", "south"]) }));
         fireEvent.click(screen.getAllByRole("button", { name: /^Queue / })[0]!);
         expect(screen.getAllByRole("button", { name: /^Unqueue / })).toHaveLength(1);
-        fireEvent.click(screen.getByLabelText("Game menu", { selector: "summary" }));
-        fireEvent.click(item("Take back"));
+        fireEvent.click(takeBackButton());
         expect(screen.queryAllByRole("button", { name: /^Unqueue / })).toHaveLength(0);
       });
     });

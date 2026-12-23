@@ -69,6 +69,8 @@ const menuToggle = () => screen.getByLabelText("Game menu", { selector: "summary
 /** Items currently offered in the game menu, open or not. */
 const menuItem = (name: string) => within(screen.getByRole("group", { name: "Game menu", hidden: true })).queryByRole("button", { name, hidden: true }) as HTMLButtonElement | null;
 
+const takeBackButton = () => screen.getByRole("button", { name: "Take back" }) as HTMLButtonElement;
+
 /** Opens the game menu's entry `name` (Settings, Scores, Recent hands, About ContractPlay, ...). */
 function chooseMenu(name: string) {
   fireEvent.click(menuToggle());
@@ -346,8 +348,9 @@ describe("bridge table", () => {
 
     expect(container.querySelector(".hand-zone .cards-row")).toBeTruthy();
     expect(within(table).getByRole("switch", { name: "Hints" })).toBeTruthy();
-    // As at an online table, Take back lives in the game menu, and there is no Redo.
-    expect(menuItem("Take back")).toBeTruthy();
+    // As at an online table, Take back sits beside the game menu, not in it, and there is no Redo.
+    expect(takeBackButton().closest(".table-tools")).toBeTruthy();
+    expect(menuItem("Take back")).toBeNull();
     expect(screen.queryByRole("button", { name: /Redo/, hidden: true })).toBeNull();
     expect(container.querySelector("h1, header, footer, .hand-zone h2, .hand-zone h3, .table-status h2")).toBeNull();
   });
@@ -472,11 +475,11 @@ describe("bridge table", () => {
     expect(menu.closest("details")!.classList.contains("game-menu")).toBe(true);
     // The hand's actions first, then this device's settings and hands, and dealing again apart at the end.
     expect(within(menu).getAllByRole("button", { hidden: true }).map((button) => button.textContent))
-      .toEqual(["Back to lobby", "Human leaderboard", "Take back", "Auto play this hand", "Settings", "Scores", "Recent hands", "Feedback", "About ContractPlay", "Deal a new hand"]);
+      .toEqual(["Back to lobby", "Human leaderboard", "Auto play this hand", "Settings", "Scores", "Recent hands", "Feedback", "About ContractPlay", "Deal a new hand"]);
     chooseMenu("Human leaderboard");
     expect(location.hash).toBe("#/players");
     location.hash = "";
-    expect(menuItem("Take back")!.disabled).toBe(true);
+    expect(takeBackButton().disabled).toBe(true);
     expect(menuItem("Deal a new hand")!.classList.contains("menu-danger")).toBe(true);
 
     chooseMenu("Settings");
@@ -681,7 +684,7 @@ describe("bridge table", () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(500); });
     expect(loadSoloData(window.localStorage).currentGame!.currentTrick).toHaveLength(1);
 
-    chooseMenu("Take back");
+    fireEvent.click(takeBackButton());
     await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
     expect(loadSoloData(window.localStorage).currentGame!.currentTrick).toHaveLength(0);
     expect(screen.getAllByRole("button", { name: /^Play / }).length).toBeGreaterThan(0);
@@ -1973,16 +1976,16 @@ describe("bridge table", () => {
     expect(screen.getAllByRole("listitem")[0]?.textContent).toBe("North1 clubs");
   });
 
-  it("takes back the most recent action from the game menu", async () => {
+  it("takes back the most recent action with one click beside the game menu", async () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole("button", { name: "Start a new hand" }));
-    expect(menuItem("Take back")!.disabled).toBe(true);
+    expect(takeBackButton().disabled).toBe(true);
     await makeCall(user, "1clubs");
-    chooseMenu("Take back");
+    fireEvent.click(takeBackButton());
     expect(screen.getByText("North to bid")).toBeTruthy();
     expect(screen.queryByText("North1 clubs")).toBeNull();
-    expect(menuItem("Take back")!.disabled).toBe(true);
+    expect(takeBackButton().disabled).toBe(true);
   });
 
   it("opens and reviews recent hands from the start screen when no hand is in progress", async () => {
