@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.78 - 2026-12-23
+
+- **Ask about leads and carding** is now a button beside **Take back**, at solo and online tables, instead of an entry in the game menu (☰). When you play the declaring side it appears after the opening lead and stays until play ends, dimmed while the defenders play or a claim is waiting. Online, a defender asked to explain partner's play sees the same button in gold, to reopen the question after closing it.
+
 ## 0.1.77 - 2026-12-23
 
 - In **Recent hands**, **Your partners** and **Your opponents** start closed, each with its number of players. Tap one to see your results.

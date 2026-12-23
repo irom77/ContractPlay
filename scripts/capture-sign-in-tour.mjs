@@ -25,9 +25,11 @@ const slides = [
     await page.locator("button.seat-auction-call").first().click();
   } },
   { file: "declaring", mock: 19 },
-  // Preview 22 opens on the claim dialog after a finished trick: close it, then lay the last trick out.
+  // Preview 22 opens on the claim dialog after a finished trick: close it (hiding the preview controls, a click outside
+  // it, may have done so already), then lay the last trick out.
   { file: "last-trick", mock: 22, prepare: async (page) => {
-    await page.getByRole("button", { name: "Cancel" }).click();
+    const cancel = page.getByRole("button", { name: "Cancel" });
+    if (await cancel.count()) await cancel.click();
     await page.locator(".last-trick-button").click();
   } },
   { file: "auto-play", mock: 21 },

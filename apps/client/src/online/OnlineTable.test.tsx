@@ -837,6 +837,7 @@ describe("OnlineTable play", () => {
 
   describe("claims and agreements", () => {
     const menuItem = (name: string) => within(screen.getByRole("group", { name: "Game menu", hidden: true })).queryByRole("button", { name, hidden: true }) as HTMLButtonElement | null;
+    const askButton = () => screen.queryByRole("button", { name: "Ask about leads and carding" }) as HTMLButtonElement | null;
     const humanDefenders = { north: human("Bob"), east: human("Ann"), south: bot, west: human("Cy") };
     it("confirms a highlighted lead before sending its card", async () => {
       const user = userEvent.setup();
@@ -854,8 +855,8 @@ describe("OnlineTable play", () => {
       const service = setup();
       const game = playCards(oneNoTrump(), 1);
       service.push(inHand(game, ["north", "south"], { revision: 13, seats: humanDefenders }));
-      await user.click(screen.getByLabelText("Game menu", { selector: "summary" }));
-      await user.click(menuItem("Ask about leads and carding")!);
+      expect(menuItem("Ask about leads and carding")).toBeNull();
+      await user.click(askButton()!);
       await user.click(screen.getByRole("button", { name: /Ask West about East/ }));
       expect(service.sent).toEqual([{ type: "askAgreement", revision: 13, defender: "east" }]);
       service.push(inHand(game, ["north", "south"], { revision: 15, seats: humanDefenders,
@@ -863,6 +864,32 @@ describe("OnlineTable play", () => {
       expect(screen.getByText(/High encourages/)).toBeTruthy();
       await user.click(screen.getByRole("button", { name: "Close" }));
       expect(screen.queryByText(/High encourages/)).toBeNull();
+    });
+
+    it("keeps declarer's button beside the menu from the opening lead, dimmed while the defenders play", () => {
+      const service = setup();
+      service.push(inHand(oneNoTrump(), ["north"], { revision: 12, seats: humanDefenders }));
+      expect(askButton()).toBeNull();
+      service.push(inHand(playCards(oneNoTrump(), 1), ["north", "south"], { revision: 13, seats: humanDefenders }));
+      expect(askButton()!.closest(".table-tools")).toBeTruthy();
+      expect(askButton()!.disabled).toBe(false);
+      service.push(inHand(playCards(oneNoTrump(), 2), ["north", "south"], { revision: 14, seats: humanDefenders }));
+      expect(askButton()!.disabled).toBe(true);
+      service.push(inHand(playCards(oneNoTrump(), 1), ["north", "south"], { revision: 15, seats: humanDefenders, claim: { seat: "north", tricks: 13, waitingOn: ["east", "west"], madeAt: 15 } }));
+      expect(askButton()!.disabled).toBe(true);
+      service.push(inHand(playCards(oneNoTrump(), 1), ["west", "south"], { revision: 16, yourSeat: "west", seats: humanDefenders }));
+      expect(askButton()).toBeNull();
+    });
+
+    it("lets a defender who closed the question reopen it from the button", async () => {
+      const user = userEvent.setup();
+      const service = setup();
+      service.push(inHand(playCards(oneNoTrump(), 1), ["west", "south"], { revision: 14, yourSeat: "west", seats: humanDefenders,
+        agreement: { asker: "north", defender: "east", responder: "west" } }));
+      await user.click(screen.getByRole("button", { name: "Close" }));
+      expect(screen.queryByLabelText("Partnership agreements")).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Explain leads and carding" }));
+      expect(screen.getByLabelText("Partnership agreements")).toBeTruthy();
     });
 
     it("lets the requested defender explain their agreements", async () => {

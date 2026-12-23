@@ -49,6 +49,7 @@ h2, h3 { font-family: Georgia, serif; font-weight: 500; }
 .secondary-button:disabled { opacity: .4; cursor: not-allowed; }
 .icon-button { display: grid; width: max(34px, calc(5.4 * var(--u))); height: max(34px, calc(5.4 * var(--u))); place-items: center; border: 1px solid rgba(255, 255, 255, .2); border-radius: 8px; padding: 0; background: rgba(8, 28, 24, .55); color: var(--ink); cursor: pointer; list-style: none; }
 .table-tools .icon-button { width: 34px; height: 34px; }
+.agreements-button.replying { border-color: var(--gold); color: var(--gold); }
 .icon-button::-webkit-details-marker { display: none; }
 .icon-button:disabled { opacity: .4; cursor: not-allowed; }
 .icon-button:hover:not(:disabled), .table-menu[open] > .icon-button, .icon-button[aria-pressed="true"] { border-color: var(--gold); color: var(--gold); }
@@ -66,7 +67,7 @@ h2, h3 { font-family: Georgia, serif; font-weight: 500; }
 .hud-side { color: var(--muted); font-size: var(--text-s); font-weight: 700; letter-spacing: .08em; line-height: 1; }
 .trick-count b { color: var(--gold); font-size: var(--text-m); font-weight: 800; line-height: 1.15; }
 .match-score span { color: var(--ink); font-size: var(--text-s); font-weight: 600; opacity: .85; }
-/* The tools corner (top left): the game menu and take back, over full screen and reload. */
+/* The tools corner (top left): the game menu, take back, and (declaring) the leads and carding question, over full screen and reload. */
 .table-tools { top: calc(1.5 * var(--u)); left: calc(2 * var(--u)); flex-direction: column; align-items: flex-start; }
 .table-tools-row { display: flex; align-items: center; gap: var(--u); }
 .table-tools-icons { display: flex; gap: var(--u); }
@@ -847,7 +848,8 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
    stepped to fill that box (a hand of four suits is 4 card widths, 3 gaps, and 9 steps: 42u plus 9 steps):
    - the hints corner (bottom right, or bottom left when dummy is on the right) takes --hint-room beside the bottom hand;
    - a dummy at a side seat is a column of 8.2u cards stepped 2.7u, as wide as its longest suit (--dummy-span);
-   - the tools corner (top left) has the menu and Take back above full screen and Reload: two buttons, --tools-room wide;
+   - the tools corner (top left) has the menu and Take back above full screen and Reload: two buttons, --tools-room wide,
+     or three while the leads and carding button is there;
    - the status corner (top right) is capped at 25u wide (longer status text wraps), so a hand along the top ends 28u in. */
 .online-table .table-surface {
   --hint-room: max(120px, calc(17 * var(--u)));
@@ -855,6 +857,7 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
   --side-dummy: calc((2 + 8.2 * .7 + 1.5) * var(--u) + (var(--dummy-span, 1) - 1) * 2.7 * var(--u));
   --bottom-left: var(--hint-room); --bottom-right: var(--hint-room);
 }
+.online-table .table-surface:has(.agreements-button) { --tools-room: max(calc(2 * max(34px, calc(5.4 * var(--u))) + 5 * var(--u)), calc(102px + 5 * var(--u))); }
 .online-table .dummy-on-left { --bottom-left: var(--side-dummy); }
 .online-table .dummy-on-right { --bottom-left: var(--hint-room); --bottom-right: var(--side-dummy); }
 .online-table .pos-bottom.has-fixed-hand { right: var(--bottom-right); left: var(--bottom-left); transform: none; }

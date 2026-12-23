@@ -49,6 +49,7 @@ import { createClientPersistenceAdapter } from "./platformPersistence.js";
 import { isNativeClient, openHandFiles, savePbnFile } from "./nativeFiles.js";
 import { FullscreenButton, useFullscreen } from "./table/FullscreenButton.js";
 import { ReloadButton } from "./table/ReloadButton.js";
+import { AgreementsButton } from "./table/AgreementsButton.js";
 import { TakeBackButton } from "./table/TakeBackButton.js";
 import { createHandName, savedHandName } from "./handNames.js";
 import { aggressionOptions, botEngineOptions, cardLabel, claimRejectedText, claimText, compactCallLabel, pendingClaimText, contractText, isCallAvailable, partnerOf, samePartnership, seatNames, seats } from "./table/labels.js";
@@ -541,6 +542,10 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   const soloClaimPending = !!soloClaim && soloClaim.game === game && claimSeat !== undefined;
   const [askingAt, setAskingAt] = useState<{ game: GameState; play?: TrickCard }>();
   const defenders = game && canShowHand && playAgainstBots && !soloClaimPending ? explainableDefenders(game) : [];
+  // The button stays put, dimmed, while the defenders play.
+  const showAgreements = !isReviewing && playAgainstBots && !botsFinishing && game?.phase === "play" &&
+    !!game.contract && samePartnership(userSeat, game.contract.declarer) &&
+    (game.completedTricks.length > 0 || game.currentTrick.length > 0);
   const asking = defenders.length > 0 && !!game && askingAt?.game === game;
   const pickingClaim = !!game && claimPickedAt === game && claimSeat !== undefined && !soloClaimPending;
 
@@ -1221,7 +1226,6 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   ] : [
     ...(benchmarkPractice && onExitBenchmarkPractice ? [{ id: "benchmark-return", label: "Return to benchmark replay", onSelect: onExitBenchmarkPractice }] : []),
     ...(online ? [{ id: "online", label: "Back to lobby", title: "Go to the online lobby; this hand is kept for later", onSelect: goOnline }] : []),
-    ...(defenders.length && !pickingClaim ? [{ id: "agreements", label: "Ask about leads and carding", onSelect: () => game && setAskingAt({ game }) }] : []),
     ...(claimSeat !== undefined && !soloClaimPending && !pickingClaim ? [{ id: "claim", label: "Claim", title: "Claim some or all of the remaining tricks", onSelect: () => setClaimPickedAt(game) }] : []),
     ...(handLive && !botsFinishing ? [{ id: "auto-play", label: "Auto play this hand",
       title: "A bot makes your calls and plays your cards until this hand ends, then you play again", onSelect: () => setBotsFinishHandId(currentHandId) }] : []),
@@ -1246,6 +1250,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     <div className="table-tools-icons">
       <GameMenu items={menuItems} defaultOpen={preview?.menuOpen ?? false} />
       {isReviewing ? null : <TakeBackButton disabled={!game || game.history.cursor === 0} title="undo the last call or card to choose again" onTakeBack={takeBack} />}
+      {showAgreements ? <AgreementsButton disabled={!defenders.length || pickingClaim} onOpen={() => game && setAskingAt({ game })} /> : null}
     </div>
     <span className="table-tools-icons">{fullscreenButton}</span>
   </>;

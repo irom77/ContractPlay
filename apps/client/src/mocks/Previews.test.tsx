@@ -216,6 +216,10 @@ const expectations: Record<string, () => Promise<void> | void> = {
     expect(eligible).toHaveLength(2);
     await user.click(eligible[0]!);
     expect(screen.getByText(/No fixed lead or signal agreements/)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    // The button beside the menu asks the general question.
+    await user.click(screen.getByRole("button", { name: "Ask about leads and carding" }));
+    expect(screen.getByRole("dialog", { name: "Leads and carding" })).toBeTruthy();
   },
   "solo-bot-declares": () => {
     // South plays for their bot partner: North's declaring hand at the bottom, South's own across the table as dummy.
@@ -246,9 +250,10 @@ const expectations: Record<string, () => Promise<void> | void> = {
     const menu = screen.getByRole("group", { name: "Game menu" });
     expect(menu.closest("details")!.open).toBe(true);
     expect(within(menu).getAllByRole("button").map((button) => button.textContent)).toEqual(
-      ["Back to lobby", "Ask about leads and carding", "Claim", "Auto play this hand", "Settings", "Scores", "Feedback", "About ContractPlay", "Deal a new hand"]);
-    // Take back sits beside the menu.
+      ["Back to lobby", "Claim", "Auto play this hand", "Settings", "Scores", "Feedback", "About ContractPlay", "Deal a new hand"]);
+    // Take back and the leads and carding question sit beside the menu.
     expect(screen.getByRole("button", { name: "Take back" }).closest(".table-tools")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Ask about leads and carding" }).closest(".table-tools")).toBeTruthy();
     expect(document.querySelector(".history-controls")).toBeNull();
   },
   "solo-settings": () => {

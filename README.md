@@ -189,7 +189,7 @@ If the browser solver runs out of time, the bot decides on the layouts solved so
 
 ## Leads and carding
 
-When playing your hand or dummy as declarer, click a gold-outlined card in the current or last trick. Confirm to ask about that play, or use **Ask about leads and carding** in the game menu for a general question. Their partner replies privately about agreements, including signals and discards. You may close and reopen the question until you play. Bots answer automatically. Under [Law 20F2](https://www.worldbridge.org/wp-content/uploads/2020/02/2017LawsofDuplicateBridge-gender_neutral_1.pdf#page=28), defenders cannot consult partner during play.
+When playing your hand or dummy as declarer, click a gold-outlined card in the current or last trick. Confirm to ask about that play, or use the **Ask about leads and carding** button (a speech bubble beside Take back, dimmed while the defenders play) for a general question. Their partner replies privately about agreements, including signals and discards. You may close and reopen the question until you play. Bots answer automatically. Under [Law 20F2](https://www.worldbridge.org/wp-content/uploads/2020/02/2017LawsofDuplicateBridge-gender_neutral_1.pdf#page=28), defenders cannot consult partner during play.
 
 ## Online tables
 

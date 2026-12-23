@@ -13,6 +13,7 @@ import { retainHandHistory } from "../handHistoryRetention.js";
 import { GameMenu, type GameMenuItem } from "../table/GameMenu.js";
 import { FullscreenButton, useFullscreen } from "../table/FullscreenButton.js";
 import { ReloadButton } from "../table/ReloadButton.js";
+import { AgreementsButton } from "../table/AgreementsButton.js";
 import { TakeBackButton } from "../table/TakeBackButton.js";
 import { FORCED_PLAY_MS, forcedPlayEnabled } from "../table/forcedPlay.js";
 import { browserStorage, loadHandLayout, saveHandLayout } from "../table/handLayout.js";
@@ -771,6 +772,9 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
     const defenders = actingSeat && !pendingClaim ? explainableDefenders(game) : [];
     const replying = !standIn && view.agreement?.responder === yourSeat && !view.agreement.answer;
     const canAsk = defenders.length > 0 && !pickingClaim;
+    // Declarer's button stays put, dimmed, while the defenders play.
+    const showAgreements = replying || (live && !standIn && game.phase === "play" && !!game.contract &&
+      cardDecider(game, view.seats, game.contract.declarer) === yourSeat && (game.completedTricks.length > 0 || game.currentTrick.length > 0));
     const selected = askingAt?.revision === view.revision ? askingAt.play : undefined;
     const selectCard = (play: TrickCard) => {
       const previous = view.agreement;
@@ -784,8 +788,6 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
     };
     const menuItems: GameMenuItem[] = [
       { id: "lobby", label: "Back to lobby", onSelect: onLeave, title: "Keep your seat and return to the lobby" },
-      ...(canAsk || replying ? [{ id: "agreements", label: replying ? "Explain leads and carding" : "Ask about leads and carding",
-        disabled: inputDisabled, onSelect: () => setAskingAt({ revision: view.revision }) }] : []),
       ...(canClaim && !pickingClaim ? [{ id: "claim", label: "Claim", disabled: inputDisabled,
         title: "Claim some or all of the remaining tricks", onSelect: () => setClaimPickedAt(view.revision) }] : []),
       ...rubberItem,
@@ -864,7 +866,9 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
             tools={<><div className="table-tools-icons"><GameMenu items={menuItems} defaultOpen={menuOpen} />
               <TakeBackButton disabled={inputDisabled || !canTakeBack(game, view.seats, yourSeat, !!view.auctionLocked)}
                 title="undo your last call or card, and any bot play since, to choose again"
-                onTakeBack={() => { setWaiting(true); setQueued(undefined); takeBackSent.current = true; send({ type: "takeBack" }); }} /></div><span className="table-tools-icons"><FullscreenButton fullscreen={fullscreen} onToggle={toggleFullscreen} /><ReloadButton /></span></>}
+                onTakeBack={() => { setWaiting(true); setQueued(undefined); takeBackSent.current = true; send({ type: "takeBack" }); }} />
+              {showAgreements ? <AgreementsButton replying={replying} disabled={inputDisabled || !(canAsk || replying)}
+                onOpen={() => setAskingAt({ revision: view.revision })} /> : null}</div><span className="table-tools-icons"><FullscreenButton fullscreen={fullscreen} onToggle={toggleFullscreen} /><ReloadButton /></span></>}
             overlay={<>
               {view.session ? <p className="session-progress" role="status">{sessionLabel(view.session)}</p> : null}
               {asking && (canAsk || replying) ? <Agreements key={view.revision} defenders={defenders} selected={selected} request={selected ? undefined : view.agreement}
