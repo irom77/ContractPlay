@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.76 - 2026-12-23
+
+- **Recent hands** opens at the top, on your latest hands, instead of scrolled down to **Close**. Hands are grouped by day, newest first: the latest day is open, and you tap an earlier day to see its hands.
+
 ## 0.1.75 - 2026-12-23
 
 - The game menu (☰) is shorter: **Human leaderboard** and **Recent hands** are no longer listed at solo and online tables. Both are in the lobby: choose **Back to lobby**, which keeps your hand and your seat. While you review a saved hand, its menu still has **Recent hands** to pick another.

@@ -39,6 +39,7 @@ import {
   type Vulnerability
 } from "@contractplay/core";
 import { exportPbn } from "@contractplay/pbn";
+import { groupByDay } from "./handDays.js";
 import { newestHands, retainHandHistory } from "./handHistoryRetention.js";
 import sampleBoardSetUrl from "./fixtures/bridge-training-ruffing-short-hand-level-1.pbn?url&no-inline";
 import { deleteSavedHand, isSyncableSoloHand, loadSoloData, parseBoardSetBackup, saveSoloData, serializeBoardSetBackup, upsertBoardSetLibrary, type BoardSet, type BoardSetLibraryEntry, type OwnCharacter, type PbnMetadata, type SavedHand, type SoloData, type StorageLike } from "@contractplay/persistence";
@@ -108,6 +109,9 @@ function claimAnswerer(game: GameState, claimSeat: Seat): Seat {
 }
 
 const playedOn = (hand: SavedHand): string => new Date(hand.savedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+const playedAt = (hand: SavedHand): string => new Date(hand.savedAt).toLocaleTimeString(undefined, { timeStyle: "short" });
+/** Focuses a dialog itself as it opens: focusing its Close button would scroll a long one to the bottom. */
+const focusDialog = (element: HTMLElement | null) => element?.focus({ preventScroll: true });
 
 function reviewState(game: GameState, cursor: number): GameState {
   let state = game;
@@ -1098,10 +1102,13 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     <div className="section-heading"><h2>Recent hands</h2><span className="auction-count">{recentHands.length}</span></div>
     {dialog === "hands" && <RepeatProgress hands={soloData.completedHands.filter(hand => hand.onlineHistory?.ownerPlayerId === accountPlayerId)} />}
     {recentHands.length > 1 ? <><button className="secondary-button" type="button" onClick={() => { void downloadAllHands(); }}>Export all hands as PBN</button><p className="quiet-copy">Exports all {recentHands.length} hands currently saved here, including metadata.</p></> : null}
-    {recentHands.length ? <ul className="recent-list">{recentHands.map((hand) => <li key={hand.id}>
-      <button className="review-link" aria-label={`Review ${savedHandName(hand)}, played ${playedOn(hand)}`} onClick={() => openReview(hand)}><strong>{savedHandName(hand)}</strong><span>Played {playedOn(hand)}</span></button>
+    {/* The latest day starts open; the others open on demand. */}
+    {recentHands.length ? groupByDay(recentHands).map((day, index) => <details key={day.key} className="recent-day" open={index === 0}>
+      <summary>{day.label}<span>{day.hands.length} {day.hands.length === 1 ? "hand" : "hands"}</span></summary>
+      <ul className="recent-list" aria-label={day.label}>{day.hands.map((hand) => <li key={hand.id}>
+      <button className="review-link" aria-label={`Review ${savedHandName(hand)}, played ${playedOn(hand)}`} onClick={() => openReview(hand)}><strong>{savedHandName(hand)}</strong><span>Played {playedAt(hand)}</span></button>
       <div className="recent-actions">{canReplaySavedDeal(hand) ? <button onClick={() => replaySavedDeal(hand)} aria-label={`Play this deal again from ${savedHandName(hand)}`}>Play this deal again</button> : null}<button onClick={() => downloadHand(hand.id)} aria-label={`Export PBN of ${savedHandName(hand)}`}>Export PBN</button><button onClick={() => removeHand(hand.id)} aria-label={`Delete ${savedHandName(hand)}`}>Delete</button></div>
-    </li>)}</ul> : <p className="quiet-copy">Finished hands will be saved here for review.</p>}
+    </li>)}</ul></details>) : <p className="quiet-copy">Finished hands will be saved here for review.</p>}
     {partnerRecords.length ? <><h3>Your partners</h3><ul className="recent-list partner-results" aria-label="Your partners">{partnerRecords.map((stats) =>
       <li key={stats.partner}><div className="review-link"><strong>{castMemberName(stats.partner, ownCharacters, partnerResults)}</strong>
         <span>{partnerSummary(stats)}{stats.declared ? ` · made ${stats.made} of ${stats.declared} contracts you declared` : ""}{editedNote(stats.partner, ownCharacters, partnerResults)}</span></div></li>)}</ul></> : null}
@@ -1146,7 +1153,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       {...(feedbackScreenshot ? { screenshot: feedbackScreenshot } : {})} onClose={closeFeedback} />
     : dialog === "about" ? <AboutDialog onClose={() => setDialog(undefined)} />
     : dialog ? <div className="about-backdrop" onClick={() => setDialog(undefined)}>
-    <section className="about-dialog menu-dialog" role="dialog" aria-modal="true" aria-label={dialogTitles[dialog]} onClick={(event) => event.stopPropagation()}>
+    <section ref={focusDialog} tabIndex={-1} className="about-dialog menu-dialog" role="dialog" aria-modal="true" aria-label={dialogTitles[dialog]} onClick={(event) => event.stopPropagation()}>
       {/* Recent hands keeps its own heading, with the count of saved hands. */}
       {dialog === "hands" ? null : <h2>{dialogTitles[dialog]}</h2>}
       {dialog === "settings" ? <>
@@ -1158,7 +1165,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
           actions={<button className="secondary-button" type="button" onClick={() => { setDialog(undefined); setRubber(emptyRubber()); }}>Start a new rubber</button>} />
       </section> : null}
       {dialog === "hands" ? <>{recentHandsPanel}{pbnImportForm}</> : null}
-      <button className="primary-button" type="button" autoFocus onClick={() => setDialog(undefined)}>Close</button>
+      <button className="primary-button" type="button" onClick={() => setDialog(undefined)}>Close</button>
     </section>
   </div> : null;
 

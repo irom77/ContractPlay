@@ -607,15 +607,22 @@ describe("bridge table", () => {
     storeCurrentGame(gameAfterPlays(0), [named, legacy]);
     render(<App />);
     openRecentHands();
+    // Focusing Close instead would scroll a long list to the bottom.
+    expect(document.activeElement).toBe(screen.getByRole("dialog", { name: "Recent hands" }));
     await user.click(screen.getByText("Import a PBN deal"));
 
     const recent = screen.getByRole("region", { name: "Recent hands" });
-    const played = new Date(named.savedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+    const played = new Date(named.savedAt).toLocaleTimeString(undefined, { timeStyle: "short" });
+    // Days run newest first, with only the latest open.
+    const days = [...recent.querySelectorAll<HTMLDetailsElement>("details.recent-day")];
+    expect(days.map((day) => day.open)).toEqual([true, false]);
+    expect(within(days[0]!).getByText("Quiet Squeeze")).toBeTruthy();
     expect(within(recent).getByText("Quiet Squeeze")).toBeTruthy();
-    expect(within(recent).getByText(`Played ${played}`)).toBeTruthy();
+    expect(within(days[0]!).getByText(`Played ${played}`)).toBeTruthy();
     expect(within(recent).queryByText(/^Hand \d/)).toBeNull();
     expect(within(recent).getByRole("button", { name: /^Review Quiet Squeeze, played / })).toBeTruthy();
-    expect(within(recent).getByRole("button", { name: `Review ${handName(legacy.game.initialDeal.south)}, played ${new Date(legacy.savedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}` })).toBeTruthy();
+    await user.click(days[1]!.querySelector("summary")!);
+    expect(within(days[1]!).getByRole("button", { name: `Review ${handName(legacy.game.initialDeal.south)}, played ${new Date(legacy.savedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}` })).toBeTruthy();
   });
 
   it("shows one recent entry for the same hand cached by two accounts", () => {
