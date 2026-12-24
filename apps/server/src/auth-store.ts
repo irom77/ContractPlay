@@ -125,6 +125,12 @@ export class AuthStore {
       .bind(sessionHash, now).first<Account>();
   }
 
+  /** Moves a live session's expiry, only when it now ends by `renewBefore`; true when it moved. */
+  async renewSession(sessionHash: string, now: number, expiresAt: number, renewBefore: number): Promise<boolean> {
+    return (await this.db.prepare("UPDATE sessions SET expires_at = ? WHERE session_hash = ? AND revoked_at IS NULL AND expires_at > ? AND expires_at <= ?")
+      .bind(expiresAt, sessionHash, now, renewBefore).run()).meta.changes === 1;
+  }
+
   async revokeSession(sessionHash: string, now: number): Promise<void> {
     await this.db.prepare("UPDATE sessions SET revoked_at = ? WHERE session_hash = ?").bind(now, sessionHash).run();
   }

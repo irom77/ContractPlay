@@ -106,16 +106,57 @@ describe("authentication routes", () => {
     expect((await env.DB.prepare("SELECT * FROM sessions").all()).results).toHaveLength(1);
   });
 
-  it("rejects concurrent redemption and does not extend sessions on /me", async () => {
+  it("rejects concurrent redemption and does not extend a fresh session on /me", async () => {
     await requestLink();
     const responses = await Promise.all([callback(), callback()]);
     expect(responses.map((r) => r.status).sort()).toEqual([303, 400]);
     const value = cookie(responses.find((r) => r.status === 303)!);
     const before = await env.DB.prepare("SELECT expires_at FROM sessions").first();
-    expect((await me(value)).status).toBe(200);
+    const checked = await me(value);
+    expect(checked.status).toBe(200);
+    expect(checked.headers.get("Set-Cookie")).toBeNull();
     expect(await env.DB.prepare("SELECT expires_at FROM sessions").first()).toEqual(before);
     await env.DB.prepare("UPDATE sessions SET expires_at = ?").bind(Date.now() - 1).run();
     expect((await me(value)).status).toBe(401);
+  });
+
+  it("renews the session and its cookie for 30 days on /me once a day has passed", async () => {
+    await requestLink();
+    const value = cookie(await callback());
+    const days = (count: number) => count * 24 * 60 * 60_000;
+    const expiry = async () => Number((await env.DB.prepare("SELECT expires_at FROM sessions").first())!.expires_at);
+    // Last renewed 28 days ago.
+    await env.DB.prepare("UPDATE sessions SET expires_at = ?").bind(Date.now() + days(2)).run();
+    const now = Date.now();
+    const renewed = await me(value);
+    expect(renewed.status).toBe(200);
+    expect(cookie(renewed)).toBe(value);
+    for (const flag of ["HttpOnly", "Secure", "SameSite=Lax", "Path=/", "Max-Age=2592000"]) expect(renewed.headers.get("Set-Cookie")).toContain(flag);
+    expect(await expiry()).toBeGreaterThanOrEqual(now + days(30));
+    // Playing on the same day writes nothing more.
+    expect((await me(value)).headers.get("Set-Cookie")).toBeNull();
+  });
+
+  it("never renews an expired or signed-out session, or another device's", async () => {
+    await requestLink(); const first = cookie(await callback());
+    await env.DB.prepare("UPDATE auth_rate_limits SET last_at = 0").run();
+    await requestLink(); const second = cookie(await callback());
+    const soon = Date.now() + 60 * 60_000;
+    const secondHash = await hash(second.split("=")[1]!);
+    const expiryOfSecond = async () => (await env.DB.prepare("SELECT expires_at FROM sessions WHERE session_hash = ?").bind(secondHash).first())!.expires_at;
+    await env.DB.prepare("UPDATE sessions SET expires_at = ?").bind(soon).run();
+    expect((await me(first)).headers.get("Set-Cookie")).not.toBeNull();
+    expect(await expiryOfSecond()).toBe(soon);
+    await env.DB.prepare("UPDATE sessions SET revoked_at = ? WHERE session_hash = ?").bind(Date.now(), secondHash).run();
+    const revoked = await me(second);
+    expect(revoked.status).toBe(401);
+    expect(revoked.headers.get("Set-Cookie")).toBeNull();
+    const past = Date.now() - 1;
+    await env.DB.prepare("UPDATE sessions SET revoked_at = NULL, expires_at = ? WHERE session_hash = ?").bind(past, secondHash).run();
+    const expired = await me(second);
+    expect(expired.status).toBe(401);
+    expect(expired.headers.get("Set-Cookie")).toBeNull();
+    expect(await expiryOfSecond()).toBe(past);
   });
 
   it("signs out only the current device and clears its cookie", async () => {

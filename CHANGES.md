@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.79 - 2026-12-23
+
+- You stay signed in for as long as you keep playing. Each device's 30 days now start again whenever you open the lobby or an online table, or finish a solo hand against bots, so you need a new sign-in email only after 30 days away or after signing out.
+
 ## 0.1.78 - 2026-12-23
 
 - **Ask about leads and carding** is now a button beside **Take back**, at solo and online tables, instead of an entry in the game menu (☰). When you play the declaring side it appears after the opening lead and stays until play ends, dimmed while the defenders play or a claim is waiting. Online, a defender asked to explain partner's play sees the same button in gold, to reopen the question after closing it.

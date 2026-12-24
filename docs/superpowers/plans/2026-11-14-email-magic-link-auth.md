@@ -77,7 +77,7 @@
 
 - [x] **Step 1: Write failing endpoint tests** for email normalization, uniform success body/status for known and unknown addresses, optional guest-secret proof, same-origin callback URL, invalid/expired/replayed token rejection, session cookie flags/expiry, `/me`, and sign-out revocation.
 - [x] **Step 2: Run `pnpm --filter @contractplay/server test`** and confirm these route tests fail.
-- [x] **Step 3: Implement token and session lifecycle** using Web Crypto random values and SHA-256 hashes, a 15-minute link lifetime, and a 30-day non-sliding session lifetime. Enforce bounded bodies and conservative per-address/IP request and redemption throttles with generic outward responses.
+- [x] **Step 3: Implement token and session lifecycle** using Web Crypto random values and SHA-256 hashes, a 15-minute link lifetime, and a 30-day session lifetime (non-sliding at first; since 0.1.79 `/api/auth/me` renews it, at most once a day). Enforce bounded bodies and conservative per-address/IP request and redemption throttles with generic outward responses.
 - [x] **Step 4: Implement the mailer adapter.** Support Cloudflare Email Service when its binding and sender prerequisites are configured; otherwise use a configured provider adapter and secret. A send failure must not expose account existence and must leave only a short-lived unusable request record.
 - [x] **Step 5: Add the four routes to `index.ts`** with origin validation on callback and cookie-auth routes; set and clear an opaque HttpOnly, Secure, SameSite=Lax app-origin cookie (allow non-Secure only for localhost development).
 - [x] **Step 6: Run `pnpm --filter @contractplay/server test`** and confirm endpoint/security cases pass.

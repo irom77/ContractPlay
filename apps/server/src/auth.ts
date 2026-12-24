@@ -6,6 +6,8 @@ import { configuredMailer, MailDeliveryError } from "./mailer.js";
 const LINK_LIFETIME = 15 * 60_000;
 const SESSION_LIFETIME = 30 * 24 * 60 * 60_000;
 const HOUR = 60 * 60_000;
+/** A session in use is renewed at most this often, so playing on doesn't write to the database after every hand. */
+const SESSION_RENEWAL = 24 * HOUR;
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const GUEST_SECRET = /^[A-Za-z0-9_-]{32,128}$/;
 const authHeaders = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" };
@@ -200,6 +202,21 @@ async function redeem(request: Request, env: Env): Promise<Response> {
     "Set-Cookie": sessionCookie(env, session, expiresAt), Location: `${publicOrigin(env)!.origin}/#/online` } });
 }
 
+/**
+ * Starts the 30 days again for a device in use: the client asks who is signed in on every lobby visit and after
+ * every finished solo hand. Returns the cookie to send, or nothing when it was renewed within the last day.
+ */
+async function renewedCookie(request: Request, env: Env): Promise<string | undefined> {
+  const session = sessionCredential(request, env);
+  if (!session) return undefined;
+  const now = Date.now();
+  const expiresAt = now + SESSION_LIFETIME;
+  try {
+    return await new AuthStore(env.DB).renewSession(await hash(session), now, expiresAt, expiresAt - SESSION_RENEWAL)
+      ? sessionCookie(env, session, expiresAt) : undefined;
+  } catch { return undefined; /* The current session still works; the next visit tries again. */ }
+}
+
 /** Renames the session's own account; seats pick up the new name when the player next connects to a table. */
 async function rename(request: Request, env: Env): Promise<Response> {
   const account = await authenticatedAccount(request, env);
@@ -226,8 +243,11 @@ export async function authRoute(request: Request, env: Env, ctx?: Deferrer): Pro
     if (path === "/api/auth/callback") return await redeem(request, env);
     if (path === "/api/auth/me") {
       const account = await authenticatedAccount(request, env);
-      return account ? Response.json({ playerId: account.primaryPlayerId, displayName: account.displayName, admin: await isAdmin(account, env) }, { headers: authHeaders })
-        : Response.json({ error: "unauthenticated" }, { status: 401, headers: authHeaders });
+      if (!account) return Response.json({ error: "unauthenticated" }, { status: 401, headers: authHeaders });
+      const admin = await isAdmin(account, env);
+      const renewed = await renewedCookie(request, env);
+      return Response.json({ playerId: account.primaryPlayerId, displayName: account.displayName, admin },
+        { headers: { ...authHeaders, ...(renewed ? { "Set-Cookie": renewed } : {}) } });
     }
     if (path === "/api/auth/name") return await rename(request, env);
     const session = sessionCredential(request, env);
