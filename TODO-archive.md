@@ -306,3 +306,4 @@ These seven items were removed from the active roadmap without verifying complet
 - [x] Keep multiple imported board sets in Recent hands with saved progress, resume, restart, delete, a bounded local library, and portable JSON backup export/import.
 - [x] Compare consecutive same-seat attempts in Recent hands and account for assistance in Human rubber ratings.
 - [x] Let Expert bots rebid the same deal and optionally play their contract.
+- [x] Offer **Replay** on every finished solo hand: play it yourself, outside the rubber score and named-bot results, or watch Expert bots.

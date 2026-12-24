@@ -5,9 +5,15 @@ import { buildExpertAuction, buildExpertPlay, buildExpertReplay } from "../exper
 import { compactCallLabel, contractText, samePartnership, seatNames, seats } from "./labels.js";
 import { TableView } from "./TableView.js";
 
-type Props = { game: GameState; bottomSeat: Seat; biddingStyle?: BiddingStyle };
+type Props = {
+  game: GameState;
+  bottomSeat: Seat;
+  biddingStyle?: BiddingStyle;
+  /** Deals the hand again for the player. Where it is given, Replay first asks who plays; without it only Expert bots can. */
+  onPlayYourself?: (() => void) | undefined;
+};
 
-export function ExpertReplayButton(props: Props) {
+export function ReplayButton(props: Props) {
   const [snapshot, setSnapshot] = useState<Props>();
   const button = useRef<HTMLButtonElement>(null);
   if (props.game.phase !== "complete" || !props.game.contract) return null;
@@ -16,7 +22,7 @@ export function ExpertReplayButton(props: Props) {
     button.current?.focus();
   }
   return <>
-    <button ref={button} className="secondary-button expert-replay-button" type="button" onClick={() => setSnapshot(props)}>Replay with Expert bots</button>
+    <button ref={button} className="secondary-button expert-replay-button" type="button" onClick={() => setSnapshot(props)}>{props.onPlayYourself ? "Replay" : "Replay with Expert bots"}</button>
     {snapshot && createPortal(<ExpertReplay {...snapshot} onBack={back} />, document.body)}
   </>;
 }
@@ -26,9 +32,11 @@ function outcome(taken: number, target: number) {
   return `${taken} (${delta === 0 ? "=" : delta > 0 ? "+" + delta : delta})`;
 }
 
-export function ExpertReplay({ game, bottomSeat, biddingStyle, onBack, previewStage }: Props & { onBack(): void; previewStage?: "choose" | "rebid" }) {
+export function ExpertReplay({ game, bottomSeat, biddingStyle, onPlayYourself, onBack, previewStage }: Props & { onBack(): void; previewStage?: "choose" | "rebid" }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [stage, setStage] = useState<"choose" | "original" | "rebid" | "play">(previewStage ?? (game.mode === "minibridge" ? "original" : "choose"));
+  // MiniBridge has no auction to rebid.
+  const expertStage = game.mode === "minibridge" ? "original" : "choose";
+  const [stage, setStage] = useState<"who" | "choose" | "original" | "rebid" | "play">(previewStage ?? (onPlayYourself ? "who" : expertStage));
   const [auction, setAuction] = useState<GameState>();
   const [frames, setFrames] = useState<readonly GameState[]>();
   const [failed, setFailed] = useState(false);
@@ -47,7 +55,7 @@ export function ExpertReplay({ game, bottomSeat, biddingStyle, onBack, previewSt
   }, [previewStage]);
 
   useEffect(() => {
-    if (stage === "choose" || (stage === "rebid" && auction)) return;
+    if (stage === "who" || stage === "choose" || (stage === "rebid" && auction)) return;
     const controller = new AbortController();
     const { signal } = controller;
     async function prepare() {
@@ -90,10 +98,16 @@ export function ExpertReplay({ game, bottomSeat, biddingStyle, onBack, previewSt
 
   const backButton = <button type="button" className="secondary-button" onClick={() => { dialog.current?.close?.(); onBack(); }}>Back to result</button>;
 
-  return <dialog ref={dialog} open={previewStage ? true : undefined} className="expert-dialog" aria-label="Expert replay" onCancel={event => { event.preventDefault(); event.currentTarget.close(); onBack(); }}>
+  return <dialog ref={dialog} open={previewStage ? true : undefined} className="expert-dialog" aria-label={stage === "who" ? "Replay" : "Expert replay"} onCancel={event => { event.preventDefault(); event.currentTarget.close(); onBack(); }}>
     <div className="app-shell">
       {!frame ? <div className="expert-options">
-        {stage === "choose" ? <>
+        {stage === "who" ? <>
+          <h2>Replay this hand</h2>
+          <p>Original contract · {originalLabel}</p>
+          <button type="button" className="primary-button" onClick={onPlayYourself}>Play it yourself</button>
+          <button type="button" className="secondary-button" onClick={() => setStage(expertStage)}>Watch Expert bots</button>
+          <p>Playing it yourself deals the same cards again. It does not count toward your scores.</p>
+        </> : stage === "choose" ? <>
           <h2>Replay with Expert bots</h2>
           <p>Original contract · {originalLabel}</p>
           <button type="button" className="primary-button" onClick={() => setStage("original")}>Replay original contract</button>

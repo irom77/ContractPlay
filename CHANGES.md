@@ -1,5 +1,11 @@
 # Changes
 
+## 0.1.82 - 2026-12-24
+
+- A finished solo hand now has one **Replay** button. Choose **Play it yourself** to play the same cards again, or **Watch Expert bots** to replay it with Expert bots as before. This works after rubber hands too, and after deals that were themselves repeats of an older one.
+- A hand you replay does not count: it leaves the rubber score and your results with named bots alone, and its result says so. **Next deal** then carries on with your rubber. Before, a deal played again did count in your results with named bots.
+- Replaying a MiniBridge hand keeps the same declarer and contract.
+
 ## 0.1.81 - 2026-12-24
 
 - The status card (top right) now always says where you are: the online table's name with a green dot, **Solo**, **Solo · All seats** without bots, **Solo · Deal again** for a saved deal you play again, **Practice**, **Review**, **Expert replay**, **Replay** or **Watching**.

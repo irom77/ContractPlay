@@ -691,8 +691,11 @@ it.each(["result", "solo-result"])("returns from Expert playback to the unchange
   const { rerender } = render(<Previews index={previewScreens.findIndex(s => s.id === id)} onIndex={() => {}} />);
   const result = await screen.findByLabelText("Hand result");
   const before = result.textContent;
-  const button = within(result).getByText("Replay with Expert bots");
+  // Solo can also be replayed by the player; an online table offers Expert bots only.
+  const solo = id === "solo-result";
+  const button = within(result).getByRole("button", { name: solo ? "Replay" : "Replay with Expert bots" });
   await user.click(button);
+  if (solo) await user.click(screen.getByText("Watch Expert bots"));
   await user.click(screen.getByText("Replay original contract"));
   await screen.findByText("Card 0 of 52", {}, { timeout: 5000 });
   await user.click(screen.getByText("Back to result"));

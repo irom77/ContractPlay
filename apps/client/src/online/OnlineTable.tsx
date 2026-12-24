@@ -2,7 +2,7 @@ import { LimitSettings } from "./LimitSettings.js";
 import { SeatSwapStatus } from "./SeatSwapStatus.js";
 import { GameProgress, rubberHandLabel } from "../table/GameProgress.js";
 import { usePreviewMode } from "../ContractPlayBrand.js";
-import { ExpertReplayButton } from "../table/ExpertReplay.js";
+import { ReplayButton } from "../table/ExpertReplay.js";
 import { useEffect, useRef, useState } from "react";
 import { cardId, emptyRubber, explainableDefenders, forcedCard, partnership, summarizeRubber, type Bid, type GameAction, type PlayContext, type Seat, type TrickCard } from "@contractplay/core";
 import { loadSoloData, saveSoloData, type OwnCharacter, type SavedHand, type StorageLike } from "@contractplay/persistence";
@@ -910,7 +910,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
     const resultActions = <>
       <div className="hand-actions" role="group" aria-label="Hand actions">
         <DealButton view={view} newRubber={!!rubberSummary?.wonOn} send={send} />
-        {replayGame && <ExpertReplayButton key={view.handNumber} game={replayGame} bottomSeat={resultSeat} biddingStyle={view.style} />}
+        {replayGame && <ReplayButton key={view.handNumber} game={replayGame} bottomSeat={resultSeat} biddingStyle={view.style} />}
         {rubberSummary ? <button className="secondary-button" type="button" onClick={() => setClosedResult(view.handNumber)}>Close</button> : null}
       </div>
       {rubberSummary?.wonOn && <div className="hand-actions" role="group" aria-label="Table navigation">

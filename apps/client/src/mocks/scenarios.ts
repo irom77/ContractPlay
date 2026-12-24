@@ -466,7 +466,7 @@ export const soloScreens: readonly PreviewScreen[] = [
     build: () => ({ ...solo(soloGame(8, moment(["north", "south"], 2)), { userSeat: "north", dialog: "hands" }, { completedHands: repeatedHands() }), partnerResults: partnerHistory() })
   },
   {
-    id: "solo-result", title: "Solo: hand result with scorecard", detail: "4♠ made: the whole deal face-up with each seat's calls, and the scorecard: They (East–West) have 60 below from 2♥, We (North–South) add 120 to win game 1, and the breakdown explains the hand.",
+    id: "solo-result", title: "Solo: hand result with scorecard", detail: "4♠ made: the whole deal face-up with each seat's calls, and the scorecard: They (East–West) have 60 below from 2♥, We (North–South) add 120 to win game 1, and the breakdown explains the hand. Replay asks whether you play the deal again, off the score, or watch Expert bots.",
     build: () => solo(soloGame(8, (game) => game.phase === "complete"), { userSeat: "north" })
   },
   {

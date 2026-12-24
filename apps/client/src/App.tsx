@@ -1,6 +1,6 @@
 import { RubberLimit } from "./RubberLimit.js";
 import { GameProgress, rubberHandLabel } from "./table/GameProgress.js";
-import { ExpertReplayButton } from "./table/ExpertReplay.js";
+import { ReplayButton } from "./table/ExpertReplay.js";
 import { Agreements } from "./table/Agreements.js";
 import { AboutDialog, ContractPlayBrand } from "./ContractPlayBrand.js";
 import { RepeatProgress } from "./RepeatProgress.js";
@@ -152,6 +152,9 @@ export type SoloPreview = Readonly<{
 export type MenuDialog = "settings" | "rubber" | "hands" | "about" | "feedback";
 /** Shared with online play, so the Auto play banner stays where the player last put it. */
 const autoPlayBannerKey = "contractplay.resumeBanner";
+
+/** The event of a record made for a saved deal played again: such a hand never counts toward scores or results. */
+const PREVIOUS_ATTEMPTS = "Previous attempts";
 
 /**
  * `initialDialog` opens a menu dialog on arrival, as when the lobby links to Recent hands. `autoStart` deals a hand on
@@ -367,7 +370,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
         ...(currentRecord ? { record: currentRecord } : {}),
         // A hand already saved to the account keeps its owner when it is saved again.
         ...(existing?.onlineHistory ? { onlineHistory: existing.onlineHistory } :
-          currentRecord?.event === "Previous attempts" && accountPlayerId
+          currentRecord?.event === PREVIOUS_ATTEMPTS && accountPlayerId
             ? { onlineHistory: { source: "user-imported", competitive: false, ownerPlayerId: accountPlayerId } } : {})
       };
       completedHands = retainHandHistory([record, ...completedHands.filter((hand) => hand.id !== currentHandId)]);
@@ -393,8 +396,10 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   // A hand finished with a named partner counts towards your results with them, once per finish (a hand taken back and
   // finished again replaces its result). The hand open when solo starts was counted when it was finished.
   const resultCountedFor = useRef(game);
+  // A deal played again does not count.
+  const dealtAgain = currentRecord?.event === PREVIOUS_ATTEMPTS;
   useEffect(() => {
-    if (frozen || benchmarkPractice || !game || !currentHandId || !playAgainstBots || resultCountedFor.current === game) return;
+    if (frozen || benchmarkPractice || dealtAgain || !game || !currentHandId || !playAgainstBots || resultCountedFor.current === game) return;
     resultCountedFor.current = game;
     const result = partnerResultOf(currentHandId, game, userSeat, cast, { at: Date.now() }, ownCharacters);
     if (!result) return;
@@ -403,7 +408,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     void currentAccount().then(async (account) => {
       if (account) setPartnerResults(await uploadBotResult(persistence.storage, account, result));
     }).catch(() => {});
-  }, [frozen, benchmarkPractice, game, currentHandId, playAgainstBots, userSeat, cast, persistence, ownCharacters]);
+  }, [frozen, benchmarkPractice, dealtAgain, game, currentHandId, playAgainstBots, userSeat, cast, persistence, ownCharacters]);
   // The player's own characters: kept here, and sent to the account for a signed-in player (a failure waits for the next sync).
   const saveOwn = (next: OwnCharacter[]) => {
     const changed = changedCharacters(ownCharacters, next);
@@ -917,7 +922,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
         candidate.game.initialDeal[seat].map(cardId).sort().join(",") === hand.game.initialDeal[seat].map(cardId).sort().join(",")));
     const record: HandRecord = {
       board: hand.name ?? savedHandName(hand),
-      event: "Previous attempts",
+      event: PREVIOUS_ATTEMPTS,
       scoring: "MP",
       dealer: hand.game.dealer,
       vulnerability: hand.game.vulnerability,
@@ -932,7 +937,14 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       }))
     };
     setCurrentHandId(createHandId());
-    setGame(createGameState({ deal: hand.game.initialDeal, dealer: hand.game.dealer, vulnerability: hand.game.vulnerability, mode: hand.game.mode ?? "auction" }));
+    let again = createGameState({ deal: hand.game.initialDeal, dealer: hand.game.dealer, vulnerability: hand.game.vulnerability, mode: hand.game.mode ?? "auction" });
+    // MiniBridge has no auction, so the same side plays the same contract again.
+    if (again.phase === "contract-choice" && hand.game.contract) {
+      const { declarer, level, strain } = hand.game.contract;
+      const chosen = applyAction({ ...again, currentActor: declarer }, { type: "chooseContract", seat: declarer, level, strain });
+      if (chosen.ok) again = chosen.state;
+    }
+    setGame(again);
     setCurrentPbnMetadata(undefined);
     setCurrentRecord(record);
     setBoardSet(undefined);
@@ -946,7 +958,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   function canReplaySavedDeal(hand: SavedHand) {
     const invalidated = hand.record?.invalidated || hand.record?.flags?.some((flag) => flag.toLowerCase() === "invalidated");
     return !!hand.game.score && !hand.pbnMetadata && !invalidated &&
-      (!hand.record || hand.record.event === "Previous attempts");
+      (!hand.record || !!hand.record.replay || hand.record.event === PREVIOUS_ATTEMPTS);
   }
 
   function removeHand(id: string) {
@@ -1263,13 +1275,15 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
 
   // At the end of a rubber hand the scorecard offers the next deal, or once the rubber is won, another rubber or the
   // online tables; Close puts it away to look at the cards (Scores in the menu brings it back).
-  const expertReplay = !isReviewing && phase === "complete"
-    ? <ExpertReplayButton key={currentHandId} game={shownGame} bottomSeat={bottomSeat} biddingStyle={biddingStyle} />
+  const replayable = boardSet ? undefined : soloData.completedHands.find((hand) => hand.id === currentHandId && canReplaySavedDeal(hand));
+  const replayActions = !isReviewing && phase === "complete"
+    ? <ReplayButton key={currentHandId} game={shownGame} bottomSeat={bottomSeat} biddingStyle={biddingStyle}
+      onPlayYourself={replayable ? () => replaySavedDeal(replayable) : undefined} />
     : null;
   const scorecardActions = <>
     <div className="hand-actions" role="group" aria-label="Hand actions">
       <button className="primary-button" type="button" ref={focusDialog} disabled={replayPending} onClick={startHand}>{rubberSummary.wonOn ? "Play another rubber" : "Next deal"}</button>
-      {expertReplay}
+      {replayActions}
       <button className="secondary-button" type="button" onClick={() => setClosedScorecard(currentHandId)}>Close</button>
     </div>
     {rubberSummary.wonOn && online ? <button className="secondary-button" type="button" onClick={goOnline}>Online tables</button> : null}
@@ -1296,24 +1310,18 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       ? <button className="primary-button" type="button" onClick={advanceBoardSet}>Next board</button>
       : <button className="primary-button" type="button" onClick={finishBoardSet}>Finish board set</button>
     : <button className="primary-button" type="button" disabled={replayPending} onClick={startHand}>Next deal</button>;
-  const replayButton = (() => {
-    const saved = soloData.completedHands.find((hand) => hand.id === currentHandId);
-    return !isReviewing && !boardSet && saved && canReplaySavedDeal(saved)
-      ? <button className="secondary-button" type="button" onClick={() => replaySavedDeal(saved)}>Play this deal again</button>
-      : null;
-  })();
   const handOver = phase === "complete" || phase === "passed-out";
   const fieldResult = shownRecord ? <FieldResult
     record={shownRecord}
     nsScore={duplicateScore}
     showPoints={phase === "complete"}
     side={partnership(selectedHand?.playerSeat ?? (playAgainstBots ? userSeat : "south"))}
-    {...(!isReviewing && boardSet ? { label: boardLabel(boardSet) } : {})}
+    {...(!isReviewing && boardSet ? { label: boardLabel(boardSet) } : shownRecord.event === PREVIOUS_ATTEMPTS ? { label: "Replay · does not count toward your scores" } : {})}
     actions={<>
       {handOver && replayOriginal(shownRecord) ? <button className="secondary-button" type="button" onClick={() => viewOriginal(shownRecord)}>View original play</button> : null}
       {handOver && !isReviewing && soloData.completedHands.some((hand) => hand.id === currentHandId) && !soloData.completedHands.find((hand) => hand.id === currentHandId)?.pbnMetadata?.invalidated && !currentRecord?.invalidated
         ? <button className="secondary-button" type="button" onClick={() => setCurrentPbnMetadata((metadata) => ({ ...metadata, invalidated: true }))}>Invalidate hand</button> : null}
-      {replayButton}{expertReplay}
+      {replayActions}
       {nextButton}
     </>} /> : null;
   // A replayed rubber hand is still set against the deal's earlier results, above the scorecard.
@@ -1338,7 +1346,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
           const marked = saved?.pbnMetadata?.invalidated || saved?.pbnMetadata?.tags?.some((tag) => tag.name.toLowerCase() === "invalidated" && tag.value.toLowerCase() === "yes");
           return saved && !isReviewing && !marked ? <button className="secondary-button" type="button" onClick={() => setCurrentPbnMetadata((metadata) => ({ ...metadata, invalidated: true }))}>Invalidate hand</button> : null;
         })()}
-        {replayButton}{expertReplay}{nextButton}{backButton}
+        {replayActions}{nextButton}{backButton}
       </>}
     </section> : null}
     {phase === "passed-out" && !(inRubber && scorecardClosed) ? <section className={`score-panel ${inRubber ? "scorecard-panel" : ""}`} aria-label="Hand result">{originalTag}<h2>Passed out</h2>
@@ -1411,7 +1419,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
           statusText={statusText}
           boardLabel={!isReviewing && boardSet ? boardLabel(boardSet) : inRubber ? rubberHandLabel(rubber) : undefined}
           ariaLabel={isReviewing ? "Hand review" : "Bridge table"}
-          mode={soloMode({ reviewing: isReviewing, benchmarkPractice: !!benchmarkPractice, dealtAgain: currentRecord?.event === "Previous attempts", againstBots: playAgainstBots })}
+          mode={soloMode({ reviewing: isReviewing, benchmarkPractice: !!benchmarkPractice, dealtAgain, againstBots: playAgainstBots })}
           onBid={(bid) => { if (game) submitAction({ type: "bid", seat: game.currentActor, bid }); }}
           onChooseContract={(contractChoice) => { if (game) submitAction({ type: "chooseContract", seat: game.currentActor, ...contractChoice }); }}
           showMiniBridgeDummy={showMiniBridgeDummy}

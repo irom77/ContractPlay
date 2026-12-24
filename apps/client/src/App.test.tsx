@@ -1264,6 +1264,53 @@ describe("bridge table", () => {
     expect(loadSoloData(window.localStorage).rubber?.hands[0]?.detail?.contract).toEqual(finished.contract);
   });
 
+  it("replays a finished rubber hand without scoring it, then goes on with the rubber", async () => {
+    const user = userEvent.setup();
+    const finished = completedGame();
+    storeRubber({ hands: [], lastDealer: "north", activeHandId: "test-hand" }, finished);
+    const { unmount } = render(<App />);
+    const before = loadSoloData(window.localStorage).rubber;
+
+    await user.click(within(screen.getByRole("region", { name: "Hand result" })).getByRole("button", { name: "Replay" }));
+    await user.click(screen.getByText("Play it yourself"));
+    const replaying = loadSoloData(window.localStorage);
+    expect(replaying.currentGame!.initialDeal).toEqual(finished.initialDeal);
+    expect(replaying.currentGame!.history.actions).toEqual([]);
+    unmount();
+
+    // The same replay, finished.
+    saveSoloData(window.localStorage, { ...replaying, currentGame: finished });
+    render(<App />);
+    const result = within(screen.getByRole("region", { name: "Hand result" }));
+    expect(result.getByText("Replay · does not count toward your scores")).toBeTruthy();
+    expect(result.queryByRole("region", { name: "Scorecard" })).toBeNull();
+    expect(loadSoloData(window.localStorage).rubber).toEqual(before);
+
+    await user.click(result.getByRole("button", { name: "Next deal" }));
+    const next = loadSoloData(window.localStorage);
+    expect(next.rubber?.hands).toEqual(before?.hands);
+    expect(next.rubber?.activeHandId).toBe(next.currentHandId);
+    expect(next.currentGame?.dealer).toBe("east");
+    expect(next.currentRecord).toBeUndefined();
+  });
+
+  it("keeps the MiniBridge contract when a hand is replayed", async () => {
+    const user = userEvent.setup();
+    let game = createGameState({ mode: "minibridge", deal: completedGame().initialDeal, dealer: "north", vulnerability: "None" });
+    const chosen = applyAction(game, { type: "chooseContract", seat: game.currentActor, level: 1, strain: "clubs" });
+    if (!chosen.ok) throw new Error(chosen.error.message);
+    const claimed = applyAction(chosen.state, { type: "claim", seat: chosen.state.currentActor, tricks: 0 });
+    if (!claimed.ok) throw new Error(claimed.error.message);
+    game = claimed.state;
+    storeCurrentGame(game);
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: "Replay" }));
+    await user.click(screen.getByText("Play it yourself"));
+    const again = loadSoloData(window.localStorage).currentGame!;
+    expect(again.phase).toBe("play");
+    expect(again.contract).toEqual(game.contract);
+  });
+
   it("closes the end-of-hand scorecard to see the cards, and Scores in the menu brings it back", async () => {
     const user = userEvent.setup();
     storeRubber({ hands: [], lastDealer: "north", activeHandId: "test-hand" }, completedGame());
@@ -2104,7 +2151,9 @@ describe("bridge table", () => {
     render(<App />);
 
     const result = within(screen.getByRole("region", { name: "Hand result" }));
-    await user.click(result.getByRole("button", { name: "Play this deal again" }));
+    await user.click(result.getByRole("button", { name: "Replay" }));
+    await user.click(screen.getByText("Play it yourself"));
+    expect(screen.queryByText("Play it yourself")).toBeNull();
 
     const saved = JSON.parse(window.localStorage.getItem("contractplay.solo")!);
     expect(saved.currentGame.initialDeal).toEqual(finished.initialDeal);
@@ -2508,6 +2557,18 @@ describe("Solo hand account sync", () => {
     expect(partners.textContent).toContain("Bold Bea");
     expect(partners.textContent).toContain("1 hand together");
     expect(loadPartnerResults(window.localStorage)).toHaveLength(1);
+  });
+
+  it("does not count a deal played again towards your results with named bots", async () => {
+    stubAccount(null);
+    saveSoloSetup(window.localStorage, { ...defaultSoloSetup, seat: "east", cast: { partner: "bea", left: "cora", right: "custom" } });
+    const game = gameAfterPlays(51);
+    window.localStorage.setItem("contractplay.solo", JSON.stringify({ version: 1, currentHandId: "mf3k2x-ab12cd", currentGame: game, completedHands: [],
+      currentRecord: { event: "Previous attempts", scoring: "MP", dealer: game.dealer, vulnerability: game.vulnerability, deal: game.initialDeal, field: [] } }));
+    render(<App />);
+    await waitFor(() => expect(loadSoloData(window.localStorage).currentGame?.phase).toBe("complete"), { timeout: 5000 });
+    await screen.findByRole("region", { name: "Hand result" });
+    expect(loadPartnerResults(window.localStorage)).toEqual([]);
   });
 
   it("sends a signed-in player's result with named bots to the account", async () => {
