@@ -613,7 +613,7 @@ const laterScreens: readonly PreviewScreen[] = [
     build: () => solo(soloGame(8, moment(["north", "south"], 2)), { userSeat: "north", dialog: "rubber" })
   },
   {
-    id: "online-settings", title: "Online: settings", detail: "As host, change the 12-hand limit and propose it to the other seated player. Withdraw the proposal to try a different limit.",
+    id: "online-settings", title: "Online: settings", detail: "Change the 12-hand limit and propose it to the other seated player. Withdraw the proposal to try a different limit.",
     build: () => {
       const people = { east: "Alex", north: "Ann" };
       const state = table("Friday club", people, ["south", "west"]);

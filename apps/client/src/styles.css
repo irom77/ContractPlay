@@ -137,6 +137,8 @@ h2, h3 { font-family: Georgia, serif; font-weight: 500; }
 .game-menu-content .menu-danger { margin-top: 6px; color: #ffb3a7; }
 .game-menu-content .menu-danger + .menu-danger { margin-top: 0; }
 .menu-settings, .setup-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+/* The online hand limit keeps a row of its own above the other settings. */
+.menu-settings > .menu-settings, .menu-settings > p { flex: 1 1 100%; margin: 0; }
 .menu-settings label, .setup-controls label { display: grid; flex: 1 1 130px; gap: 5px; color: #cfdbd1; font-size: 12px; font-weight: 600; text-align: left; }
 .menu-settings select, .setup-controls select { min-width: 0; height: 38px; border: 1px solid rgba(230, 235, 225, .22); border-radius: 6px; padding: 0 10px; background: #21483e; color: var(--ink); font-size: 13px; }
 .pbn-import { margin-top: 14px; text-align: left; }

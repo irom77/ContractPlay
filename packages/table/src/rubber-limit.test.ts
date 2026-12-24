@@ -9,9 +9,10 @@ const limit = (t: TableState, maxHands: number | null) =>
 const answer = (id: number, approve = true) => ({ type: "answerRubberLimit" as const, id, approve });
 
 describe("changing the online rubber limit", () => {
-  it("lets only the host change it directly before the first deal", () => {
+  it("lets any seated player change it directly before the first deal", () => {
     const t = fourHumans();
-    expect(send(t, "p1", limit(t, 4)).refused).toBe("not-allowed");
+    expect(send(t, "outside", limit(t, 4)).refused).toBe("not-allowed");
+    expect(summaryOf(sendOk(t, "p1", limit(t, 5))).maxHands).toBe(5);
     expect(send(t, "p0", limit(t, 101)).refused).toBe("not-allowed");
     expect(send(fourHumans("duplicate"), "p0", limit(t, 4)).refused).toBe("not-allowed");
     const changed = sendOk(t, "p0", limit(t, 4));
@@ -34,6 +35,18 @@ describe("changing the online rubber limit", () => {
     expect(t.limitVote).toBeUndefined();
     expect(t.rubber?.maxHands).toBe(2);
     expect(t.rubber?.hands).toEqual(start.rubber?.hands);
+  });
+
+  it("lets a player who is not the host propose a change, which the host must approve", () => {
+    const start = afterOnePassedOut("rubber");
+    let t = sendOk(start, "p2", limit(start, 4));
+    expect(t.rubber?.maxHands).toBeUndefined();
+    expect(viewFor(t, "p2").limitVote).toMatchObject({ approved: 1, required: 4, voted: true });
+    expect(viewFor(t, "p0").limitVote).toMatchObject({ voted: false });
+    expect(send(t, "p0", limit(t, 6)).refused).toBe("not-allowed");
+    const { id } = t.limitVote!;
+    for (const player of ["p0", "p1", "p3"]) t = sendOk(t, player, answer(id));
+    expect(t.rubber?.maxHands).toBe(4);
   });
 
   it("rejects stale votes and cancels pending votes when players leave", () => {

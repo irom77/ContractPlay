@@ -1,5 +1,10 @@
 # Changes
 
+## 0.1.84 - 2026-12-24
+
+- Any seated player at an online table can now change **Maximum hands per rubber** in **Settings**, not only the host. During a rubber, everyone else seated must still approve the change.
+- In online **Settings**, the hand limit has a row of its own, apart from **Cards**.
+
 ## 0.1.83 - 2026-12-24
 
 - **Replay** at online tables now also offers **Play it yourself**: play the finished hand again with bots in the other seats. Everyone else at the table can watch it live, with all four hands face up, and go **Back to result** whenever they like.

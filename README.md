@@ -93,7 +93,7 @@ Windows and macOS desktop builds are on hold and will probably be deprecated in 
 
 ## Rubber hand limit
 
-Choose **Maximum hands per rubber** before starting a solo rubber or creating an online table. Change it in **Menu → Settings**. Online hosts can apply a limit directly before the first deal or between rubbers. During a rubber, the host proposes a change and every other seated human must approve. Select **Review hand limit proposal** to vote. Play continues under the existing limit until everyone agrees. A decline, a change of seated players, or reaching the proposed limit cancels the vote. A new limit must allow at least one more deal beyond those already counted.
+Choose **Maximum hands per rubber** before starting a solo rubber or creating an online table. Change it in **Menu → Settings**. At an online table, any seated player can apply a limit directly before the first deal or between rubbers. During a rubber, any seated player can propose a change, and every other seated human must approve. Select **Review hand limit proposal** to vote. Play continues under the existing limit until everyone agrees. A decline, a change of seated players, or reaching the proposed limit cancels the vote. A new limit must allow at least one more deal beyond those already counted.
 
 When two humans are partners at an online table, they keep their seats from hand to hand. Either partner can choose **Swap seats with partner** in the game menu between hands, or while declaring once dummy is face up. These are the only times a swap shows nobody hidden cards. The seats change only if the other accepts. Seats stay fixed at duplicate-session and benchmark tables.
 

@@ -6,7 +6,7 @@ Status follows the app-wide plan in [`docs/superpowers/plans/2026-10-25-contract
 
 ## Current status
 
-Solo and online rubber tables support an optional hand limit and unfinished-rubber scoring. Online hosts can change the limit in Settings with unanimous player approval during a rubber.
+Solo and online rubber tables support an optional hand limit and unfinished-rubber scoring. Any seated online player can change the limit in Settings with unanimous player approval during a rubber.
 
 Human partners at online tables keep their seats unless both agree to swap, between hands or while declaring once dummy is face up. From the opening lead, dummy also sees declarer's cards.
 

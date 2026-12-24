@@ -13,7 +13,7 @@ function allowed(state: TableState, limit: number | null) {
   return limit === null || (isRubberLimit(limit) && limit > (state.rubber?.hands.filter(hand => !hand.invalidated).length ?? 0));
 }
 
-// Preserve any private carding discussion when the host changes a setting.
+// Preserve any private carding discussion when a player changes a setting.
 function applyLimit(state: TableState, maxHands: number | null): Outcome {
   const rubber = { ...(state.rubber ?? emptyRubber()) };
   if (maxHands === null) delete rubber.maxHands;
@@ -34,7 +34,7 @@ export function changeLimit(state: TableState, player: PlayerId, message: LimitM
   }
 
   const participants = humans(state);
-  if (player !== state.host || !participants.includes(player) || vote) return refuse(state, "not-allowed");
+  if (!participants.includes(player) || vote) return refuse(state, "not-allowed");
   if (message.revision !== state.revision || message.handNumber !== state.handNumber) return refuse(state, "stale");
   const { maxHands } = message;
   if (maxHands !== null && !isRubberLimit(maxHands)) return refuse(state, "not-allowed");

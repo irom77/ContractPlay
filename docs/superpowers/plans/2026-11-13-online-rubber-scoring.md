@@ -27,4 +27,4 @@ Store the optional limit on the rubber and carry it across online deals and rese
 
 ## Online limit changes (2026-12-20)
 
-The table reducer authorizes host changes and tracks seated human approvals by proposal ID. Views expose counts and the viewer’s vote. Retain passed-out deals even during unlimited play so a later limit counts them. After settlement, hold the next limit separately until the next rubber starts, preserving the finished scorecard and rating outcome.
+The table reducer authorizes changes by any seated human (hosts only until 0.1.84) and tracks seated human approvals by proposal ID. Views expose counts and the viewer’s vote. Retain passed-out deals even during unlimited play so a later limit counts them. After settlement, hold the next limit separately until the next rubber starts, preserving the finished scorecard and rating outcome.
