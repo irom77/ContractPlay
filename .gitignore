@@ -14,6 +14,7 @@ apps/client/src-tauri/gen/
 !.env.example
 *.pem
 *.key
+/contractplay.json
 
 # OS and editor files
 .DS_Store
