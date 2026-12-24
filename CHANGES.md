@@ -1,5 +1,12 @@
 # Changes
 
+## 0.1.80 - 2026-12-24
+
+- Every table now looks like the online one. Solo hands against bots, MiniBridge, and hands you review or replay from **Recent hands** hold your cards at your seat, grouped by suit and at the same size as online, and the bidding box no longer crowds your partner's seat.
+- While you review a hand, **Previous**, **Next** and **Exit review** are stacked in the corner where **Hints** is during play, beside your cards.
+- At a manual table (no bots), the table turns so the player to bid or defend sits at the bottom. When declarer's side plays, declarer is at the bottom and dummy across.
+- The table in a completed bot benchmark replay uses the full width of the page.
+
 ## 0.1.79 - 2026-12-23
 
 - You stay signed in for as long as you keep playing. Each device's 30 days now start again whenever you open the lobby or an online table, or finish a solo hand against bots, so you need a new sign-in email only after 30 days away or after signing out.

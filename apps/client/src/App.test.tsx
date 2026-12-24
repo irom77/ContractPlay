@@ -352,13 +352,13 @@ describe("bridge table", () => {
     const { container } = render(<App />);
     const table = container.querySelector(".table-surface") as HTMLElement;
 
-    expect(container.querySelector(".hand-zone .cards-row")).toBeTruthy();
+    expect(container.querySelector(".pos-bottom .fixed-seat-hand")).toBeTruthy();
     expect(within(table).getByRole("switch", { name: "Hints" })).toBeTruthy();
     // As at an online table, Take back sits beside the game menu, not in it, and there is no Redo.
     expect(takeBackButton().closest(".table-tools")).toBeTruthy();
     expect(menuItem("Take back")).toBeNull();
     expect(screen.queryByRole("button", { name: /Redo/, hidden: true })).toBeNull();
-    expect(container.querySelector("h1, header, footer, .hand-zone h2, .hand-zone h3, .table-status h2")).toBeNull();
+    expect(container.querySelector("h1, header, footer, .fixed-seat-hand h2, .fixed-seat-hand h3, .table-status h2")).toBeNull();
   });
 
   it("plays dummy from across the table while declarer's cards stay in view", () => {
@@ -370,10 +370,33 @@ describe("bridge table", () => {
     expect(dummy).toBe("south");
     const dummyHand = screen.getByRole("region", { name: "South's dummy hand" });
     expect(within(dummyHand).getAllByRole("button", { name: /^Play / })).toHaveLength(13);
-    expect(screen.getByRole("region", { name: "North's cards" }).querySelectorAll(".playing-card")).toHaveLength(13);
+    expect(screen.getByRole("region", { name: "North's hand" }).querySelectorAll(".table-card")).toHaveLength(13);
     fireEvent.click(within(dummyHand).getByRole("button", { name: playButtonLabel(game.hands.south.find((card) => validatePlay(game.hands.south, card, game.currentTrick[0]?.card.suit).legal)!) }));
     expect(screen.getByRole("region", { name: "Current trick" }).querySelectorAll(".trick-card")).toHaveLength(2);
     expect(within(screen.getByRole("region", { name: "South's dummy hand" })).queryByRole("button")).toBeNull();
+  });
+
+  it("lays out a solo hand like an online one and keeps the other hands hidden", () => {
+    window.localStorage.setItem("contractplay.soloSetup", JSON.stringify({ opponents: "bots", seat: "south" }));
+    storeCurrentGame(gameAfterPlays(1));
+    const { container } = render(<App />);
+
+    // North declares from across the table, so the user, dummy, plays both hands; each is grouped by suit at its own seat.
+    expect(container.querySelector(".pos-bottom.seat-north .fixed-seat-hand .dummy-suit-row")).toBeTruthy();
+    expect(container.querySelector(".pos-top.seat-south .fixed-seat-hand .dummy-suit-row")).toBeTruthy();
+    for (const seat of ["east", "west"]) {
+      expect(container.querySelector(`.seat-${seat} .table-card`)).toBeNull();
+      expect(container.querySelector(`.seat-${seat} .hidden-hand`)).toBeTruthy();
+    }
+  });
+
+  it("turns a manual table so the defender to play sits at the bottom", () => {
+    storeCurrentGame(gameAfterPlays(2));
+    const { container } = render(<App />);
+
+    expect(container.querySelector(".pos-bottom.seat-west .fixed-seat-hand button")).toBeTruthy();
+    expect(container.querySelector(".pos-right.seat-south .fixed-seat-hand")).toBeTruthy();
+    expect(container.querySelector(".seat-north .table-card")).toBeNull();
   });
 
   it("toggles full screen from the table button and the F key", async () => {
@@ -1633,7 +1656,7 @@ describe("bridge table", () => {
     fireEvent.change(document.querySelector<HTMLInputElement>('input[type="file"]')!, { target: { files: [file] } });
 
     expect(await screen.findByText("North to bid")).toBeTruthy();
-    expect(screen.getByRole("region", { name: "North's hand" }).querySelectorAll(".playing-card")).toHaveLength(13);
+    expect(screen.getByRole("region", { name: "North's hand" }).querySelectorAll(".table-card")).toHaveLength(13);
     expect(screen.queryByRole("button", { name: /^Play / })).toBeNull();
   });
 

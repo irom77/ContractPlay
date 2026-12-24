@@ -116,8 +116,8 @@ export function ExpertReplay({ game, bottomSeat, biddingStyle, onBack, previewSt
         </> : <p role="status">{failed ? "Unable to prepare this replay." : "Preparing Expert replay…"}</p>}
         {backButton}
       </div> : <>
-        <div className="game-layout online-table play-layout">
-          <TableView game={frame} handLayout="line" bottomSeat={bottomSeat} fixedSeatHands showBottomHand={false} botSeats={seats}
+        <div className="game-layout play-layout">
+          <TableView game={frame} handLayout="line" bottomSeat={bottomSeat} botSeats={seats}
             displayedTrick={last || !frame.currentTrick.length ? frame.completedTricks.at(-1) ?? [] : frame.currentTrick}
             showCalls={calls} onToggleCalls={(show) => { if (show) setRunning(false); setCalls(show); }}
             lastTrickOpen={last} onToggleLastTrick={(open) => { if (open) setRunning(false); setLast(open); }}

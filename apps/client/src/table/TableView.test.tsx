@@ -37,7 +37,7 @@ const afterOpeningLead = () => {
 
 function renderTable(game: PublicGame, overrides: Partial<TableViewProps> = {}) {
   return render(<TableView game={game} bottomSeat="north" displayedTrick={game.currentTrick} showCalls={false} onToggleCalls={() => {}} lastTrickOpen={false} onToggleLastTrick={() => {}}
-    showBottomHand={false} fixedSeatHands statusText="" ariaLabel="Table" {...overrides} />);
+    statusText="" ariaLabel="Table" {...overrides} />);
 }
 const backsAt = (container: HTMLElement, seat: Seat) => container.querySelectorAll(`.seat-${seat} .hidden-hand .card-back`).length;
 
@@ -56,7 +56,7 @@ describe("card backs at hidden seats", () => {
   });
 
   it("shows no backs during the auction", () => {
-    const { container } = renderTable(publicGame(newGame(), ["north"]), { showBottomHand: true });
+    const { container } = renderTable(publicGame(newGame(), ["north"]));
     expect(container.querySelectorAll(".hidden-hand")).toHaveLength(0);
     expect(container.querySelector(".seat-east .seat-compass")?.getAttribute("aria-label")).not.toContain("cards");
   });
@@ -71,14 +71,14 @@ describe("card backs at hidden seats", () => {
 
   it("shows dummy and an exposed seat face-up, not as backs", () => {
     const game = afterOpeningLead();
-    const { container } = renderTable(publicGame(game, ["north", "south", "west"]), { exposedSeat: "west" });
+    const { container } = renderTable(publicGame(game, ["north", "south", "west"]));
     expect(backsAt(container, "south")).toBe(0);
     expect(backsAt(container, "west")).toBe(0);
     expect(backsAt(container, "east")).toBe(12);
   });
 
   it("keeps backs at an exposed seat whose hand is not sent", () => {
-    const { container } = renderTable(publicGame(afterOpeningLead(), ["north"]), { exposedSeat: "west" });
+    const { container } = renderTable(publicGame(afterOpeningLead(), ["north"]));
     expect(backsAt(container, "west")).toBe(13);
   });
 
@@ -122,7 +122,7 @@ describe("card backs at hidden seats", () => {
       expect(calls).toHaveLength(game.auction.filter((entry) => entry.seat === seat).length);
     }
     expect(container.querySelectorAll(".seat-auction-call")).toHaveLength(game.auction.length);
-    expect(container.querySelector(".hand-zone")).toBeNull();
+    expect(container.querySelector(".fixed-seat-hand")).toBeNull();
   });
 
   it("ignores revealed hands while the hand is still being played", () => {
@@ -190,13 +190,6 @@ describe("hand layout", () => {
     expect(container.querySelector(".fanned-hand")).toBeNull();
     expect(container.querySelectorAll("[style*='--fan-p']")).toHaveLength(0);
   });
-
-  it("fans the hand zone", () => {
-    const { container } = renderTable(publicGame(newGame(), ["north"]), { showBottomHand: true, fixedSeatHands: false });
-    const cards = [...container.querySelectorAll(".hand-zone .playing-card")];
-    expect(cards).toHaveLength(13);
-    expect([fanOf(cards[0]), fanOf(cards[12])]).toEqual(["-1.0000", "1.0000"]);
-  });
 });
 
 describe("confirming calls", () => {
@@ -205,7 +198,7 @@ describe("confirming calls", () => {
   const meaning = (bid: string) => `means ${bid}`;
   const renderAuction = (game: GameState, overrides: Partial<TableViewProps> = {}) => {
     const onBid = vi.fn();
-    const view = renderTable(publicGame(game, ["south"]), { bottomSeat: "south", actingSeat: "south", showBottomHand: true, onBid, confirmCalls: { meaning }, ...overrides });
+    const view = renderTable(publicGame(game, ["south"]), { bottomSeat: "south", actingSeat: "south", onBid, confirmCalls: { meaning }, ...overrides });
     return { onBid, ...view };
   };
 
@@ -260,23 +253,23 @@ describe("confirming calls", () => {
 
   it("the selection is dropped when the auction moves on", async () => {
     const onBid = vi.fn();
-    const props = { bottomSeat: "south" as const, actingSeat: "south" as const, showBottomHand: true, onBid, confirmCalls: { meaning } };
+    const props = { bottomSeat: "south" as const, actingSeat: "south" as const, onBid, confirmCalls: { meaning } };
     const { getByRole, queryByRole, rerender, container } = renderTable(publicGame(southToCall(), ["south"]), props);
     await userEvent.click(getByRole("button", { name: "2 spades" }));
     // The view refreshes with one more call while South is (again) the one to act, e.g. after a take-back elsewhere.
     const moved = publicGame(apply(southToCall(), { type: "bid", seat: "south", bid: "pass" }, { type: "bid", seat: "west", bid: "2hearts" }, { type: "bid", seat: "north", bid: "2spades" }, { type: "bid", seat: "east", bid: "pass" }), ["south"]);
     rerender(<TableView game={moved} displayedTrick={moved.currentTrick} showCalls={false} onToggleCalls={() => {}} lastTrickOpen={false} onToggleLastTrick={() => {}}
-      fixedSeatHands statusText="" ariaLabel="Table" {...props} />);
+      statusText="" ariaLabel="Table" {...props} />);
     expect(queryByRole("button", { name: /^Confirm/ })).toBeNull();
     expect(container.querySelector(".selected-bid")).toBeNull();
   });
 
   it("does not bring a pick back when the auction returns to the same length with other calls", async () => {
-    const props = { bottomSeat: "south" as const, showBottomHand: true, onBid: vi.fn(), confirmCalls: { meaning } };
+    const props = { bottomSeat: "south" as const, onBid: vi.fn(), confirmCalls: { meaning } };
     const show = (game: GameState, actingSeat?: Seat) => {
       const shown = publicGame(game, ["south"]);
       return <TableView game={shown} displayedTrick={shown.currentTrick} showCalls={false} onToggleCalls={() => {}} lastTrickOpen={false} onToggleLastTrick={() => {}}
-        fixedSeatHands statusText="" ariaLabel="Table" actingSeat={actingSeat} {...props} />;
+        statusText="" ariaLabel="Table" actingSeat={actingSeat} {...props} />;
     };
     const { getByRole, queryByRole, rerender, container } = render(show(southToCall(), "south"));
     await userEvent.click(getByRole("button", { name: "2 spades" }));
@@ -309,7 +302,7 @@ describe("turn edge", () => {
     expect(edge(container)).toBe("turn-edge turn-edge-left");
     const next = publicGame(afterOpeningLead(), ["north"]);
     rerender(<TableView game={next} bottomSeat="north" displayedTrick={next.currentTrick} showCalls={false} onToggleCalls={() => {}} lastTrickOpen={false} onToggleLastTrick={() => {}}
-      showBottomHand={false} fixedSeatHands statusText="" ariaLabel="Table" />);
+      statusText="" ariaLabel="Table" />);
     expect(edge(container)).toBe("turn-edge turn-edge-top");
   });
 

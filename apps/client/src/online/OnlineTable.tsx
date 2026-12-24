@@ -822,7 +822,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
 
     return (
       <main className="app-shell">
-        <div className={`game-layout online-table ${game.phase === "auction" || game.phase === "contract-choice" ? "auction-layout" : "play-layout"}`}>
+        <div className={`game-layout ${game.phase === "auction" || game.phase === "contract-choice" ? "auction-layout" : "play-layout"}`}>
           <TableView
             boardLabel={handLabel}
             game={game}
@@ -837,10 +837,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
             onToggleCalls={setAuctionShown}
             lastTrickOpen={lastTrickOpen}
             onToggleLastTrick={setLastTrickOpen}
-            showBottomHand
-            fixedSeatHands
             cardsDisabled={inputDisabled || !!pendingClaim || pickingClaim}
-            exposedSeat={pendingClaim?.seat}
             bidsDisabled={inputDisabled}
             queueSeats={actingSeat ? [] : queueOwners}
             queuedCard={activeQueued}
@@ -934,7 +931,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
     ];
     return (
       <main className="app-shell">
-        <div className="game-layout online-table play-layout result-layout">
+        <div className="game-layout play-layout result-layout">
           <TableView
             boardLabel={handLabel}
             game={game}
@@ -947,7 +944,6 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
             explainCall={explainCallFor(game)}
             lastTrickOpen={false}
             onToggleLastTrick={() => undefined}
-            showBottomHand={false}
             revealedHands={view.revealed}
             statusText={game.phase === "complete" ? "Hand complete" : "Passed out"}
             ariaLabel={`Bridge table ${view.name}, hand result`}
@@ -1034,11 +1030,11 @@ function ObserverTable({ tableId, benchmarkAdmin, view, onLeave, status }: { tab
   const statusText = live ? `${seatNames[game.currentActor]} to ${game.phase === "auction" ? "bid" : "play"}`
     : game.phase === "complete" ? "Hand complete" : "Passed out";
   return <main className="app-shell">
-    <div className={`game-layout online-table ${game.phase === "auction" ? "auction-layout" : "play-layout"}`}>
+    <div className={`game-layout ${game.phase === "auction" ? "auction-layout" : "play-layout"}`}>
       <TableView game={game} bottomSeat="south" displayedTrick={game.currentTrick} handLayout={loadHandLayout(browserStorage())}
         showCalls={game.phase !== "play" || callsOpen} onToggleCalls={setCallsOpen}
         lastTrickOpen={lastTrickOpen} onToggleLastTrick={setLastTrickOpen}
-        showBottomHand={false} fixedSeatHands showBacksAtBottom cardsDisabled bidsDisabled statusText={statusText}
+        showBacksAtBottom cardsDisabled bidsDisabled statusText={statusText}
         ariaLabel={`Benchmark match ${view.name}, read-only observer`} botSeats={botSeatsOf(view.seats)}
         seatLabel={(seat) => <SeatTag info={view.seats[seat]} isHost={false} onHandToBot={undefined} seat={seat} />}
         matchScore={view.totals} revealedHands={view.revealed}

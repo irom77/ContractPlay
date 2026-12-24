@@ -24,15 +24,16 @@ import {
 import { useDismiss } from "../dismiss.js";
 import { DealAnimation } from "./DealAnimation.js";
 import { defaultHandLayout, fanCardStyle, type HandLayout } from "./handLayout.js";
+import { visibleDummy } from "./visibleHands.js";
 import { type BiddingHistoryOrder } from "./biddingHistoryOrder.js";
 
 const tablePositions = ["bottom", "left", "top", "right"] as const;
-const liveTurnPhase = (phase: PublicGame["phase"]) => phase === "auction" || phase === "contract-choice" || phase === "play";
 // The bidding box reads from the highest strain down in each row (NT, ♠, ♥, ♦, ♣), as on Trickster Cards.
 const bidBoxStrains = [...biddingStrains].reverse();
 
 export type TableViewProps = {
-  game: PublicGame;                      // hidden hands are empty arrays
+  /** Every hand given is laid face-up at its seat, grouped by suit, from the deal to the last card, so hidden hands must be empty arrays. */
+  game: PublicGame;
   bottomSeat: Seat;
   /** Seats whose cards the viewer may play now (own seat and/or dummy); empty when not their turn. */
   actingSeat?: Seat | undefined;
@@ -41,14 +42,8 @@ export type TableViewProps = {
   showCalls: boolean; onToggleCalls(show: boolean): void;
   /** Whether the last completed trick is laid out on the table, and the last-trick button that toggles it. */
   lastTrickOpen: boolean; onToggleLastTrick(open: boolean): void;
-  /** Show the bottom seat's cards in the hand zone when the viewer is not acting. */
-  showBottomHand: boolean;
-  /** Online, keep every visible hand at its seat, grouped by suit, from the deal to the last card (the bidding included). */
-  fixedSeatHands?: boolean;
   /** A seat without a player can still show its public card backs at the bottom (for read-only observers). */
   showBacksAtBottom?: boolean;
-  /** A seat to show face-up at its place, such as the claimer's hand while a claim is pending; backs stay if its cards were not sent. */
-  exposedSeat?: Seat | undefined;
   /** Seats whose cards the viewer may queue now, to play when that seat's turn comes. */
   queueSeats?: readonly Seat[] | undefined;
   /** The card queued to play, raised and outlined; clicking it again un-queues it. */
@@ -85,7 +80,7 @@ export type TableViewProps = {
   tools?: React.ReactNode;               // menu + fullscreen (top-left)
   toolsNote?: React.ReactNode;           // a short note under the tools, clear of the status card
   overlay?: React.ReactNode;             // score panel, review/history controls, hint controls, messages
-  /** How held hands (the hand zone and the backs at hidden seats) are spread: an arcing fan or a flat line. */
+  /** How held hands (the hands at the edges and the backs at hidden seats) are spread: an arcing fan or a flat line. */
   handLayout?: HandLayout;
   /** Whether each seat's newest or earliest call is nearest the player's name. */
   biddingHistoryOrder?: BiddingHistoryOrder;
@@ -102,7 +97,7 @@ const tableWatermark = <svg className="table-watermark" viewBox="0 0 240 240" ar
 const MIN_PANEL_WIDTH = 320;
 /** The bridge table: status, seats with their calls and dummy, the trick, the bid picker, and the hand zone. */
 export function TableView({
-  game, bottomSeat, actingSeat, agreementCards, displayedTrick, showCalls, onToggleCalls, lastTrickOpen, onToggleLastTrick, showBottomHand, fixedSeatHands = false, showBacksAtBottom = false, exposedSeat,
+  game, bottomSeat, actingSeat, agreementCards, displayedTrick, showCalls, onToggleCalls, lastTrickOpen, onToggleLastTrick, showBacksAtBottom = false,
   queueSeats, queuedCard, onQueue, onCancelQueue, cardsDisabled = false, bidsDisabled = false, onChooseContract, showMiniBridgeDummy = false, statusText, ariaLabel, boardLabel, botSeats, seatLabel, onBid, onPlay, hintedBid, hintedCards, explainCall, confirmCalls, matchScore, revealedHands, dealing = false, tools, toolsNote, overlay, handLayout = defaultHandLayout, biddingHistoryOrder = "newest"
 }: TableViewProps): React.JSX.Element {
   const auctionListRef = useRef<HTMLOListElement>(null);
@@ -134,7 +129,7 @@ export function TableView({
   const shownActor = game.currentActor;
   const dummySeat = contract ? partnerOf(contract.declarer) : phase === "contract-choice" ? partnerOf(game.currentActor) : undefined;
   const dummyPosition = dummySeat ? tablePositions[(seats.indexOf(dummySeat) - seats.indexOf(bottomSeat) + 4) % 4]! : undefined;
-  const dummyVisible = phase === "contract-choice" ? showMiniBridgeDummy : !!contract && (game.currentTrick.length > 0 || game.completedTricks.length > 0 || phase === "complete");
+  const dummyVisible = visibleDummy(game, showMiniBridgeDummy) !== undefined;
   const revealed = revealedHands && (phase === "complete" || phase === "passed-out") ? revealedHands : undefined;
   const surfaceRef = useRef<HTMLDivElement>(null);
   // With every hand face-up, the result panel must stay clear of all four seats: their names, tags, high-card points
@@ -161,11 +156,10 @@ export function TableView({
       for (const side of ["top", "right", "bottom", "left"]) surface.style.removeProperty(`--measured-${side}-room`);
     };
   });
-  const fixedPlayHands = fixedSeatHands && liveTurnPhase(phase);
   // A dummy at a side seat is a column as wide as its longest suit; the bottom hand is laid out beside it.
-  const sideDummy = fixedPlayHands && dummyVisible && dummySeat && (dummyPosition === "left" || dummyPosition === "right") ? dummyPosition : undefined;
+  const sideDummy = !revealed && dummyVisible && dummySeat && (dummyPosition === "left" || dummyPosition === "right") ? dummyPosition : undefined;
   // A hand spread along the top shares its height with the corners, so it fits between the tools and the status card.
-  const handOnTop = fixedPlayHands && game.hands[seats[(seats.indexOf(bottomSeat) + 2) % 4]!].length > 0;
+  const handOnTop = !revealed && game.hands[seats[(seats.indexOf(bottomSeat) + 2) % 4]!].length > 0;
   const sideDummySpan = sideDummy && dummySeat ? Math.max(1, ...SUITS.map((suit) => game.hands[dummySeat].filter((card) => card.suit === suit).length)) : undefined;
   const { ns: completedNsTricks, ew: completedEwTricks } = tricksWonBySide(game);
   const positionOf = (seat: Seat) => tablePositions[(seats.indexOf(seat) - seats.indexOf(bottomSeat) + 4) % 4]!;
@@ -177,12 +171,6 @@ export function TableView({
     if (!confirmCalls || selectedCall === bid) { setPicked(undefined); onBid(bid); return; }
     setPicked({ bid, auction: auctionKey });
   };
-  // Dummy laid out across the table is played from there, so the bottom edge keeps showing declarer's own cards.
-  const playFromDummy = canAct && phase === "play" && dummyVisible && actingSeat === dummySeat && positionOf(actingSeat) !== "bottom";
-  const handIsInteractive = canAct && !playFromDummy;
-  const handSeat: Seat | undefined = fixedPlayHands || revealed ? undefined : handIsInteractive ? actingSeat : showBottomHand || playFromDummy ? bottomSeat : undefined;
-  const handCards = handSeat ? sortHand(game.hands[handSeat]) : [];
-  const handIsDummy = dummyVisible && handSeat === dummySeat;
   const lastTrick = game.completedTricks.at(-1);
   const lastTrickWinner = lastTrick ? trickWinner(lastTrick, trump) : undefined;
   const shownExplanation = explainCall?.shown;
@@ -235,12 +223,10 @@ export function TableView({
           const explainedHere = seatCalls.find(({ index }) => index === shownExplanation);
           const vulnerable = game.vulnerability === "Both" || (game.vulnerability === "NS" && samePartnership(seat, "north")) || (game.vulnerability === "EW" && samePartnership(seat, "east"));
           const isDealer = game.dealer === seat;
-          const seatCards = revealed ? sortHand([...revealed[seat]]) : fixedPlayHands
-            ? sortHand(game.hands[seat])
-            : dummyVisible && dummySeat === seat && position !== "bottom" ? sortHand(game.hands[seat]) : exposedSeat === seat && position !== "bottom" ? sortHand(game.hands[seat]) : [];
+          const seatCards = revealed ? sortHand([...revealed[seat]]) : sortHand(game.hands[seat]);
           const seatHasCards = seatCards.length > 0;
           const held = cardsHeld(game, seat);
-          // Hands the viewer cannot see are backs; the bottom position never shows backs, as the hand zone is the viewer's own.
+          // Hands the viewer cannot see are backs; the bottom position never shows backs, as that hand is the viewer's own.
           const showBacks = phase === "play" && !seatHasCards && held > 0 && (showBacksAtBottom || position !== "bottom");
           // Dummy is told by its seat badge alone: a square with a gold ring instead of a circle, and no text tag.
           const isDummy = dummyVisible && seat === dummySeat;
@@ -255,11 +241,11 @@ export function TableView({
           const callsInHead = !(revealed && (position === "left" || position === "right"));
           // Only a held hand fans along a top or bottom edge; dummy keeps its real-table suit rows, and declarer's hand
           // across from dummy does too, because a fan at the top edge runs its outer cards off the table.
-          const fanned = handLayout === "fan" && fixedPlayHands && !revealed && seat !== dummySeat && (position === "bottom" || (position === "top" && dummyPosition !== "bottom"));
+          const fanned = handLayout === "fan" && !revealed && seat !== dummySeat && (position === "bottom" || (position === "top" && dummyPosition !== "bottom"));
           const fanOrder = fanned ? handSuitOrder(seatCards).flatMap((suit) => seatCards.filter((card) => card.suit === suit)) : [];
           const fanStyle = (card: Card) => fanned ? fanCardStyle(handLayout, fanOrder.indexOf(card), fanOrder.length) : undefined;
-          const seatCanPlay = fixedPlayHands ? canAct && phase === "play" && shownActor === seat : playFromDummy && seat === dummySeat;
-          return <div key={seat} className={`seat seat-${seat} pos-${position} ${isActor ? "active-seat" : ""} ${hasPlayed ? "played-seat" : ""} ${vulnerable ? "vulnerable-seat" : ""} ${isDealer ? "dealer-seat" : ""} ${seatHasCards && !revealed ? "has-dummy" : ""} ${revealed ? "has-revealed-hand" : ""} ${showBacks ? "has-backs" : ""} ${seatHasCards && fixedPlayHands ? "has-fixed-hand" : ""} ${seatHasCards && seatCanPlay ? "playable-dummy" : ""} ${explainedHere ? "explaining-seat" : ""}`}>
+          const seatCanPlay = canAct && phase === "play" && shownActor === seat;
+          return <div key={seat} className={`seat seat-${seat} pos-${position} ${isActor ? "active-seat" : ""} ${hasPlayed ? "played-seat" : ""} ${vulnerable ? "vulnerable-seat" : ""} ${isDealer ? "dealer-seat" : ""} ${seatHasCards && !revealed ? "has-dummy" : ""} ${revealed ? "has-revealed-hand" : ""} ${showBacks ? "has-backs" : ""} ${seatHasCards && !revealed ? "has-fixed-hand" : ""} ${seatHasCards && seatCanPlay ? "playable-dummy" : ""} ${explainedHere ? "explaining-seat" : ""}`}>
             {/* The head row: one line beside a hand spread along the top or bottom, invisible (display: contents) elsewhere. */}
             <div className="seat-head">
             <span className={`seat-compass ${isDummy ? "dummy-compass" : ""} ${isBot ? "bot-compass" : ""}`} role="img" aria-label={`${seatNames[seat]}${isBot ? ", bot" : ""}${isDummy ? ", dummy" : ""}${isDealer ? ", dealer" : ""}${vulnerable ? ", vulnerable" : ""}${showBacks ? `, ${held} cards` : ""}`} title={`${seatNames[seat]}${isBot ? " · bot" : ""}${isDummy ? " · dummy" : ""}${isDealer ? " · dealer" : ""}${vulnerable ? " · vulnerable" : ""}`}>{seat[0]!.toUpperCase()}{isDealer && phase === "auction" ? <span className="dealer-mark" aria-hidden="true">D</span> : null}</span>
@@ -270,7 +256,7 @@ export function TableView({
             {callsInHead ? null : callChips}
             {explainedHere && explainCall ? <p className="call-meaning" role="status"><strong className={callChipClass(explainedHere.bid)}>{compactCallLabel(explainedHere.bid)}</strong> {explainCall.text(explainedHere.index)}</p> : null}
             {showBacks ? <div className="hidden-hand" aria-hidden="true">{Array.from({ length: held }, (_, index) => <span className="card-back" key={index} style={fanCardStyle(handLayout, index, held)} />)}</div> : null}
-            {seatHasCards ? <section className={`dummy-table-hand ${fixedPlayHands ? "fixed-seat-hand" : ""} ${fanned ? "fanned-hand" : ""}`} aria-label={`${seatNames[seat]}'s ${seat === dummySeat && !revealed ? "dummy " : ""}hand`}>
+            {seatHasCards ? <section className={`dummy-table-hand ${revealed ? "" : "fixed-seat-hand"} ${fanned ? "fanned-hand" : ""}`} aria-label={`${seatNames[seat]}'s ${seat === dummySeat && !revealed ? "dummy " : ""}hand`}>
               {handSuitOrder(seatCards).map((suit) => {
                 const suitCards = seatCards.filter((card) => card.suit === suit);
                 return suitCards.length ? <div className="dummy-suit-row" key={suit}>{suitCards.map((card) => seatCanPlay
@@ -333,22 +319,6 @@ export function TableView({
         {dealing ? <DealAnimation /> : null}
         {overlay}
       </div>
-
-      {fixedPlayHands || revealed ? null : <div className="hand-zone">
-        {handSeat && handCards.length ? <section className="hand-panel" aria-label={`${seatNames[handSeat]}'s ${handIsInteractive ? "hand" : "cards"}`}>
-          <div className="cards-row">
-            {handSeat !== bottomSeat || handIsDummy ? <span className="hand-tag" title={`${seatNames[handSeat]}${handIsDummy ? " · dummy" : ""}`}><span className={`seat-compass ${handIsDummy ? "dummy-compass" : ""}`} aria-hidden="true">{handSeat[0]!.toUpperCase()}</span><span className="sr-only">{seatNames[handSeat]}{handIsDummy ? ", dummy" : ""}</span></span> : null}
-            {handCards.map((card, index) => {
-              const className = `playing-card ${isRedSuit(card.suit) ? "red-card" : ""}`;
-              const fan = fanCardStyle(handLayout, index, handCards.length);
-              return handIsInteractive && phase === "play"
-                ? <button className={`${className} ${hintedCards?.has(cardId(card)) ? "hinted-card" : ""} ${isQueued(handSeat, card) ? "queued-card" : ""}`} key={cardId(card)} style={fan} aria-label={`Play ${cardLabel(card)}`} disabled={cardsDisabled} onClick={() => onPlay?.(handSeat, card)}>{cardFace(card)}</button>
-                : canQueue(handSeat) ? queueButton(handSeat, card, className, fan)
-                : tableCard(card, `${className} auction-card`, cardLabel(card), fan);
-            })}
-          </div>
-        </section> : null}
-      </div>}
     </section>
   );
 }

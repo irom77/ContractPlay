@@ -39,7 +39,6 @@ h2, h3 { font-family: Georgia, serif; font-weight: 500; }
 /* Felt watermark: the bridge mark ringed by the four suits, printed faintly under everything on the table. */
 .table-watermark { position: absolute; z-index: 0; top: 50%; left: 50%; width: calc(50 * var(--u)); height: calc(50 * var(--u)); fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: .07; pointer-events: none; user-select: none; transform: translate(-50%, -50%); }
 .table-watermark text { fill: #fff; stroke: none; font: 44px var(--suit-font); text-anchor: middle; dominant-baseline: central; }
-.hand-zone { position: relative; flex: 0 0 calc(28 * var(--u)); }
 
 /* ---------- Buttons ---------- */
 .primary-button { min-height: max(40px, calc(5.6 * var(--u))); border: 0; border-radius: 8px; padding: 0 22px; background: var(--gold); color: #1b3029; font-size: var(--text-l); font-weight: 700; cursor: pointer; }
@@ -74,7 +73,8 @@ h2, h3 { font-family: Georgia, serif; font-weight: 500; }
 .table-tools .table-tools-row { flex-direction: column; align-items: flex-start; }
 .table-tools .icon-button svg, .reload-button svg { width: 42%; height: 42%; }
 .start-bar .reload-button { width: 32px; height: 32px; }
-.history-controls { bottom: var(--u); left: calc(2 * var(--u)); }
+/* Reviewing a hand, its buttons stack in the corner the Hints switch has in play, beside the bottom hand. */
+.history-controls { right: calc(2 * var(--u)); bottom: var(--u); flex-direction: column; align-items: stretch; }
 .hint-controls { right: calc(2 * var(--u)); bottom: var(--u); flex-direction: column; align-items: flex-end; }
 .session-progress { position: absolute; z-index: 7; top: calc(2 * var(--u)); right: calc(2 * var(--u)); max-width: calc(34 * var(--u)); margin: 0; border-radius: 6px; padding: calc(.7 * var(--u)) calc(1 * var(--u)); background: rgba(8, 28, 24, .88); color: var(--ink); font-size: var(--text-s); line-height: 1.25; }
 .lobby-leaderboard { margin: 0 0 calc(1.4 * var(--u)); padding: 0; list-style: none; display: grid; grid-template-columns: auto minmax(min(9em, 40%), 1fr) auto auto; gap: calc(.7 * var(--u)) calc(1.2 * var(--u)); align-items: baseline; white-space: nowrap; }
@@ -220,7 +220,7 @@ button.brand { border: 0; padding: 0; background: transparent; color: inherit; c
 .empty-table .setup-controls, .empty-table .pbn-import { border-radius: 10px; padding: 12px 14px; background: rgba(8, 28, 24, .62); }
 
 /* ---------- Playing cards ---------- */
-.playing-card, .trick-card, .table-card { --w: calc(var(--h) * .7); position: relative; display: block; flex: none; width: var(--w); height: var(--h); overflow: hidden; border: 1px solid #b3aea2; border-radius: calc(var(--h) * .06); padding: 0; background: linear-gradient(165deg, #ffffff 0%, #fdfcf8 55%, #efebe1 100%); color: var(--card-black); box-shadow: 0 calc(var(--h) * .02) calc(var(--h) * .05) #0009, inset 0 0 0 1px #fff; font-family: var(--suit-font); user-select: none; }
+.trick-card, .table-card { --w: calc(var(--h) * .7); position: relative; display: block; flex: none; width: var(--w); height: var(--h); overflow: hidden; border: 1px solid #b3aea2; border-radius: calc(var(--h) * .06); padding: 0; background: linear-gradient(165deg, #ffffff 0%, #fdfcf8 55%, #efebe1 100%); color: var(--card-black); box-shadow: 0 calc(var(--h) * .02) calc(var(--h) * .05) #0009, inset 0 0 0 1px #fff; font-family: var(--suit-font); user-select: none; }
 .red-card { color: var(--card-red); }
 /* The corner index owns the outer 26% of the width; pips and portraits stay inside the middle so they never run under a rank. */
 .card-corner { position: absolute; top: 3.5%; left: 4%; display: grid; width: 22%; justify-items: center; line-height: .92; }
@@ -244,20 +244,6 @@ button.brand { border: 0; padding: 0; background: transparent; color: inherit; c
 .card-portrait span + span { font-size: calc(var(--h) * .15); line-height: 1; }
 
 /* ---------- Hand ---------- */
-.hand-panel { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; --h: calc(26 * var(--u)); --step: min(calc(11 * var(--u)), calc((100vw - 35 * var(--u)) / 12)); }
-.cards-row { display: flex; align-items: center; }
-.cards-row .playing-card { transition: transform .12s ease; }
-.cards-row .playing-card + .playing-card { margin-left: max(calc(var(--step) - var(--w)), calc(-.68 * var(--w))); }
-.hand-layout-fan .cards-row .playing-card + .playing-card { margin-left: calc(-.58 * var(--w)); }
-button.playing-card { cursor: pointer; }
-/* Lift on hover only where a pointer hovers: a touch screen keeps :hover on the last spot tapped, which would leave
-   whichever card slides under it raised as if suggested. */
-@media (hover: hover) { button.playing-card:hover:not(:disabled) { transform: translateY(calc(-2.5 * var(--u))); } }
-.playing-card.hinted-card { transform: translateY(calc(-1.6 * var(--u))); box-shadow: 0 0 0 max(3px, calc(.5 * var(--u))) var(--gold), 0 0 calc(3 * var(--u)) var(--gold); }
-/* A queued card is raised and outlined until its turn comes or it is clicked again. */
-.playing-card.queued-card, button.playing-card.queued-card:hover:not(:disabled) { transform: translateY(calc(-3 * var(--u))); outline: max(3px, calc(.5 * var(--u))) solid var(--queued); outline-offset: 1px; }
-.hand-tag { display: grid; justify-items: center; gap: calc(.6 * var(--u)); margin-right: calc(1.2 * var(--u)); color: var(--gold); font-size: var(--text-s); font-weight: 800; letter-spacing: .06em; }
-.hand-tag .seat-compass { border-color: var(--gold); background: var(--gold); color: var(--deep); }
 
 /* ---------- Seats ---------- */
 .seat { position: absolute; z-index: 3; display: flex; align-items: center; gap: var(--u); }
@@ -283,7 +269,6 @@ button.playing-card { cursor: pointer; }
 /* With dummy across the top, the bidding drops to a second line and the trick makes room for it. */
 .pos-top.has-dummy { flex-wrap: wrap; justify-content: center; width: max-content; max-width: 100%; }
 .pos-top.has-dummy .seat-auction-calls { order: 3; flex-basis: 100%; justify-content: center; }
-.calls-shown .pos-top.has-dummy:not(.has-fixed-hand) ~ :is(.trick-area, .last-trick-spot) { transform: translateY(calc(3.5 * var(--u))); }
 .seat-compass { position: relative; display: grid; flex: none; width: max(26px, calc(4.6 * var(--u))); height: max(26px, calc(4.6 * var(--u))); place-items: center; border: max(2px, calc(.35 * var(--u))) solid rgba(255, 255, 255, .34); border-radius: 50%; background: rgba(8, 28, 24, .4); color: var(--ink); font-size: var(--text-m); font-weight: 800; }
 .vulnerable-seat .seat-compass { border-color: #ee4a3f; }
 .played-seat .seat-compass { background: rgba(255, 255, 255, .2); }
@@ -327,14 +312,16 @@ button.seat-auction-call:hover, .seat-auction-call.explained-call { outline: max
    size of every other seat badge and dummy reads at a glance without a text tag. */
 .seat-compass.dummy-compass { --ring: inset 0 0 0 max(1.5px, calc(.25 * var(--u))) var(--deep), inset 0 0 0 max(3px, calc(.55 * var(--u))) var(--gold); border-radius: 24%; box-shadow: var(--ring); }
 .active-seat .seat-compass.dummy-compass { box-shadow: var(--ring), 0 0 calc(2.6 * var(--u)) rgba(242, 193, 78, .85); }
-.hand-tag .seat-compass.dummy-compass { border-color: var(--gold); background: rgba(8, 28, 24, .4); color: var(--gold); }
 .pos-left .dummy-table-hand, .pos-right .dummy-table-hand { flex-direction: column; gap: calc(.5 * var(--u)); --h: calc(8.2 * var(--u)); --step: calc(2.7 * var(--u)); }
 .pos-right .dummy-table-hand { align-items: flex-end; }
 .dummy-suit-row { display: flex; }
 .pos-top .dummy-suit-row + .dummy-suit-row, .pos-bottom .dummy-suit-row + .dummy-suit-row { margin-left: calc(-.58 * var(--w)); }
 button.dummy-card { cursor: pointer; transition: transform .12s ease; }
+/* Lift on hover only where a pointer hovers: a touch screen keeps :hover on the last spot tapped, which would leave
+   whichever card slides under it raised as if suggested. */
 @media (hover: hover) { button.dummy-card:hover:not(:disabled) { z-index: 1; transform: translateY(calc(1.2 * var(--u))); } }
 .dummy-card.hinted-card { z-index: 1; box-shadow: 0 0 0 max(2px, calc(.4 * var(--u))) var(--gold), 0 0 calc(2 * var(--u)) var(--gold); }
+/* A queued card is raised and outlined until its turn comes or it is clicked again. */
 .dummy-card.queued-card, button.dummy-card.queued-card:hover:not(:disabled) { z-index: 1; transform: translateY(calc(1.6 * var(--u))); outline: max(2px, calc(.4 * var(--u))) solid var(--queued); outline-offset: 1px; }
 .pos-bottom .dummy-card.queued-card, .pos-bottom button.dummy-card.queued-card:hover:not(:disabled) { transform: translateY(calc(-1.6 * var(--u))); }
 .dummy-card + .dummy-card { margin-left: calc(-.58 * var(--w)); }
@@ -400,27 +387,9 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
    --fan-p is the card's place in a full 13-card fan (-1 … 1, set by handLayout.ts), so every hand bends on one curve;
    --fan-spread is the tilt of an outermost card and --fan-arc how far the edges drop from the centre. The centre keeps
    its existing height while the outer cards sweep down and outward, with the tight step leaving room for the arc. */
-.hand-layout-fan .hand-panel { --h: calc(25 * var(--u)); --step: min(calc(4.8 * var(--u)), calc((100vw - 43 * var(--u)) / 12)); }
-.online-table .hand-layout-fan .hand-panel { --h: calc(19.5 * var(--u)); --step: min(calc(4.8 * var(--u)), calc((94vw - 20 * var(--u)) / 12)); }
-.hand-layout-fan .cards-row {
-  --fan-spread: 28deg;
-  --fan-arc: calc(var(--h) * .4);
-  --fan-center-height: calc(var(--h) * .055);
-}
-/* The raise (hover, hint, queued) is along the card's own tilt, so a lifted card slides out of the fan, not sideways. */
-.hand-layout-fan .cards-row .playing-card,
-.hand-layout-fan .cards-row .playing-card:is(:hover, .hinted-card, .queued-card),
-.hand-layout-fan .cards-row button.playing-card.queued-card:hover:not(:disabled) {
-  --fan-curve: calc(var(--fan-p, 0) * var(--fan-p, 0));
-  transform-origin: 50% 100%;
-  transform: translateY(calc(var(--fan-curve) * var(--fan-arc) - var(--fan-center-height))) rotate(calc(var(--fan-p, 0) * var(--fan-spread))) translateY(calc(-1 * var(--raise, 0px)));
-}
-.hand-layout-fan .cards-row .playing-card.hinted-card { --raise: calc(1.6 * var(--u)); }
-@media (hover: hover) { .hand-layout-fan .cards-row button.playing-card:hover:not(:disabled) { --raise: calc(2.5 * var(--u)); } }
-.hand-layout-fan .cards-row .playing-card.queued-card, .hand-layout-fan .cards-row button.playing-card.queued-card:hover:not(:disabled) { --raise: calc(3 * var(--u)); }
 /* Backs at hidden seats: the fan opens toward the centre from the seat's own edge of the table. A side fan bows by
    moving its ends out toward the window edge, never its middle in toward the trick and anything centred over it. */
-/* A held hand at a fixed seat (online play) fans the same way across its suit groups. Its steps leave out --fan-room,
+/* A held hand along the top or bottom edge fans the same way across its suit groups. Its steps leave out --fan-room,
    the width its outer cards tilt past the row, and a margin on each side takes the bowed middle and the tilted corners of
    the outer cards, so the fan stays in the box the line layout gives the hand. */
 .hand-layout-fan .fanned-hand { gap: 0; --w: calc(var(--h) * .7); --fan-spread: 28deg; --fan-arc: calc(var(--h) * .4); --fan-center-height: calc(var(--h) * .055); --fan-room: calc(var(--h) * .3); }
@@ -656,10 +625,7 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
 
 /* Short landscape screens need compact controls, with a usable minimum tap size. */
 @media (max-height: 500px) and (min-aspect-ratio: 4/5) {
-  .centered-auction { top: 45%; left: 57%; }
   /* Wide and low, with the points beside the switch, so a long bid hint stays clear of the right-hand seat's call. */
-  .auction-layout:not(.online-table) .hint-controls { flex-flow: row wrap; justify-content: flex-end; align-items: center; width: calc(50vw - 110px); }
-  .auction-layout:not(.online-table) .hint-controls p { order: -1; flex: 1 0 100%; max-width: none; }
   .bid-cell { height: max(24px, calc(4.7 * var(--u))); }
   .bid-special { height: max(28px, calc(5 * var(--u))); }
 }
@@ -676,15 +642,13 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
   .centered-auction { top: 48%; }
 }
 @media (max-height: 640px) and (min-aspect-ratio: 4/5) {
-  .centered-auction { top: 52%; left: 50%; }
-  .online-table .centered-auction { top: 41%; left: 50%; }
+  .game-layout .centered-auction { top: 41%; left: 50%; }
   .bid-cell { height: max(30px, calc(4.7 * var(--u))); }
   .bid-special { height: max(32px, calc(5 * var(--u))); }
 }
 @media (max-height: 500px) and (min-aspect-ratio: 4/5) {
-  .centered-auction { top: 49%; left: 50%; }
   .auction-layout .pos-top { top: 0; }
-  .online-table .centered-auction { top: 45%; left: 57%; }
+  .game-layout .centered-auction { top: 45%; left: 57%; }
   .bid-cell { height: max(24px, calc(4.7 * var(--u))); }
   .bid-special { height: max(28px, calc(5 * var(--u))); }
 }
@@ -835,51 +799,55 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
 .feedback-diagnostics { max-height: 340px; overflow: auto; border-radius: 6px; padding: 10px; background: rgba(0, 0, 0, .25); color: var(--ink); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 720px) { .feedback-inbox { grid-template-columns: 1fr; } .feedback-report-detail { border-top: 1px solid var(--line); border-left: 0; padding: 14px 0 0; } }
 
-/* ---------- Online table ---------- */
+/* ---------- Table layout ---------- */
 .online-seat-label { display: flex; flex-wrap: wrap; align-items: center; gap: calc(.6 * var(--u)); max-width: max(140px, calc(30 * var(--u))); border-radius: 7px; padding: calc(.4 * var(--u)) calc(1 * var(--u)); background: rgba(8, 28, 24, .55); font-size: var(--text-m); font-weight: 700; }
 .solo-hints-indicator { display: inline-flex; align-items: center; border: 1px solid rgba(240, 190, 60, .75); border-radius: 999px; padding: 1px calc(.65 * var(--u)); background: rgba(240, 190, 60, .16); color: var(--gold); font: 800 max(8px, calc(1.15 * var(--u)))/1.25 system-ui, sans-serif; letter-spacing: .045em; white-space: nowrap; }
-.online-table { --u: min(1.25vh, .9vw); }
+.game-layout { --u: min(1.25vh, .9vw); }
 /* During the auction the hand and the bidding box share the height with the seats, so both stay a size smaller than
-   the online unit would make them and the box never covers the top or bottom seat. */
-.online-table .hand-zone { flex-basis: calc(22 * var(--u)); }
-.online-table .hand-panel { --h: calc(20 * var(--u)); --step: min(calc(13 * var(--u)), calc((94vw - 14 * var(--u)) / 12)); }
-@media (min-aspect-ratio: 4/5) { .online-table .centered-auction { --u: min(1vh, .75vw); } }
-/* Online play keeps every hand on the felt. Each spread hand gets a box between what the corners hold, and its cards are
+   the table unit would make them and the box never covers the top or bottom seat. */
+@media (min-aspect-ratio: 4/5) { .game-layout .centered-auction { --u: min(1vh, .75vw); } }
+/* Every table (online, solo, reviews and replays) keeps every hand on the felt. Each spread hand gets a box between what the corners hold, and its cards are
    stepped to fill that box (a hand of four suits is 4 card widths, 3 gaps, and 9 steps: 42u plus 9 steps):
    - the hints corner (bottom right, or bottom left when dummy is on the right) takes --hint-room beside the bottom hand;
    - a dummy at a side seat is a column of 8.2u cards stepped 2.7u, as wide as its longest suit (--dummy-span);
    - the tools corner (top left) has the menu and Take back above full screen and Reload: two buttons, --tools-room wide,
      or three while the leads and carding button is there;
    - the status corner (top right) is capped at 25u wide (longer status text wraps), so a hand along the top ends 28u in. */
-.online-table .table-surface {
+.game-layout .table-surface {
   --hint-room: max(120px, calc(17 * var(--u)));
   --tools-room: calc(2 * max(34px, calc(5.4 * var(--u))) + 5 * var(--u));
   --side-dummy: calc((2 + 8.2 * .7 + 1.5) * var(--u) + (var(--dummy-span, 1) - 1) * 2.7 * var(--u));
   --bottom-left: var(--hint-room); --bottom-right: var(--hint-room);
 }
-.online-table .table-surface:has(.agreements-button) { --tools-room: max(calc(2 * max(34px, calc(5.4 * var(--u))) + 5 * var(--u)), calc(102px + 5 * var(--u))); }
-.online-table .dummy-on-left { --bottom-left: var(--side-dummy); }
-.online-table .dummy-on-right { --bottom-left: var(--hint-room); --bottom-right: var(--side-dummy); }
-.online-table .pos-bottom.has-fixed-hand { right: var(--bottom-right); left: var(--bottom-left); transform: none; }
-.online-table .pos-bottom .dummy-table-hand { --step: min(var(--step-cap, 100vw), max(calc(2.6 * var(--u)), calc((100vw - var(--bottom-left) - var(--bottom-right) - 42 * var(--u) - var(--fan-room, 0px)) / 9))); }
+.game-layout .table-surface:has(.agreements-button) { --tools-room: max(calc(2 * max(34px, calc(5.4 * var(--u))) + 5 * var(--u)), calc(102px + 5 * var(--u))); }
+.game-layout .dummy-on-left { --bottom-left: var(--side-dummy); }
+.game-layout .dummy-on-right { --bottom-left: var(--hint-room); --bottom-right: var(--side-dummy); }
+.game-layout .pos-bottom.has-fixed-hand { right: var(--bottom-right); left: var(--bottom-left); transform: none; }
+.game-layout .pos-bottom .dummy-table-hand { --step: min(var(--step-cap, 100vw), max(calc(2.6 * var(--u)), calc((100vw - var(--bottom-left) - var(--bottom-right) - 42 * var(--u) - var(--fan-room, 0px)) / 9))); }
 /* At the hand result your hand is dealt small along the bottom edge: on a wide screen, filling the width would pull
    its cards apart, so each step stops at a little under half a card's height (the overlap an iPad landscape shows). */
 .hands-revealed .pos-bottom .dummy-table-hand { --step-cap: calc(.45 * var(--h)); }
-.online-table.play-layout .hint-controls p { max-width: calc(var(--hint-room) - 2 * var(--u)); }
-.online-table .table-status { min-width: min-content; max-width: calc(25 * var(--u)); }
-.online-table .table-tools-row { flex-direction: column; align-items: flex-start; }
-.online-table .hand-on-top .pos-top.has-fixed-hand { right: calc(28 * var(--u)); left: var(--tools-room); width: auto; transform: none; }
-.online-table .hand-on-top .pos-top .dummy-table-hand { --step: max(calc(2.6 * var(--u)), calc((100vw - var(--tools-room) - 70 * var(--u) - var(--fan-room, 0px)) / 9)); }
-.online-table .table-surface.dummy-on-right .hint-controls { right: auto; left: calc(2 * var(--u)); align-items: flex-start; }
-.online-table .table-surface.dummy-on-right .hint-controls p { text-align: left; }
+.game-layout.play-layout .hint-controls p { max-width: calc(var(--hint-room) - 2 * var(--u)); }
+.game-layout .table-status { min-width: min-content; max-width: calc(25 * var(--u)); }
+.game-layout .table-tools-row { flex-direction: column; align-items: flex-start; }
+.game-layout .hand-on-top .pos-top.has-fixed-hand { right: calc(28 * var(--u)); left: var(--tools-room); width: auto; transform: none; }
+.game-layout .hand-on-top .pos-top .dummy-table-hand { --step: max(calc(2.6 * var(--u)), calc((100vw - var(--tools-room) - 70 * var(--u) - var(--fan-room, 0px)) / 9)); }
+.game-layout .table-surface.dummy-on-right .hint-controls { right: auto; left: calc(2 * var(--u)); align-items: flex-start; }
+.game-layout .table-surface.dummy-on-right .hint-controls p { text-align: left; }
+.game-layout .history-controls { max-width: calc(var(--hint-room) - 2 * var(--u)); }
+.game-layout .history-controls .secondary-button { white-space: normal; }
+.game-layout .dummy-on-right .history-controls { right: auto; left: calc(2 * var(--u)); }
 /* Tall, narrow windows: your hand takes the full width with larger cards, in the bidding and the play alike, and the
    Hints corner moves up above it instead of taking room beside it. */
 @media (max-aspect-ratio: 4/5) {
-  .online-table .table-surface, .online-table .dummy-on-left, .online-table .dummy-on-right { --bottom-left: calc(2 * var(--u)); --bottom-right: calc(2 * var(--u)); --own-h: calc(22 * var(--u)); }
-  .online-table .pos-bottom .dummy-table-hand { --h: var(--own-h); --step: min(var(--step-cap, 100vw), max(calc(2.6 * var(--u)), calc((100vw - 4 * var(--u) - 4 * .7 * var(--own-h) - 2.4 * var(--u) - var(--fan-room, 0px)) / 9))); }
-  .online-table .hint-controls { bottom: calc(var(--own-h) + 9 * var(--u)); }
-  .online-table .game-progress { bottom: calc(var(--own-h) + 13 * var(--u)); }
+  .game-layout .table-surface, .game-layout .dummy-on-left, .game-layout .dummy-on-right { --bottom-left: calc(2 * var(--u)); --bottom-right: calc(2 * var(--u)); --own-h: calc(22 * var(--u)); }
+  .game-layout .pos-bottom .dummy-table-hand { --h: var(--own-h); --step: min(var(--step-cap, 100vw), max(calc(2.6 * var(--u)), calc((100vw - 4 * var(--u) - 4 * .7 * var(--own-h) - 2.4 * var(--u) - var(--fan-room, 0px)) / 9))); }
+  .game-layout .hint-controls, .game-layout .history-controls { bottom: calc(var(--own-h) + 9 * var(--u)); }
+  .game-layout .dummy-on-right .history-controls { right: calc(2 * var(--u)); left: auto; }
+  .game-layout .game-progress { bottom: calc(var(--own-h) + 13 * var(--u)); }
 }
+/* A replay shares its page with the controls above it, so its table is as wide as the page and a size smaller. */
+.game-layout.replay-table { --u: min(1vh, .9vw); flex: 1 0 calc(76 * var(--u)); align-self: stretch; }
 .online-seat-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* With every hand face up the result panel sits between the seats, so a long name at a side seat wraps onto two lines
    (the full name is its tooltip) instead of widening the seat and squeezing the panel. */
@@ -889,9 +857,9 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
 .online-badge { border-radius: 99px; padding: 1px 7px; background: rgba(255, 255, 255, .14); color: var(--gold); font-size: var(--text-s); font-weight: 700; }
 .online-seat-button { min-height: max(26px, calc(4 * var(--u))); }
 /* Beside dummy at the side, the label sits next to the compass and the calls move to their own row. */
-.online-table .has-dummy .online-seat-label { grid-row: 1; grid-column: 2; }
-.online-table .pos-right.has-dummy .online-seat-label { grid-column: 1; justify-self: end; }
-.online-table .pos-left.has-dummy .seat-auction-calls, .online-table .pos-right.has-dummy .seat-auction-calls { grid-row: 2; grid-column: 1 / -1; }
+.game-layout .has-dummy .online-seat-label { grid-row: 1; grid-column: 2; }
+.game-layout .pos-right.has-dummy .online-seat-label { grid-column: 1; justify-self: end; }
+.game-layout .pos-left.has-dummy .seat-auction-calls, .game-layout .pos-right.has-dummy .seat-auction-calls { grid-row: 2; grid-column: 1 / -1; }
 .online-totals { border-radius: 7px; padding: calc(.5 * var(--u)) calc(1.1 * var(--u)); background: rgba(8, 28, 24, .55); font-size: var(--text-m); font-weight: 700; white-space: nowrap; }
 .lobby-panel .online-totals { justify-self: start; margin: 0; }
 .lobby-panel > .scorecard { justify-self: center; }
@@ -976,7 +944,7 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
   80% { opacity: 1; }
   100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(200deg) scale(.7); }
 }
-.table-panel.dealing :is(.hand-zone, .hidden-hand, .dummy-table-hand, .seat-auction-calls, .bid-picker) { animation: deal-reveal .35s ease 1.6s backwards; }
+.table-panel.dealing :is(.hidden-hand, .dummy-table-hand, .seat-auction-calls, .bid-picker) { animation: deal-reveal .35s ease 1.6s backwards; }
 @keyframes deal-reveal { from { opacity: 0; } to { opacity: 1; } }
 /* Turn edge: a thin gold line along the screen edge nearest the seat to act, fading in and out, under everything interactive. */
 .turn-edge { position: fixed; z-index: 15; pointer-events: none; background: var(--gold); box-shadow: 0 0 10px rgba(242, 193, 78, .7); animation: turn-edge-blink 1.6s ease-in-out infinite; }
@@ -990,7 +958,7 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
 @media (prefers-reduced-motion: reduce) {
   .turn-edge { animation: none; opacity: .45; }
   .deal-animation { display: none; }
-  .table-panel.dealing :is(.hand-zone, .hidden-hand, .dummy-table-hand, .seat-auction-calls, .bid-picker) { animation: none; }
+  .table-panel.dealing :is(.hidden-hand, .dummy-table-hand, .seat-auction-calls, .bid-picker) { animation: none; }
   .tour-slide { transition: none; }
 }
 /* Named bots: their blurbs under the seat picks, and their name tag beside the seat badge at a solo table. */
@@ -1042,7 +1010,6 @@ dialog.agreements textarea { width: 100%; resize: vertical; font: inherit; }
   .expert-controls button { padding: 7px; }
 }
 .expert-dialog .table-status { max-width: none; }
-.expert-dialog .hand-zone { display: none; }
 .expert-controls .primary-button:disabled { opacity: .4; cursor: not-allowed; }
 .expert-controls:has(.primary-button:disabled) .expert-summary { flex-basis: 100%; }
 

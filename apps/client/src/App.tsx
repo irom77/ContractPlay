@@ -55,6 +55,7 @@ import { createHandName, savedHandName } from "./handNames.js";
 import { aggressionOptions, botEngineOptions, cardLabel, claimRejectedText, claimText, compactCallLabel, pendingClaimText, contractText, isCallAvailable, partnerOf, samePartnership, seatNames, seats } from "./table/labels.js";
 import { TableView } from "./table/TableView.js";
 import { useDealAnimation } from "./table/DealAnimation.js";
+import { withVisibleHands } from "./table/visibleHands.js";
 import { bottomSeatFor } from "./table/bottomSeat.js";
 import { FORCED_PLAY_MS, forcedPlayEnabled, forcedPlayStorageKey } from "./table/forcedPlay.js";
 import { queuedPlay, queueStillValid, type QueuedCard } from "./table/queuedCard.js";
@@ -1194,12 +1195,16 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   const phase = shownGame.phase;
   const contract = shownGame.contract;
   const liveTurn = phase === "auction" || phase === "contract-choice" || phase === "play";
-  // The seat drawn at the bottom edge: the user against bots (or, once dummy is down, the bot partner's declaring hand
-  // they play), otherwise declarer (so dummy faces them) or South.
-  const bottomSeat: Seat = playAgainstBots ? bottomSeatFor(shownGame, userSeat, true) : contract ? contract.declarer : "south";
   const canAct = canShowHand && !!game && !!actor;
+  // The seat drawn at the bottom edge: the user against bots (or, once dummy is down, the bot partner's declaring hand
+  // they play). At a manual table it is the player to act, who sees the table as they would online, or declarer while
+  // their side plays (so dummy faces them); with nobody to act, declarer or South.
+  const bottomSeat: Seat = playAgainstBots ? bottomSeatFor(shownGame, userSeat, true)
+    : canAct && !(contract && samePartnership(actor, contract.declarer)) ? actor
+    : contract ? contract.declarer : "south";
   const showBottomHand = playAgainstBots || isReviewing || botsFinishing;
-  // The hand whose points the hints show during the auction: the one the hand zone shows.
+  const showMiniBridgeDummy = (canAct || (isReviewing && !playAgainstBots)) && phase === "contract-choice";
+  // The hand whose points the hints show during the auction: the acting hand, or the one at the bottom edge.
   const auctionHandSeat: Seat | undefined = canAct ? actor : showBottomHand ? bottomSeat : undefined;
   const showCalls = phase !== "play" || auctionShown;
   const reviewedClaim = reviewedGame && reviewCursor > 0 ? reviewedGame.history.actions[reviewCursor - 1] : undefined;
@@ -1262,7 +1267,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     : null;
   const scorecardActions = <>
     <div className="hand-actions" role="group" aria-label="Hand actions">
-      <button className="primary-button" type="button" autoFocus disabled={replayPending} onClick={startHand}>{rubberSummary.wonOn ? "Play another rubber" : "Next deal"}</button>
+      <button className="primary-button" type="button" ref={focusDialog} disabled={replayPending} onClick={startHand}>{rubberSummary.wonOn ? "Play another rubber" : "Next deal"}</button>
       {expertReplay}
       <button className="secondary-button" type="button" onClick={() => setClosedScorecard(currentHandId)}>Close</button>
     </div>
@@ -1373,9 +1378,9 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   return (
     <main className={`app-shell ${fullscreen ? "is-fullscreen" : ""}`}>
       {benchmarkPractice ? <p className="benchmark-practice-banner">Practice board {benchmarkPractice.record.board} as {benchmarkPractice.benchmark.profileId} · benchmark {benchmarkPractice.benchmark.sideScore} {benchmarkPractice.benchmark.side}</p> : null}
-      <div className={`game-layout ${phase === "auction" || phase === "contract-choice" ? "auction-layout" : phase === "play" ? "play-layout" : ""}`}>
+      <div className={`game-layout ${phase === "auction" || phase === "contract-choice" ? "auction-layout" : phase === "play" ? "play-layout" : "play-layout result-layout"}`}>
         <TableView
-          game={shownGame}
+          game={withVisibleHands(shownGame, { bottomSeat, actingSeat: canAct ? actor : undefined, showBottomHand, showMiniBridgeDummy })}
           bottomSeat={bottomSeat}
           botSeats={playAgainstBots ? seats.filter((seat) => seat !== userSeat) : undefined}
           handLayout={handLayout}
@@ -1394,7 +1399,6 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
           onToggleCalls={setAuctionShown}
           lastTrickOpen={lastTrickOpen}
           onToggleLastTrick={setLastTrickOpen}
-          showBottomHand={showBottomHand}
           // Once the last trick has cleared, the whole deal is laid face-up around the result.
           revealedHands={displayedTrick.length ? undefined : shownGame.initialDeal}
           dealing={dealing && !isReviewing}
@@ -1408,7 +1412,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
           ariaLabel={isReviewing ? "Hand review" : "Bridge table"}
           onBid={(bid) => { if (game) submitAction({ type: "bid", seat: game.currentActor, bid }); }}
           onChooseContract={(contractChoice) => { if (game) submitAction({ type: "chooseContract", seat: game.currentActor, ...contractChoice }); }}
-          showMiniBridgeDummy={(canAct || (isReviewing && !playAgainstBots)) && phase === "contract-choice"}
+          showMiniBridgeDummy={showMiniBridgeDummy}
           onPlay={(seat, card) => submitAction({ type: "play", seat, card })}
           hintedBid={visibleBidHint?.bid}
           hintedCards={visibleHint?.cardIds}
