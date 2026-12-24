@@ -1,3 +1,5 @@
+**[▶ Watch the ContractPlay videos on YouTube](https://www.youtube.com/playlist?list=PLfWmu-mK5F5w)**: tutorials, bot replays and how the bots think.
+
 > ## 🔍 UI previews: every major screen without playing a hand
 >
 > Open **[`#/mocks`](https://contractplay.niuk.workers.dev/#/mocks)** on the live site, or `http://localhost:5173/#/mocks` after `pnpm web:dev` (`http://localhost:8787/#/mocks` after `pnpm server:dev`). One screen fills the window at a time, so you see the layout exactly as players do.
