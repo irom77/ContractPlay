@@ -16,7 +16,7 @@ import { ReloadButton } from "../table/ReloadButton.js";
 import { AgreementsButton } from "../table/AgreementsButton.js";
 import { TakeBackButton } from "../table/TakeBackButton.js";
 import { FORCED_PLAY_MS, forcedPlayEnabled } from "../table/forcedPlay.js";
-import { browserStorage, loadHandLayout, saveHandLayout } from "../table/handLayout.js";
+import { browserStorage, loadHandLayout, saveHandLayout, type HandLayout } from "../table/handLayout.js";
 import { loadConfirmCalls, saveConfirmCalls } from "../table/confirmCalls.js";
 import { loadBiddingHistoryOrder, saveBiddingHistoryOrder, type BiddingHistoryOrder } from "../table/biddingHistoryOrder.js";
 import { UserPreferences } from "../table/UserPreferences.js";
@@ -29,7 +29,7 @@ import { useBackdropDismiss, useDismiss } from "../dismiss.js";
 import { ClaimPanel } from "../table/ClaimPanel.js";
 import { DraggableBanner } from "../table/DraggableBanner.js";
 import { handsOnCard, playerSideNames, Scorecard } from "../table/Scorecard.js";
-import { botName, cardLabel, claimRejectedText, compactCallLabel, pendingClaimText, isCallAvailable, partnerOf, samePartnership, seatNames, sortHand, suitSymbols, seats as seatOrder } from "../table/labels.js";
+import { botName, cardLabel, claimRejectedText, compactCallLabel, contractText, pendingClaimText, isCallAvailable, partnerOf, samePartnership, seatNames, sortHand, suitSymbols, seats as seatOrder } from "../table/labels.js";
 import { connectTable as defaultConnect, type ConnectionStatus, type TableConnection } from "./connection.js";
 import { loadIdentity, type Identity } from "./identity.js";
 import { currentAccount, type AccountSession } from "./auth.js";
@@ -188,6 +188,9 @@ function recordOnlineResult(storage: StorageLike, view: TableViewData, saved: Sa
   return result;
 }
 
+/** Whether the view is the viewer's own replay of the finished hand, rather than the table's hand. */
+const isOwnReplay = (view: TableViewData | undefined): boolean => !!view?.playAgain && view.playAgain.by.seat === view.yourSeat;
+
 type Hold = { handNumber: number; cards: readonly TrickCard[] };
 function finishedResult(view: TableViewData) {
   const game = view.game;
@@ -204,7 +207,9 @@ function finishedResult(view: TableViewData) {
   };
 }
 
-type Received = { view?: TableViewData; hold?: Hold | undefined; lastResult?: ReturnType<typeof finishedResult> };
+type Received = { view?: TableViewData; hold?: Hold | undefined; lastResult?: ReturnType<typeof finishedResult>;
+  /** The table's finished hand, while the view is the viewer's own replay of it. */
+  replayed?: ReturnType<typeof finishedResult> };
 
 function PreviousResult({ result, status, onClose }: {
   result: NonNullable<Received["lastResult"]>;
@@ -262,7 +267,11 @@ function receive(previous: Received, view: TableViewData): Received {
   if (!before || before.id !== view.id) return { view };
   // Capture only the final revision at the deal boundary, after any corrections or take-backs.
   if (before.handNumber !== view.handNumber) {
-    return { view, lastResult: before.handNumber + 1 === view.handNumber ? finishedResult(before) : undefined };
+    return { view, lastResult: before.handNumber + 1 !== view.handNumber ? undefined : isOwnReplay(before) ? previous.replayed : finishedResult(before) };
+  }
+  // Going into a replay or back out of it moves to another hand, so no trick was completed between the two.
+  if (isOwnReplay(before) !== isOwnReplay(view)) {
+    return { view, lastResult: previous.lastResult, replayed: isOwnReplay(view) ? finishedResult(before) : undefined };
   }
   const completed = view.game?.completedTricks ?? [];
   if (completed.length > (before.game?.completedTricks.length ?? 0)) return { ...previous, view, hold: { handNumber: view.handNumber, cards: completed.at(-1) ?? [] } };
@@ -367,7 +376,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
   const [notice, setNotice] = useState<{ text: string }>();
   const [fullscreen, toggleFullscreen] = useFullscreen(() => setNotice({ text: "Full screen is not available here." }));
   // A hand dealt while the table is open is shuffled and dealt on the felt first.
-  const dealing = useDealAnimation(view?.game && view.handInProgress ? `${view.id}:${view.handNumber}` : undefined, view !== undefined);
+  const dealing = useDealAnimation(view?.game && view.handInProgress ? `${view.id}:${view.handNumber}${isOwnReplay(view) ? ":replay" : ""}` : undefined, view !== undefined);
   // True from sending a call or card until the service answers with any view or refusal.
   const [waiting, setWaiting] = useState(false);
   const [lastTrickOpen, setLastTrickOpen] = useState(false);
@@ -385,7 +394,13 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
   const [leaving, setLeaving] = useState(false);
   const [explainedCall, setExplainedCall] = useState<{ handNumber: number; auctionLength: number; index: number }>();
   const connection = useRef<TableConnection | undefined>(undefined);
-  const previousHand = useRef<number | undefined>(undefined);
+  const previousHand = useRef<string | undefined>(undefined);
+  /** The finished hand last sent to the account. */
+  const uploaded = useRef<string | undefined>(undefined);
+  /** The result screen's Replay dialog is open, which someone else's replay must not close. */
+  const [replayDialogOpen, setReplayDialogOpen] = useState(false);
+  /** The hand whose replay by someone else the viewer has stopped watching. */
+  const [unwatched, setUnwatched] = useState<string>();
   const [forcedPlayOn] = useState(() => forcedPlayEnabled(storage));
   const [handLayout, setHandLayout] = useState(() => loadHandLayout(storage));
   const [confirmCallsOn, setConfirmCallsOn] = useState(() => loadConfirmCalls(storage));
@@ -398,7 +413,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
   // A card picked before the viewer's turn, sent for them when it comes.
   const [queued, setQueued] = useState<QueuedCard | undefined>(initialQueued);
   // The hand and action count of the last view: a lower count in the same hand is a take-back, by anyone.
-  const lastActions = useRef<{ handNumber: number; count: number } | undefined>(undefined);
+  const lastActions = useRef<{ handNumber: string; count: number } | undefined>(undefined);
   // Tie open panels to the current revision so they close when play moves on.
   const [askingAt, setAskingAt] = useState<{ revision: number; play?: TrickCard }>();
   const [dismissedAt, setDismissedAt] = useState<number>();
@@ -439,11 +454,13 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
         // A take-back by anyone clears the queue: the card was picked for a position that no longer exists.
         const count = actionCount(next.game);
         const previousActions = lastActions.current;
-        if (previousActions?.handNumber === next.handNumber && count < previousActions.count) setQueued(undefined);
-        if (previousActions?.handNumber === next.handNumber && count > previousActions.count && hintsPreference.current) {
+        const handNumber = `${next.handNumber}${isOwnReplay(next) ? ":replay" : ""}`;
+        if (previousActions && previousActions.handNumber !== handNumber) setQueued(undefined);
+        if (previousActions?.handNumber === handNumber && count < previousActions.count) setQueued(undefined);
+        if (previousActions?.handNumber === handNumber && count > previousActions.count && hintsPreference.current) {
           saveHints(false);
         }
-        lastActions.current = { handNumber: next.handNumber, count };
+        lastActions.current = { handNumber, count };
         // Publish the saved preference once on seating or reconnect, never echo broadcasts.
         const mine = next.yourSeat && next.seats[next.yourSeat];
         if (!mine || mine.kind !== "human" || mine.standIn) {
@@ -495,8 +512,9 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
   useEffect(() => {
     if (!view) return;
     const game = view.game;
-    if (previousHand.current !== view.handNumber) {
-      previousHand.current = view.handNumber;
+    const shownHand = `${view.handNumber}${isOwnReplay(view) ? ":replay" : ""}`;
+    if (previousHand.current !== shownHand) {
+      previousHand.current = shownHand;
       setLastTrickOpen(false);
       setAuctionShown(false);
       setNotice(undefined);
@@ -507,18 +525,24 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
     const key = game && isLive(game) ? `${view.handNumber}:${deciderOf(game, view.seats)}:${game.auction.length + game.completedTricks.length * 4 + game.currentTrick.length}` : undefined;
     setTurn((known) => key === undefined ? undefined : known?.key === key ? known : { key, since: Date.now() });
 
-    if (!observer && view.revealed && game?.phase === "complete") {
+    if (!observer && !isOwnReplay(view) && view.revealed && game?.phase === "complete") {
       const account = identity && "playerId" in identity ? identity : undefined;
       const saved = saveToHistory(storage, view, account);
-      if (saved && account) void uploadOnlineHand(storage, account, saved).catch(() => {
-        setNotice({ text: "Online history could not sync. This hand is saved locally; reopen Recent hands to retry." });
-      });
+      // Once per hand and account: every call and card of a replay brings the finished hand again.
+      const upload = `${view.id}:${view.handNumber}:${!!view.invalidation?.invalidated}:${account?.playerId}`;
+      if (saved && account && uploaded.current !== upload) {
+        uploaded.current = upload;
+        void uploadOnlineHand(storage, account, saved).catch(() => {
+          uploaded.current = undefined;
+          setNotice({ text: "Online history could not sync. This hand is saved locally; reopen Recent hands to retry." });
+        });
+      }
     }
   }, [view, storage, identity, observer]);
 
   useEffect(() => {
     const game = view?.game;
-    if (observer || !charactersReady || !view?.revealed || game?.phase !== "complete") return;
+    if (observer || !charactersReady || !view?.revealed || isOwnReplay(view) || game?.phase !== "complete") return;
     const account = identity && "playerId" in identity ? identity : undefined;
     const saved = saveToHistory(storage, view, account);
     const result = saved ? recordOnlineResult(storage, view, saved, ownCharacters) : undefined;
@@ -678,7 +702,8 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
   if (observer) return <ObserverTable tableId={tableId} benchmarkAdmin={benchmarkAdmin} view={view} onLeave={onLeave} status={status} />;
 
   // A rubber table scores the rubber in play (or the one just won, until the next deal); older tables keep running totals.
-  const replayLine = view.replay ? <p className="replay-notice" role="status">{replayNotice(view.replay.firstPlayedAt, false)}</p> : null;
+  const ownReplay = isOwnReplay(view);
+  const replayLine = ownReplay ? <p className="replay-notice" role="status">Replay · does not count toward your scores</p> : view.replay ? <p className="replay-notice" role="status">{replayNotice(view.replay.firstPlayedAt, false)}</p> : null;
   const rubberSummary = view.scoring === "rubber" ? summarizeRubber(view.rubber ?? emptyRubber()) : undefined;
   const score = rubberSummary ? { ns: rubberSummary.totals.NS, ew: rubberSummary.totals.EW } : view.totals;
   const totals = `${rubberSummary ? "Rubber: " : ""}NS ${score.ns} · EW ${score.ew}`;
@@ -724,6 +749,16 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
   const seatingItem: GameMenuItem = { id: "seating", label: yourSeat ? "Seating" : "Take a seat", onSelect: openSeating,
     title: yourSeat ? "See the seats; change seats, bots, and skill levels between hands" : "Choose a seat for the next deal" };
   const seatingOpen = seatingAt === view.handNumber;
+
+  // Someone else plays the finished hand again: the others watch it, and can go back to the result.
+  // (Bots hold the other seats in the player's own view of a replay, where only the next deal tells of other people.)
+  const others = [...seatOrder.filter((seat) => view.seats[seat].kind === "human"), ...(view.nextHand?.ready ?? []), ...(view.nextHand?.waitingOn ?? [])].some((seat) => seat !== yourSeat);
+  const watchKey = view.playAgain ? `${view.handNumber}:${view.playAgain.by.seat}` : undefined;
+  if (view.playAgain?.watch && watchKey !== unwatched && !seatingOpen && !replayDialogOpen) {
+    return <WatchedReplay view={view} by={view.playAgain.by} watch={view.playAgain.watch} bottomSeat={yourSeat ?? "south"} handLayout={handLayout}
+      onResult={() => setUnwatched(watchKey)} next={<DealButton view={view} newRubber={!!rubberSummary?.wonOn} className="secondary-button" send={send} />}
+      overlay={<>{settingsDialog}{statusLine}</>} />;
+  }
 
   if (yourSeat && game && (isLive(game) || holding) && !seatingOpen) {
     const live = isLive(game);
@@ -790,10 +825,11 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
       { id: "lobby", label: "Back to lobby", onSelect: onLeave, title: "Keep your seat and return to the lobby" },
       ...(canClaim && !pickingClaim ? [{ id: "claim", label: "Claim", disabled: inputDisabled,
         title: "Claim some or all of the remaining tricks", onSelect: () => setClaimPickedAt(view.revision) }] : []),
+      ...(ownReplay ? [{ id: "stop-replay", label: "Stop replay", disabled: status !== "open", title: "Go back to the result of the hand", onSelect: () => send({ type: "stopPlayAgain" }) }] : []),
       ...rubberItem,
       ...(live && lastResult ? [{ id: "previous-result", label: "Previous result", onSelect: () => setReviewAt(view.handNumber) }] : []),
       { id: "feedback", label: "Feedback", title: "Report a bug or request an enhancement", onSelect: openFeedback },
-      seatingItem,
+      ...(ownReplay ? [] : [seatingItem]),
       ...(view.canProposeSwap ? [{ id: "swap-seats", label: "Swap seats with partner", disabled: status !== "open",
         title: "Ask your partner to trade seats and hands with you", onSelect: () => send({ type: "proposeSeatSwap" }) }] : []),
       settingsItem,
@@ -807,7 +843,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
       ...(live && isHost ? [{ id: "cancel", label: "Cancel this hand", tone: "danger" as const, disabled: status !== "open",
         title: "Abandon the hand for everyone, unscored, and return to seating", onSelect: () => send({ type: "cancelHand" }) }] : []),
       { id: "leave", label: "Leave the table", tone: "danger", disabled: status !== "open" || leaving,
-        title: live ? "Give up your seat; a bot finishes the hand for you" : "Give up your seat and return to the lobby",
+        title: live && !ownReplay ? "Give up your seat; a bot finishes the hand for you" : "Give up your seat and return to the lobby",
         onSelect: () => { setLeaving(true); send({ type: "leave" }); } }
     ];
     const displayedTrick = lastTrickOpen
@@ -845,7 +881,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
             onQueue={(seat, card) => setQueued((current) => current?.seat === seat && cardId(current.card) === cardId(card) ? undefined : { handKey: String(view.handNumber), seat, card })}
             statusText={statusText}
             ariaLabel={`Bridge table ${view.name}`}
-            mode={{ label: "", tableName: view.name }}
+            mode={{ label: ownReplay ? "Replay" : "", tableName: view.name }}
             botSeats={botSeatsOf(view.seats)}
             seatLabel={(seat) => <SeatTag hintsOn={seat === yourSeat ? hintsOn : undefined} info={view.seats[seat]} isHost={view.host === seat}
               onHandToBot={canHandToBot(seat) ? () => send({ type: "handToBot", seat }) : undefined} seat={seat} />}
@@ -860,7 +896,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
             hintedBid={visibleBidHint?.bid}
             hintedCards={visiblePlayHint?.cardIds}
             explainCall={explainCallFor(game)}
-            matchScore={score}
+            matchScore={ownReplay ? undefined : score}
             tools={<><div className="table-tools-icons"><GameMenu items={menuItems} defaultOpen={menuOpen} />
               <TakeBackButton disabled={inputDisabled || !canTakeBack(game, view.seats, yourSeat, !!view.auctionLocked)}
                 title="undo your last call or card, and any bot play since, to choose again"
@@ -886,7 +922,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
                 <button className="primary-button" type="button" onClick={() => send({ type: "resume" })}>{mine.autoPlay ? "Stop auto play" : "Take my seat back"}</button>
               </DraggableBanner> : null}
               {view.claimRejected ? <p className="claim-notice" role="status">{claimRejectedText(view.claimRejected)}</p> : null}
-              {replayLine}
+              {ownReplay ? null : replayLine}
               {live && lastResult && reviewAt === view.handNumber ?
                 <PreviousResult result={lastResult} status={statusText} onClose={() => setReviewAt(undefined)} /> : null}
               {rubberDialog}
@@ -910,7 +946,11 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
     const resultActions = <>
       <div className="hand-actions" role="group" aria-label="Hand actions">
         <DealButton view={view} newRubber={!!rubberSummary?.wonOn} send={send} />
-        {replayGame && <ReplayButton key={view.handNumber} game={replayGame} bottomSeat={resultSeat} biddingStyle={view.style} />}
+        {view.playAgain?.watch ? <button className="secondary-button" type="button" onClick={() => setUnwatched(undefined)}>Watch {view.playAgain.by.name}’s replay</button> : null}
+        {replayGame && <ReplayButton key={`${view.handNumber}:${ownReplay}`} game={replayGame} bottomSeat={resultSeat} biddingStyle={view.style} onOpenChange={setReplayDialogOpen}
+          playNote={others ? "Others at the table can watch." : undefined}
+          onPlayYourself={view.canPlayAgain ? () => send({ type: "playAgain" }) : undefined} />}
+        {ownReplay ? <button className="secondary-button" type="button" onClick={() => send({ type: "stopPlayAgain" })}>Back to first result</button> : null}
         {rubberSummary ? <button className="secondary-button" type="button" onClick={() => setClosedResult(view.handNumber)}>Close</button> : null}
       </div>
       {rubberSummary?.wonOn && <div className="hand-actions" role="group" aria-label="Table navigation">
@@ -921,7 +961,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
     </>;
     const resultMenu: GameMenuItem[] = [
       { id: "lobby", label: "Back to lobby", onSelect: onLeave, title: yourSeat ? "Keep your seat and return to the lobby" : "Return to the lobby" },
-      seatingItem,
+      ...(ownReplay ? [] : [seatingItem]),
       ...(view.canProposeSwap ? [{ id: "swap-seats", label: "Swap seats with partner", disabled: status !== "open",
         title: "Ask your partner to trade seats and hands with you", onSelect: () => send({ type: "proposeSeatSwap" }) }] : []),
       ...rubberItem,
@@ -948,10 +988,10 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
             revealedHands={view.revealed}
             statusText={game.phase === "complete" ? "Hand complete" : "Passed out"}
             ariaLabel={`Bridge table ${view.name}, hand result`}
-            mode={{ label: "", tableName: view.name }}
+            mode={{ label: ownReplay ? "Replay" : "", tableName: view.name }}
             botSeats={botSeatsOf(view.seats)}
             seatLabel={(seat) => <SeatTag hintsOn={seat === yourSeat ? hintsOn : undefined} info={view.seats[seat]} isHost={view.host === seat} onHandToBot={undefined} seat={seat} />}
-            matchScore={score}
+            matchScore={ownReplay ? undefined : score}
             tools={<><GameMenu items={resultMenu} /><span className="table-tools-icons"><FullscreenButton fullscreen={fullscreen} onToggle={toggleFullscreen} /><ReloadButton /></span></>}
             overlay={<>
               {resultClosed ? null : <section className={`score-panel result-panel ${rubberSummary ? "scorecard-panel" : ""}`} aria-label="Hand result">
@@ -960,7 +1000,10 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
                 {view.replay?.record ? <FieldResult record={view.replay.record} nsScore={game.score?.score ?? 0} showPoints={game.phase === "complete"} side={partnership(yourSeat ?? "north")} /> : null}
                 {view.session ? <p className="session-result-progress" role="status">{sessionLabel(view.session)}</p> : null}
                 {rubberSummary ? scorecard(resultActions) : <>
-                  <p className="result-totals">Table score: {totals}</p>
+                  {ownReplay ? <>
+                    {view.playAgain?.original ? <p className="field-label">First time: {contractText(view.playAgain.original.contract)} by {seatNames[view.playAgain.original.contract.declarer]} · {view.playAgain.original.score.tricksTaken} tricks · {view.playAgain.original.score.score >= 0 ? "NS" : "EW"} +{Math.abs(view.playAgain.original.score.score)}</p> : null}
+                    {replayLine}
+                  </> : <p className="result-totals">Table score: {totals}</p>}
                   <div className="result-actions">{resultActions}</div>
                 </>}
               </section>}
@@ -1002,6 +1045,42 @@ function SeatTag({ seat, info, isHost, onHandToBot, hintsOn }: { seat: Seat; inf
     {isHost ? <span className="online-badge">host</span> : null}
     {onHandToBot ? <button className="secondary-button online-seat-button" type="button" aria-label={`Hand to a bot for ${seatNames[seat]}`} onClick={onHandToBot}>Hand to a bot</button> : null}
   </span>;
+}
+
+/** Another player's replay of the finished hand, followed card by card with every hand face up. */
+function WatchedReplay({ view, by, watch, bottomSeat, handLayout, onResult, next, overlay }: {
+  view: TableViewData; by: NonNullable<TableViewData["playAgain"]>["by"]; watch: NonNullable<NonNullable<TableViewData["playAgain"]>["watch"]>;
+  bottomSeat: Seat; handLayout: HandLayout; onResult(): void; next: React.ReactNode; overlay: React.ReactNode;
+}) {
+  const [callsOpen, setCallsOpen] = useState(false);
+  const [lastTrickOpen, setLastTrickOpen] = useState(false);
+  const [fullscreen, toggleFullscreen] = useFullscreen(() => {});
+  const { game, seats } = watch;
+  const live = isLive(game);
+  const statusText = live ? `${seatNames[game.currentActor]} to ${game.phase === "auction" ? "bid" : "play"}` : game.phase === "complete" ? "Replay complete" : "Passed out";
+  const actions = <><button className="secondary-button" type="button" onClick={onResult}>Back to result</button>{next}</>;
+  return <main className="app-shell">
+    <div className={`game-layout ${game.phase === "auction" ? "auction-layout" : "play-layout"}`}>
+      <TableView game={game} bottomSeat={bottomSeat} handLayout={handLayout}
+        displayedTrick={!live ? [] : lastTrickOpen || !game.currentTrick.length ? game.completedTricks.at(-1) ?? [] : game.currentTrick}
+        showCalls={game.phase === "auction" || callsOpen} onToggleCalls={setCallsOpen}
+        lastTrickOpen={lastTrickOpen} onToggleLastTrick={setLastTrickOpen}
+        cardsDisabled bidsDisabled statusText={statusText} ariaLabel={`Watching ${by.name} replay the hand`}
+        mode={{ label: `Watching ${by.name}`, frame: "watching" }} botSeats={botSeatsOf(seats)}
+        seatLabel={(seat) => <SeatTag info={seats[seat]} isHost={false} onHandToBot={undefined} seat={seat} />}
+        {...(live ? {} : { revealedHands: view.revealed })}
+        tools={<span className="table-tools-icons"><FullscreenButton fullscreen={fullscreen} onToggle={toggleFullscreen} /><ReloadButton /></span>}
+        overlay={<>
+          {live ? <div className="history-controls" role="group" aria-label="Watching a replay">{actions}</div>
+            : <section className="score-panel result-panel" aria-label="Replay result">
+              <HandResultSummary game={resultFields(game)} />
+              <p className="replay-notice">{by.name}’s replay · does not count</p>
+              <div className="result-actions">{actions}</div>
+            </section>}
+          {overlay}
+        </>} />
+    </div>
+  </main>;
 }
 
 /** Stop on the watch screen, shown only once the admin API confirms the viewer may stop this table's live run. */

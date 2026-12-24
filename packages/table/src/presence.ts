@@ -2,6 +2,7 @@ import type { Seat } from "@contractplay/core";
 import { SEATS } from "@contractplay/core";
 import { settleClaim } from "./claim.js";
 import { botWake, deciderOf } from "./hand.js";
+import { activeTable } from "./play-again.js";
 import {
   EMPTY_TABLE_MS, HOST_AWAY_MS, IDLE_MS, UNVISITED_TABLE_MS, accept, refuse, seatOf, without, withoutClaim,
   type Outcome, type PlayerId, type SeatState, type TableState
@@ -134,7 +135,7 @@ export function tick(state: TableState, at: number): Outcome {
 
 /** When the shell should wake the table next: the earliest of the bot's turn and the host and expiry deadlines. */
 export function nextWake(state: TableState): number | undefined {
-  const times = [botWake(state), hostDeadline(state), expiryDeadline(state)].filter((t): t is number => t !== undefined);
+  const times = [botWake(activeTable(state)), hostDeadline(state), expiryDeadline(state)].filter((t): t is number => t !== undefined);
   return times.length === 0 ? undefined : Math.min(...times);
 }
 

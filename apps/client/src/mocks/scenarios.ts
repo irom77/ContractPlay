@@ -236,8 +236,8 @@ const onlineScreens: readonly PreviewScreen[] = [
     }
   },
   {
-    id: "result", title: "Hand result", detail: "All 52 cards played: every hand face-up at its seat with its high-card points and its calls from the auction (click one for its meaning), and the contract with the rubber scorecard in the middle: North–South's 120 below the line wins game 1 (dotted line, arrow to them), the last hand's points explained, and Deal.",
-    build: () => playUntilView({ north: "Alex" }, "north", (game) => game.phase === "complete")
+    id: "result", title: "Hand result", detail: "All 52 cards played: every hand face-up at its seat with its high-card points and its calls from the auction (click one for its meaning), and the contract with the rubber scorecard in the middle: North–South's 120 below the line wins game 1 (dotted line, arrow to them), the last hand's points explained, and Deal. Replay asks whether you play the hand again, off the score, or watch Expert bots.",
+    build: () => interactive(finishedTable({ north: "Alex" }), "north", { north: "Alex" })
   },
   {
     id: "rubber-score", title: "Scores", detail: "Scores from the game menu, mid-hand: East-West made 2♥ with an overtrick and North-South went down in 3NT, so the first game is still open, nobody is vulnerable, and the last hand's undertrick is explained.",
@@ -638,6 +638,16 @@ const laterScreens: readonly PreviewScreen[] = [
   {
     id: "lobby-expert-play", title: "Lobby: Expert bots", detail: "The Play panel open for Me and bots against the three Expert characters, Sharp Kim as partner with Patient Pat and Daring Dex as opponents. Expert bots is set to Simulation (stronger): each Expert bot deals 20 likely layouts of the cards it can't see, solves them double dummy, and plays the card that makes or beats the contract most often. In the auction they deal the other hands the same way to decide whether to bid game or slam. Switch it to Rules for the rule-based play; weaker bots always use the rules.",
     build: () => ({ ...lobbyPreview(), expanded: true, soloSetup: { cast: { partner: "kim", left: "pat", right: "dex" }, botEngine: "sim" } })
+  },
+  {
+    id: "replay-watch", title: "Online: watching a replay", detail: "Maria (North) plays the finished 4♠ again with bots in the other seats, for no score. You are East and watch with every hand face up. Back to result returns to the scorecard, where you can pick the replay up again; Ready says you want the next deal.",
+    build: () => {
+      const people: People = { north: "Maria", east: "Alex" };
+      let state = run(finishedTable(people), { type: "message", player: player("north"), message: { type: "playAgain" }, at: AT });
+      const replay = state.playAgain!;
+      state = { ...state, playAgain: { ...replay, table: playUntil(bid(replay.table, 8), moment(["north", "south"], 3)) } };
+      return interactive(state, "east", people);
+    }
   }
 ];
 
@@ -647,7 +657,16 @@ const laterScreens: readonly PreviewScreen[] = [
  */
 function swapPreview(viewer: Seat, prepare: (state: TableState) => TableState = (state) => state): PreviewData {
   const people: People = { north: "Alex", south: "Ann" };
-  let current = prepare(playUntil(bid(dealt(table("Friday club", people, ["east", "west"])), 8), moment(["south"], 0)));
+  return interactive(prepare(playUntil(bid(dealt(table("Friday club", people, ["east", "west"])), 8), moment(["south"], 0))), viewer, people);
+}
+
+/** The preview hand played out at an online table, with bots in the seats nobody has. */
+const finishedTable = (people: People): TableState =>
+  playUntil(bid(dealt(table("Friday club", people, SEATS.filter((seat) => !(seat in people)))), 8), (game) => game.phase === "complete");
+
+/** A table as `viewer` sees it, whose messages are answered with the real reducer. */
+function interactive(state: TableState, viewer: Seat, people: People): PreviewData {
+  let current = state;
   const who = player(viewer);
   return { kind: "table", viewerName: people[viewer]!, view: viewFor(current, who),
     respond(message: Exclude<ClientMessage, { type: "hello" }>) {
@@ -674,7 +693,7 @@ export const previewScreens: readonly PreviewScreen[] = [...onlineScreens, ...so
 export const previewCategories: readonly { name: string; ids: readonly string[] }[] = [
   { name: "Lobby, seating & sign-in", ids: ["lobby", "release-notes", "update-available", "seating", "solo-setup", "solo-characters", "email-sign-in", "email-link-sent", "benchmark-lobby", "lobby-expert-play"] },
   { name: "Bidding", ids: ["auction", "auction-hints", "solo-auction", "auction-confirm", "solo-minibridge"] },
-  { name: "Card play", ids: ["declaring", "agreement-ask", "agreement-reply", "agreement-answered", "bot-declares", "defending-left", "defending-right", "queued", "solo-declaring", "solo-bot-declares", "solo-replayed-deal", "benchmark-watch"] },
+  { name: "Card play", ids: ["declaring", "agreement-ask", "agreement-reply", "agreement-answered", "bot-declares", "defending-left", "defending-right", "queued", "solo-declaring", "solo-bot-declares", "solo-replayed-deal", "benchmark-watch", "replay-watch"] },
   { name: "Menus, claims & auto play", ids: ["game-menu", "auto-play", "claim-answer", "solo-auto-play", "solo-claim", "solo-menu", "solo-settings", "online-settings", "swap-propose", "swap-answer", "solo-hands"] },
   { name: "Results & scoring", ids: ["result", "rubber-score", "solo-scores", "rubber-won", "duplicate-session", "solo-result", "solo-rubber-won", "solo-field-result", "solo-replay-result", "online-replay-result", "result-waiting", "previous-result", "expert-choice", "expert-auction"] },
   { name: "Reviewing hands", ids: ["solo-review", "solo-original-play"] }

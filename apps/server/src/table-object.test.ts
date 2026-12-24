@@ -12,7 +12,7 @@ import playerRatingMigration from "../migrations/0012_human_player_ratings.sql?r
 import publicPlayerIdsMigration from "../migrations/0013_public_player_rating_ids.sql?raw";
 import { PlayerRatingStore } from "./player-rating-store.js";
 import { DealArchive } from "./deal-archive.js";
-import { createDeck, deal } from "@contractplay/core";
+import { applyAction, createDeck, createGameState, deal } from "@contractplay/core";
 import type { GameAction, GameState } from "@contractplay/core";
 
 const origin = "https://bridge.example";
@@ -766,4 +766,39 @@ it("persists a host limit change and shows it to a newly seated guest", async ()
   expect(await guest.view()).toMatchObject({ yourSeat: "east", maxHands: 9, rubber: { maxHands: 9 } });
   guest.ws.close();
   host.ws.close();
+});
+
+it("plays a finished hand again with its bots moving, leaving the hand and the archive alone", async () => {
+  const id = await table();
+  const north = await seatGuest(id, secretA, "north");
+  // West deals and opened 1♣; all the tricks were claimed. The bots hold the other seats.
+  let game = createGameState({ deal: deal(createDeck()), dealer: "west", vulnerability: "None" });
+  for (const bid of ["1clubs", "pass", "pass", "pass"] as const) {
+    const called = applyAction(game, { type: "bid", seat: game.currentActor, bid });
+    if (!called.ok) throw new Error(called.error.message);
+    game = called.state;
+  }
+  const claimed = applyAction(game, { type: "claim", seat: game.currentActor, tricks: 0 });
+  if (!claimed.ok) throw new Error(claimed.error.message);
+  const stub = env.TABLES.get(env.TABLES.idFromName(id));
+  const seated = (await stored(id))!;
+  const bot = { kind: "bot", skill: "beginner" } as const;
+  const finished: TableState = { ...seated, handNumber: 1, game: claimed.state, seats: { ...seated.seats, east: bot, south: bot, west: bot } };
+  await runInDurableObject(stub, (_instance, context) => context.storage.put("state", finished));
+  await evictDurableObject(stub);
+
+  north.send({ type: "playAgain" });
+  const view = await north.view();
+  expect(view).toMatchObject({ handInProgress: true, playAgain: { by: { seat: "north" } }, game: { phase: "auction", currentActor: "west" } });
+  // West's bot calls by itself after its pause, on the replay only.
+  const called = await vi.waitFor(async () => {
+    const state = (await stored(id))!;
+    expect(state.playAgain!.table.game!.auction).toHaveLength(1);
+    return state;
+  }, { timeout: 5000, interval: 50 });
+  expect(called.game).toEqual(finished.game);
+  expect(called.revision).toBe(finished.revision);
+  north.send({ type: "stopPlayAgain" });
+  await vi.waitFor(async () => expect((await stored(id))!.playAgain).toBeUndefined(), { timeout: 2000 });
+  expect((await env.DB.prepare("SELECT deal_id FROM deal_results").all()).results).toEqual([]);
 });

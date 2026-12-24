@@ -80,6 +80,14 @@ export type TableView = TableSummary & {
    * and `record` (earlier results, without the original play's actions).
    */
   replay?: { firstPlayedAt: number; rescored?: boolean; original?: TravellerRow; record?: HandRecord };
+  /** The viewer may send `playAgain`: play the finished hand again, unscored, with bots in the other seats. */
+  canPlayAgain?: true;
+  /**
+   * `by` is playing the finished hand again. For them the rest of the view is that hand, and `original` how it went the
+   * first time; for the others it stays the finished hand, and `watch` is the replay with every hand shown.
+   */
+  playAgain?: { by: { seat: Seat; name: string }; original?: Required<Pick<PublicGame, "contract" | "score">>;
+    watch?: { game: PublicGame; seats: Record<Seat, SeatInfo> } };
   /** Unanimous vote state for invalidating the completed hand. */
   invalidation?: { votes: number; required: number; eligible: boolean; voted: boolean; invalidated: boolean };
 };
@@ -96,6 +104,7 @@ export type ClientMessage =
   | { type: "setHints"; enabled: boolean }
   | { type: "handToBot"; seat: Seat } | { type: "resume" } | { type: "autoPlay" }
   | { type: "takeBack" } | { type: "cancelHand" }
+  | { type: "playAgain" } | { type: "stopPlayAgain" }
   | { type: "invalidateHand" }
   | { type: "setRubberLimit"; maxHands: number | null; handNumber: number; revision: number }
   | { type: "answerRubberLimit"; id: number; approve: boolean }
@@ -194,7 +203,7 @@ export function parseClientMessage(raw: string): ClientMessage | undefined {
       return id !== undefined && typeof data.approve === "boolean" ? { type: data.type, id, approve: data.approve } : undefined;
     }
     case "setHints": return typeof data.enabled === "boolean" ? { type: "setHints", enabled: data.enabled } : undefined;
-    case "leave": case "refresh": case "resume": case "autoPlay": case "takeBack": case "cancelHand": case "invalidateHand": case "withdrawClaim": case "proposeSeatSwap": return { type: data.type };
+    case "leave": case "refresh": case "resume": case "autoPlay": case "takeBack": case "playAgain": case "stopPlayAgain": case "cancelHand": case "invalidateHand": case "withdrawClaim": case "proposeSeatSwap": return { type: data.type };
     case "deal": {
       return { type: "deal" };
     }

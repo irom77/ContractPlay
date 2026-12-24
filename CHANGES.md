@@ -1,5 +1,10 @@
 # Changes
 
+## 0.1.83 - 2026-12-24
+
+- **Replay** at online tables now also offers **Play it yourself**: play the finished hand again with bots in the other seats. Everyone else at the table can watch it live, with all four hands face up, and go **Back to result** whenever they like.
+- An online replay changes no scores, ratings or saved hands. The next deal waits until the player replaying is ready too, and **Stop replay** in the game menu (☰) ends it early.
+
 ## 0.1.82 - 2026-12-24
 
 - A finished solo hand now has one **Replay** button. Choose **Play it yourself** to play the same cards again, or **Watch Expert bots** to replay it with Expert bots as before. This works after rubber hands too, and after deals that were themselves repeats of an older one.

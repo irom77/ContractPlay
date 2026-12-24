@@ -6,6 +6,7 @@ import { accept, refuse, seatOf, type Outcome, type TableEvent, type TableState 
 import { answerClaim, claim, withdrawClaim } from "./claim.js";
 import { act, applyBotEvent, cancelHand, dealHand, deciderOf, invalidateHand, takeBack } from "./hand.js";
 import { autoPlay, connect, disconnect, handToBot, resume, setHints, tick } from "./presence.js";
+import { checkPlayAgain, forReplay, startPlayAgain, stopPlayAgain, withReplay } from "./play-again.js";
 import { clearSeat, leave, rename, setBot, sit } from "./seats.js";
 
 /**
@@ -13,9 +14,15 @@ import { clearSeat, leave, rename, setBot, sit } from "./seats.js";
  * `random` shuffles the deck: production callers must supply a cryptographically secure source.
  */
 export function reduce(state: TableState, event: TableEvent, random: () => number): Outcome {
+  const again = state.playAgain;
+  // The hand is over while it is played again, so every bot action is the replay's.
+  if (again && (event.type === "bot" || (event.type === "message" && forReplay(state, event.player, event.message)))) {
+    const played = applyEvent(again.table, event, random);
+    return { ...played, state: played.state === again.table ? state : withReplay(state, played.state) };
+  }
   const result = applyEvent(state, event, random);
   if (result.state === state) return result;
-  return checkLimitVote({ ...result, state: checkSwapProposal(result.state) });
+  return checkLimitVote({ ...result, state: checkSwapProposal(checkPlayAgain(state, result.state)) });
 }
 
 function applyEvent(state: TableState, event: TableEvent, random: () => number): Outcome {
@@ -35,6 +42,8 @@ function applyEvent(state: TableState, event: TableEvent, random: () => number):
     case "rename": return rename(state, player, message.name);
     case "deal": return dealHand(state, player, at, random);
     case "refresh": return { state };
+    case "playAgain": return startPlayAgain(state, player, at);
+    case "stopPlayAgain": return stopPlayAgain(state, player);
     case "act": return act(state, player, message, at);
     case "handToBot": return handToBot(state, player, message.seat, at);
     case "resume": return resume(state, player);

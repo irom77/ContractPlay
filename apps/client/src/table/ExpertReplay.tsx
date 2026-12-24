@@ -11,19 +11,23 @@ type Props = {
   biddingStyle?: BiddingStyle;
   /** Deals the hand again for the player. Where it is given, Replay first asks who plays; without it only Expert bots can. */
   onPlayYourself?: (() => void) | undefined;
+  /** Added to what playing it yourself means, such as who can watch. */
+  playNote?: string | undefined;
 };
 
-export function ReplayButton(props: Props) {
+export function ReplayButton({ onOpenChange, ...props }: Props & { onOpenChange?: (open: boolean) => void }) {
   const [snapshot, setSnapshot] = useState<Props>();
   const button = useRef<HTMLButtonElement>(null);
   if (props.game.phase !== "complete" || !props.game.contract) return null;
   function back() {
     setSnapshot(undefined);
+    onOpenChange?.(false);
     button.current?.focus();
   }
   return <>
-    <button ref={button} className="secondary-button expert-replay-button" type="button" onClick={() => setSnapshot(props)}>{props.onPlayYourself ? "Replay" : "Replay with Expert bots"}</button>
-    {snapshot && createPortal(<ExpertReplay {...snapshot} onBack={back} />, document.body)}
+    <button ref={button} className="secondary-button expert-replay-button" type="button" onClick={() => { setSnapshot(props); onOpenChange?.(true); }}>{props.onPlayYourself ? "Replay" : "Replay with Expert bots"}</button>
+    {snapshot && createPortal(<ExpertReplay {...snapshot} onBack={back}
+      onPlayYourself={snapshot.onPlayYourself && (() => { back(); snapshot.onPlayYourself!(); })} />, document.body)}
   </>;
 }
 
@@ -32,7 +36,7 @@ function outcome(taken: number, target: number) {
   return `${taken} (${delta === 0 ? "=" : delta > 0 ? "+" + delta : delta})`;
 }
 
-export function ExpertReplay({ game, bottomSeat, biddingStyle, onPlayYourself, onBack, previewStage }: Props & { onBack(): void; previewStage?: "choose" | "rebid" }) {
+export function ExpertReplay({ game, bottomSeat, biddingStyle, onPlayYourself, playNote, onBack, previewStage }: Props & { onBack(): void; previewStage?: "choose" | "rebid" }) {
   const dialog = useRef<HTMLDialogElement>(null);
   // MiniBridge has no auction to rebid.
   const expertStage = game.mode === "minibridge" ? "original" : "choose";
@@ -106,7 +110,7 @@ export function ExpertReplay({ game, bottomSeat, biddingStyle, onPlayYourself, o
           <p>Original contract · {originalLabel}</p>
           <button type="button" className="primary-button" onClick={onPlayYourself}>Play it yourself</button>
           <button type="button" className="secondary-button" onClick={() => setStage(expertStage)}>Watch Expert bots</button>
-          <p>Playing it yourself deals the same cards again. It does not count toward your scores.</p>
+          <p>Playing it yourself deals the same cards again. It does not count toward your scores.{playNote ? ` ${playNote}` : ""}</p>
         </> : stage === "choose" ? <>
           <h2>Replay with Expert bots</h2>
           <p>Original contract · {originalLabel}</p>

@@ -87,6 +87,8 @@ export type TableState = Readonly<{
    * every seated human who is present and playing their own seat has confirmed; every deal clears it.
    */
   nextHandReady?: readonly PlayerId[];
+  /** The finished hand being played again by `player`, for no score: a table of its own (see `play-again.ts`). */
+  playAgain?: Readonly<{ player: PlayerId; seat: Seat; table: TableState }>;
   /** Present (true) until a human first connects. A state without it counts as visited. */
   unvisited?: true;
 }>;

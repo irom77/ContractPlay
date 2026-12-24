@@ -552,6 +552,16 @@ const expectations: Record<string, () => Promise<void> | void> = {
     const play = await screen.findByRole("form", { name: "Play" });
     expect((within(play).getByRole("combobox", { name: "Expert bots" }) as HTMLSelectElement).value).toBe("sim");
     expect(within(play).queryByRole("combobox", { name: "Bot skill" })).toBeNull();
+  },
+  "replay-watch": async () => {
+    // Maria's replay, every hand face up and nothing to play; the finished hand is one tap away, and so is the replay.
+    expect(screen.getByLabelText("Watching Maria replay the hand")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Play / })).toBeNull();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Back to result" }));
+    expect(screen.getByRole("region", { name: "Scorecard" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Watch Maria’s replay" }));
+    expect(screen.getByLabelText("Watching Maria replay the hand")).toBeTruthy();
   }
 };
 
@@ -691,11 +701,9 @@ it.each(["result", "solo-result"])("returns from Expert playback to the unchange
   const { rerender } = render(<Previews index={previewScreens.findIndex(s => s.id === id)} onIndex={() => {}} />);
   const result = await screen.findByLabelText("Hand result");
   const before = result.textContent;
-  // Solo can also be replayed by the player; an online table offers Expert bots only.
-  const solo = id === "solo-result";
-  const button = within(result).getByRole("button", { name: solo ? "Replay" : "Replay with Expert bots" });
+  const button = within(result).getByRole("button", { name: "Replay" });
   await user.click(button);
-  if (solo) await user.click(screen.getByText("Watch Expert bots"));
+  await user.click(screen.getByText("Watch Expert bots"));
   await user.click(screen.getByText("Replay original contract"));
   await screen.findByText("Card 0 of 52", {}, { timeout: 5000 });
   await user.click(screen.getByText("Back to result"));
@@ -704,4 +712,17 @@ it.each(["result", "solo-result"])("returns from Expert playback to the unchange
   await user.click(button);
   rerender(<Previews index={0} onIndex={() => {}} />);
   expect(screen.queryByLabelText("Expert replay")).toBeNull();
+});
+
+it("plays the finished online hand again from the result, and returns to it", async () => {
+  const user = userEvent.setup();
+  render(<Previews index={previewScreens.findIndex(s => s.id === "result")} onIndex={() => {}} />);
+  const result = await screen.findByLabelText("Hand result");
+  await user.click(within(result).getByRole("button", { name: "Replay" }));
+  await user.click(screen.getByText("Play it yourself"));
+  expect(screen.queryByLabelText("Hand result")).toBeNull();
+  expect(document.querySelector(".table-status")!.textContent).toContain("Replay · Friday club");
+  expect(screen.getByText("Your call")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Stop replay", hidden: true }));
+  expect(within(await screen.findByLabelText("Hand result")).getByRole("region", { name: "Scorecard" })).toBeTruthy();
 });

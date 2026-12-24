@@ -4,7 +4,7 @@ import type { ServerMessage, TableMode, TableScoring, TableStyle, TableSummary }
 import { botCharacter, SEATS, summarizeRubber, type Aggression, type Seat } from "@contractplay/core";
 import { BENCHMARK_ENGINE_VERSION, type BenchmarkTableAssignment } from "@contractplay/benchmark";
 import { BenchmarkStore } from "./benchmark-store.js";
-import { BOT_PAUSE_MS, botToAct, botWake, chooseBotAction, dealBotSessionHand, dealsNow, createTable, isReplayHand, nextWake, observerViewFor, reduce, replayVulnerability, seatSessionBots, summaryOf, viewFor } from "@contractplay/table";
+import { activeTable, BOT_PAUSE_MS, botToAct, botWake, chooseBotAction, dealBotSessionHand, dealsNow, createTable, isReplayHand, nextWake, observerViewFor, reduce, replayVulnerability, seatSessionBots, summaryOf, viewFor } from "@contractplay/table";
 import type { Outcome, PlayerId, TableEvent, TableState } from "@contractplay/table";
 import { lobbyOf } from "./lobby-object.js";
 import { AuthStore } from "./auth-store.js";
@@ -280,15 +280,17 @@ export class TableObject extends DurableObject<Env> {
     if (state) {
       await this.reconcile();
       const current = await this.load();
-      const due = current ? botWake(current) : undefined;
+      // During a replay of the finished hand, the bots to move are the replay's.
+      const active = current ? activeTable(current) : undefined;
+      const due = active ? botWake(active) : undefined;
       if (current?.benchmark && isFinished(current)) await this.reportFinishedSessionHand(current);
       if (current?.benchmark && current.benchmark.engineVersion !== BENCHMARK_ENGINE_VERSION) {
         await this.ctx.storage.deleteAlarm();
         return;
       }
-      if (current && botToAct(current) !== undefined && due !== undefined && Date.now() >= due) {
-        const action = await chooseBotAction(current);
-        if (action) await this.dispatch({ type: "bot", revision: current.revision, action, at: Date.now() });
+      if (active && botToAct(active) !== undefined && due !== undefined && Date.now() >= due) {
+        const action = await chooseBotAction(active);
+        if (action) await this.dispatch({ type: "bot", revision: active.revision, action, at: Date.now() });
       }
       if (await this.load()) await this.dispatch({ type: "tick", at: Date.now() });
     }

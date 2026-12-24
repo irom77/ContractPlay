@@ -1814,3 +1814,70 @@ it.each(["preparation", "playback"])("keeps Expert replay local and ends %s on t
   expect(screen.queryByLabelText("Expert replay")).toBeNull();
   expect(screen.queryByText("Replay with Expert bots")).toBeNull();
 });
+
+describe("playing a finished hand again", () => {
+  const finished = () => playCards(oneNoTrump(), 52);
+  const table = { yourSeat: "north", seats: { ...seatedNorth, east: human("Ann") }, handNumber: 1, canDeal: true, nextHand: { ready: [], waitingOn: ["north", "east"] as Seat[] } } as const;
+  const result = (game: GameState, extra: Partial<TableView> = {}) => tableView({ ...table, nextHand: { ready: [], waitingOn: ["north", "east"] }, revision: 70, game: publicGame(game, []), revealed: game.initialDeal, canPlayAgain: true, ...extra });
+  const by = { seat: "north", name: "Bob" } as const;
+
+  it("plays the replay without saving or counting it, and keeps the first result as the previous one", async () => {
+    const service = setup();
+    const first = finished();
+    service.push(result(first));
+    const history = loadSoloData(service.storage);
+    fireEvent.click(screen.getByText("Replay"));
+    expect(screen.getByText(/Others at the table can watch/)).toBeTruthy();
+    fireEvent.click(screen.getByText("Play it yourself"));
+    expect(service.sent.at(-1)).toEqual({ type: "playAgain" });
+
+    const original = { contract: first.contract!, score: first.score! };
+    const replay = (game: GameState, revision: number): TableView => tableView({ ...table, nextHand: { ready: [], waitingOn: ["north", "east"] }, seats: seatedNorth, revision, playAgain: { by, original }, canPlayAgain: true,
+      handInProgress: game.phase !== "complete", game: publicGame(game, ["north"]), ...(game.phase === "complete" ? { revealed: game.initialDeal } : {}) });
+    service.push(replay(newGame(), 71));
+    expect(screen.queryByLabelText("Hand result")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Stop replay", hidden: true }));
+    expect(service.sent.at(-1)).toEqual({ type: "stopPlayAgain" });
+
+    // The same deal in another contract, so the two results differ.
+    const twoSpades = apply(newGame(), { type: "bid", seat: "north", bid: "2spades" }, { type: "bid", seat: "east", bid: "pass" }, { type: "bid", seat: "south", bid: "pass" }, { type: "bid", seat: "west", bid: "pass" });
+    service.push(replay(playCards(twoSpades, 52), 130));
+    const card = within(await screen.findByLabelText("Hand result", {}, { timeout: 4000 }));
+    expect(screen.getByLabelText("Hand result").textContent).toMatch(/First time: 1NT by North · \d+ tricks/);
+    expect(card.getByText("Replay · does not count toward your scores")).toBeTruthy();
+    expect(loadSoloData(service.storage)).toEqual(history);
+
+    service.push(tableView({ ...table, nextHand: { ready: [], waitingOn: [] }, handNumber: 2, revision: 131, handInProgress: true, game: publicGame(newGame(), ["north"]) }));
+    fireEvent.click(screen.getByRole("button", { name: "Previous result", hidden: true }));
+    expect(screen.getByLabelText("Previous result").textContent).toContain("1NT by North");
+  });
+
+  it("goes straight back to the result when a replay is stopped", () => {
+    const service = setup();
+    const first = finished();
+    service.push(result(first));
+    service.push(result(newGame(), { revealed: undefined as never, handInProgress: true, revision: 71, playAgain: { by } }));
+    service.push(result(first, { revision: 72 }));
+    // No completed trick is held on the table between the two.
+    expect(screen.getByLabelText("Hand result")).toBeTruthy();
+  });
+
+  it("shows someone else's replay as it is played, but not over an open Expert replay", () => {
+    const service = setup();
+    const first = finished();
+    service.push(result(first));
+    fireEvent.click(screen.getByText("Replay"));
+    const watching = (game: GameState) => result(first, { canPlayAgain: undefined as never, playAgain: { by: { seat: "east", name: "Ann" }, watch: { game: publicGame(game, ["north", "east", "south", "west"]), seats: { ...seatedNorth, north: bot, east: human("Ann") } } } });
+    service.push(watching(newGame()));
+    expect(screen.queryByLabelText("Watching Ann replay the hand")).toBeNull();
+    fireEvent.click(screen.getByText("Back to result"));
+    expect(screen.getByLabelText("Watching Ann replay the hand")).toBeTruthy();
+    fireEvent.click(screen.getByText("Ready"));
+    expect(service.sent.at(-1)).toEqual({ type: "deal" });
+    service.push(watching(finished()));
+    expect(within(screen.getByLabelText("Replay result")).getByText("Ann’s replay · does not count")).toBeTruthy();
+    fireEvent.click(screen.getByText("Back to result"));
+    expect(screen.getByLabelText("Hand result")).toBeTruthy();
+    expect(loadSoloData(service.storage).completedHands).toHaveLength(1);
+  });
+});

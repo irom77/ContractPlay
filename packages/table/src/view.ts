@@ -1,8 +1,9 @@
 import { SEATS } from "@contractplay/core";
-import type { Deal, HandRecord, Seat } from "@contractplay/core";
+import type { Deal, GameState, HandRecord, Seat } from "@contractplay/core";
 import type { PublicGame, SeatInfo, TableSummary, TableView } from "@contractplay/protocol";
 import { sideOf } from "./claim.js";
 import { auctionLocked, canDeal, readyNeeded } from "./hand.js";
+import { canPlayAgain, isPlayingAgain } from "./play-again.js";
 import { swapPartner } from "./partner-swap.js";
 import { betweenHands, scoringOf, seatOf, type PlayerId, type SeatState, type TableState } from "./state.js";
 
@@ -40,13 +41,15 @@ function publicGame(state: TableState, viewerSeat: Seat): PublicGame | undefined
   const hands = Object.fromEntries(SEATS.map((seat) => [
     seat, seat === viewerSeat || (claimShown && seat === state.pendingClaim!.seat) || (dummyShown && seat === dummy) || (viewerIsDummy && seat === declarer) ? [...g.hands[seat]] : []
   ])) as unknown as Deal;
-  return {
+  return shownGame(g, hands);
+}
+
+const shownGame = (g: GameState, hands: Deal): PublicGame => ({
     phase: g.phase, mode: g.mode ?? "auction", ...(g.highCardPoints ? { highCardPoints: g.highCardPoints } : {}), dealer: g.dealer, vulnerability: g.vulnerability, currentActor: g.currentActor,
     auction: g.auction, ...(g.contract ? { contract: g.contract } : {}), hands,
     currentTrick: g.currentTrick, completedTricks: g.completedTricks, ...(g.score ? { score: g.score } : {}),
     trickLeader: g.trickLeader, ...(g.claim ? { claim: g.claim } : {})
-  };
-}
+});
 
 /**
  * A replayed hand's notice for everyone at the table. Only once it is over: the original result, whether earlier
@@ -72,8 +75,30 @@ function nextHandOf(state: TableState): TableView["nextHand"] {
   return { ready: seatsWhere((player) => ready.includes(player)), waitingOn: seatsWhere((player) => needed.includes(player) && !ready.includes(player)) };
 }
 
-/** The only function that builds game data for a client. */
+/**
+ * What a client sees. Whoever plays the finished hand again sees that hand as at any table, with the table's own totals
+ * and next deal; the others see the finished hand, with the replay beside it.
+ */
 export function viewFor(state: TableState, player: PlayerId | undefined, session?: NonNullable<TableView["session"]>): TableView {
+  const view = tableView(state, player, session);
+  const again = state.playAgain;
+  const allowed = canPlayAgain(state, player) ? { canPlayAgain: true as const } : {};
+  if (!again) return { ...view, ...allowed };
+  const { seat, table } = again;
+  const by = { seat, name: (table.seats[seat] as Extract<SeatState, { kind: "human" }>).name };
+  if (isPlayingAgain(state, player)) {
+    const { score, contract } = state.game!;
+    return { ...tableView(table, player), listed: view.listed, totals: view.totals, canDeal: view.canDeal,
+      ...(view.nextHand ? { nextHand: view.nextHand } : {}), ...allowed,
+      playAgain: { by, ...(score && contract ? { original: { contract, score } } : {}) } };
+  }
+  // Everyone at the table has seen the whole deal, so those watching see every hand.
+  return { ...view, ...allowed, ...(view.revealed && table.game
+    ? { playAgain: { by, watch: { game: shownGame(table.game, table.game.hands), seats: seatsFor(table) } } } : {}) };
+}
+
+/** Builds the game data of one table for a client. */
+function tableView(state: TableState, player: PlayerId | undefined, session?: NonNullable<TableView["session"]>): TableView {
   const yourSeat = seatOf(state, player);
   const mine = state.decisions?.filter(d => d.player === player);
   const hints = mine?.some(d => d.hinted);
