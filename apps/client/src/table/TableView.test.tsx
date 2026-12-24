@@ -37,7 +37,7 @@ const afterOpeningLead = () => {
 
 function renderTable(game: PublicGame, overrides: Partial<TableViewProps> = {}) {
   return render(<TableView game={game} bottomSeat="north" displayedTrick={game.currentTrick} showCalls={false} onToggleCalls={() => {}} lastTrickOpen={false} onToggleLastTrick={() => {}}
-    statusText="" ariaLabel="Table" {...overrides} />);
+    statusText="" ariaLabel="Table" mode={{ label: "Solo" }} {...overrides} />);
 }
 const backsAt = (container: HTMLElement, seat: Seat) => container.querySelectorAll(`.seat-${seat} .hidden-hand .card-back`).length;
 
@@ -259,7 +259,7 @@ describe("confirming calls", () => {
     // The view refreshes with one more call while South is (again) the one to act, e.g. after a take-back elsewhere.
     const moved = publicGame(apply(southToCall(), { type: "bid", seat: "south", bid: "pass" }, { type: "bid", seat: "west", bid: "2hearts" }, { type: "bid", seat: "north", bid: "2spades" }, { type: "bid", seat: "east", bid: "pass" }), ["south"]);
     rerender(<TableView game={moved} displayedTrick={moved.currentTrick} showCalls={false} onToggleCalls={() => {}} lastTrickOpen={false} onToggleLastTrick={() => {}}
-      statusText="" ariaLabel="Table" {...props} />);
+      statusText="" ariaLabel="Table" mode={{ label: "Solo" }} {...props} />);
     expect(queryByRole("button", { name: /^Confirm/ })).toBeNull();
     expect(container.querySelector(".selected-bid")).toBeNull();
   });
@@ -269,7 +269,7 @@ describe("confirming calls", () => {
     const show = (game: GameState, actingSeat?: Seat) => {
       const shown = publicGame(game, ["south"]);
       return <TableView game={shown} displayedTrick={shown.currentTrick} showCalls={false} onToggleCalls={() => {}} lastTrickOpen={false} onToggleLastTrick={() => {}}
-        statusText="" ariaLabel="Table" actingSeat={actingSeat} {...props} />;
+        statusText="" ariaLabel="Table" mode={{ label: "Solo" }} actingSeat={actingSeat} {...props} />;
     };
     const { getByRole, queryByRole, rerender, container } = render(show(southToCall(), "south"));
     await userEvent.click(getByRole("button", { name: "2 spades" }));
@@ -302,7 +302,7 @@ describe("turn edge", () => {
     expect(edge(container)).toBe("turn-edge turn-edge-left");
     const next = publicGame(afterOpeningLead(), ["north"]);
     rerender(<TableView game={next} bottomSeat="north" displayedTrick={next.currentTrick} showCalls={false} onToggleCalls={() => {}} lastTrickOpen={false} onToggleLastTrick={() => {}}
-      statusText="" ariaLabel="Table" />);
+      statusText="" ariaLabel="Table" mode={{ label: "Solo" }} />);
     expect(edge(container)).toBe("turn-edge turn-edge-top");
   });
 
@@ -315,5 +315,33 @@ describe("turn edge", () => {
   it("is gone once the hand is over", () => {
     const passedOut = apply(newGame(), ...(["north", "east", "south", "west"] as const).map((seat) => ({ type: "bid" as const, seat, bid: "pass" as const })));
     expect(edge(renderTable(publicGame(passedOut, ["north"])).container)).toBeUndefined();
+  });
+});
+
+describe("mode indicator", () => {
+  const line = () => document.querySelector(".table-status .mode-line")!.textContent;
+  const frame = () => document.querySelector(".mode-frame");
+
+  it("names the mode beside the board, with no frame while playing", () => {
+    renderTable(publicGame(playing(), []), { boardLabel: "Board 7 · 1 of 3" });
+    expect(line()).toBe("Solo · Board 7 · 1 of 3");
+    expect(frame()).toBeNull();
+  });
+
+  it("names the online table, in full in its tooltip", () => {
+    renderTable(publicGame(playing(), []), { mode: { label: "", tableName: "Friday club" }, boardLabel: "Hand 3" });
+    expect(line()).toBe("Online table Friday club · Hand 3");
+    expect(document.querySelector(".mode-name")!.getAttribute("title")).toBe("Online table: Friday club");
+    expect(frame()).toBeNull();
+  });
+
+  it("frames the screen while looking back or watching", () => {
+    const { unmount } = renderTable(publicGame(playing(), []), { mode: { label: "Review", frame: "replay" } });
+    expect(line()).toBe("Review");
+    expect(frame()!.className).toContain("mode-frame-replay");
+    unmount();
+    renderTable(publicGame(playing(), []), { mode: { label: "Watching", tableName: "Match 4", frame: "watching" } });
+    expect(line()).toBe("Watching · Match 4");
+    expect(frame()!.className).toContain("mode-frame-watching");
   });
 });

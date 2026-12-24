@@ -24,6 +24,7 @@ import {
 import { useDismiss } from "../dismiss.js";
 import { DealAnimation } from "./DealAnimation.js";
 import { defaultHandLayout, fanCardStyle, type HandLayout } from "./handLayout.js";
+import type { TableMode } from "./tableMode.js";
 import { visibleDummy } from "./visibleHands.js";
 import { type BiddingHistoryOrder } from "./biddingHistoryOrder.js";
 
@@ -58,6 +59,8 @@ export type TableViewProps = {
   /** In MiniBridge contract choice, only declarer may see dummy. */
   showMiniBridgeDummy?: boolean;
   statusText: string; ariaLabel: string;
+  /** What the viewer is doing here (online, solo, review…): the last line of the status card, and the frame. */
+  mode: TableMode;
   /** Current rubber hand or imported board position, shown under the status in the top-right card. */
   boardLabel?: string | undefined;
   /** Seats played by a bot: their seat badge is drawn as a computer instead of a circle. */
@@ -98,7 +101,7 @@ const MIN_PANEL_WIDTH = 320;
 /** The bridge table: status, seats with their calls and dummy, the trick, the bid picker, and the hand zone. */
 export function TableView({
   game, bottomSeat, actingSeat, agreementCards, displayedTrick, showCalls, onToggleCalls, lastTrickOpen, onToggleLastTrick, showBacksAtBottom = false,
-  queueSeats, queuedCard, onQueue, onCancelQueue, cardsDisabled = false, bidsDisabled = false, onChooseContract, showMiniBridgeDummy = false, statusText, ariaLabel, boardLabel, botSeats, seatLabel, onBid, onPlay, hintedBid, hintedCards, explainCall, confirmCalls, matchScore, revealedHands, dealing = false, tools, toolsNote, overlay, handLayout = defaultHandLayout, biddingHistoryOrder = "newest"
+  queueSeats, queuedCard, onQueue, onCancelQueue, cardsDisabled = false, bidsDisabled = false, onChooseContract, showMiniBridgeDummy = false, statusText, ariaLabel, mode, boardLabel, botSeats, seatLabel, onBid, onPlay, hintedBid, hintedCards, explainCall, confirmCalls, matchScore, revealedHands, dealing = false, tools, toolsNote, overlay, handLayout = defaultHandLayout, biddingHistoryOrder = "newest"
 }: TableViewProps): React.JSX.Element {
   const auctionListRef = useRef<HTMLOListElement>(null);
   const bidPickerRef = useRef<HTMLDivElement>(null);
@@ -203,7 +206,13 @@ export function TableView({
             <span className="hud-ns">{matchScore.ns}</span><span className="hud-ew">{matchScore.ew}</span>
           </span> : null}
           <span className="status-pill" aria-live="polite">{statusText}</span>
-          {boardLabel ? <span className="board-label">{boardLabel}</span> : null}
+          <span className="mode-line">
+            <span className="mode-name" title={mode.tableName ? `${mode.label || "Online table"}: ${mode.tableName}` : undefined}>
+              {mode.tableName && !mode.label ? <><span className="online-dot" aria-hidden="true" /><span className="sr-only">Online table </span></> : null}
+              {[mode.label, mode.tableName].filter(Boolean).join(" · ")}
+            </span>
+            {boardLabel ? <>{" · "}<span className="board-label">{boardLabel}</span></> : null}
+          </span>
         </div>
 
         <div className="table-tools">
@@ -211,6 +220,7 @@ export function TableView({
           {toolsNote}
         </div>
 
+        {mode.frame ? <div className={`mode-frame mode-frame-${mode.frame}`} aria-hidden="true" /> : null}
         {/* A second, quieter turn cue: a thin blinking line along the screen edge on the side of the seat to act. */}
         {liveTurn && shownActor ? <div className={`turn-edge turn-edge-${positionOf(shownActor)}`} aria-hidden="true" /> : null}
 

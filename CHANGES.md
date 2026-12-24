@@ -1,5 +1,10 @@
 # Changes
 
+## 0.1.81 - 2026-12-24
+
+- The status card (top right) now always says where you are: the online table's name with a green dot, **Solo**, **Solo · All seats** without bots, **Solo · Deal again** for a saved deal you play again, **Practice**, **Review**, **Expert replay**, **Replay** or **Watching**.
+- A dark frame around the screen means you are looking back at a hand, not playing it. Watching a live bot table has a thinner one.
+
 ## 0.1.80 - 2026-12-24
 
 - Every table now looks like the online one. Solo hands against bots, MiniBridge, and hands you review or replay from **Recent hands** hold your cards at your seat, grouped by suit and at the same size as online, and the bidding box no longer crowds your partner's seat.

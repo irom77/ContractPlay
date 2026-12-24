@@ -15,10 +15,10 @@ describe("status card styles", () => {
     document.head.append(style);
     const card = document.createElement("div");
     card.className = "table-status has-contract";
-    card.innerHTML = '<span class="hud-side">NS</span><span class="status-pill">Your play</span><span class="board-label">Hand 2</span>';
+    card.innerHTML = '<span class="hud-side">NS</span><span class="status-pill">Your play</span><span class="mode-line">Hand 2</span>';
     document.body.append(card);
     try {
-      for (const line of [card.querySelector(".status-pill")!, card.querySelector(".board-label")!]) {
+      for (const line of [card.querySelector(".status-pill")!, card.querySelector(".mode-line")!]) {
         expect(getComputedStyle(line).textAlign).toBe("center");
       }
     } finally {

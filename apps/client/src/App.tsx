@@ -55,6 +55,7 @@ import { createHandName, savedHandName } from "./handNames.js";
 import { aggressionOptions, botEngineOptions, cardLabel, claimRejectedText, claimText, compactCallLabel, pendingClaimText, contractText, isCallAvailable, partnerOf, samePartnership, seatNames, seats } from "./table/labels.js";
 import { TableView } from "./table/TableView.js";
 import { useDealAnimation } from "./table/DealAnimation.js";
+import { soloMode } from "./table/tableMode.js";
 import { withVisibleHands } from "./table/visibleHands.js";
 import { bottomSeatFor } from "./table/bottomSeat.js";
 import { FORCED_PLAY_MS, forcedPlayEnabled, forcedPlayStorageKey } from "./table/forcedPlay.js";
@@ -1410,6 +1411,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
           statusText={statusText}
           boardLabel={!isReviewing && boardSet ? boardLabel(boardSet) : inRubber ? rubberHandLabel(rubber) : undefined}
           ariaLabel={isReviewing ? "Hand review" : "Bridge table"}
+          mode={soloMode({ reviewing: isReviewing, benchmarkPractice: !!benchmarkPractice, dealtAgain: currentRecord?.event === "Previous attempts", againstBots: playAgainstBots })}
           onBid={(bid) => { if (game) submitAction({ type: "bid", seat: game.currentActor, bid }); }}
           onChooseContract={(contractChoice) => { if (game) submitAction({ type: "chooseContract", seat: game.currentActor, ...contractChoice }); }}
           showMiniBridgeDummy={showMiniBridgeDummy}

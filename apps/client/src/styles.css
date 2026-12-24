@@ -107,7 +107,10 @@ h2, h3 { font-family: Georgia, serif; font-weight: 500; }
 .contract-badge:disabled { cursor: default; }
 .contract-badge[aria-expanded="true"]:not(:disabled) { box-shadow: 0 0 0 3px var(--gold); }
 .status-pill { grid-column: 1 / -1; justify-self: stretch; color: var(--gold); font-size: var(--text-s); font-weight: 600; text-align: center; }
-.board-label { grid-column: 1 / -1; justify-self: stretch; color: var(--muted); font-size: var(--text-s); text-align: center; }
+/* The card's last line: the mode (or the online table's name, cut short to fit) and the hand or board number. */
+.mode-line { grid-column: 1 / -1; justify-self: stretch; color: var(--muted); font-size: var(--text-s); text-align: center; }
+.mode-name { display: inline-block; max-width: calc(23 * var(--u)); overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; white-space: nowrap; }
+.online-dot { display: inline-block; width: .5em; height: .5em; margin-right: .4em; border-radius: 50%; background: #5fd896; vertical-align: .1em; }
 .table-status:is(.has-contract, :has(.hud-side)) .status-pill { margin-top: calc(.35 * var(--u)); border-top: 1px solid var(--line); padding-top: calc(.3 * var(--u)); }
 
 /* The last trick is a small badge with the card that won it; a click lays the whole trick out on the table, another clears it.
@@ -946,6 +949,10 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
 }
 .table-panel.dealing :is(.hidden-hand, .dummy-table-hand, .seat-auction-calls, .bid-picker) { animation: deal-reveal .35s ease 1.6s backwards; }
 @keyframes deal-reveal { from { opacity: 0; } to { opacity: 1; } }
+.mode-line .board-label { display: inline-block; }
+/* Mode frame: a dark border around the screen while looking back at a hand; thinner while watching a live one. */
+.mode-frame { position: fixed; z-index: 14; inset: 0; border: var(--u) solid #04140f; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); pointer-events: none; }
+.mode-frame-watching { border-width: max(3px, calc(.5 * var(--u))); }
 /* Turn edge: a thin gold line along the screen edge nearest the seat to act, fading in and out, under everything interactive. */
 .turn-edge { position: fixed; z-index: 15; pointer-events: none; background: var(--gold); box-shadow: 0 0 10px rgba(242, 193, 78, .7); animation: turn-edge-blink 1.6s ease-in-out infinite; }
 .turn-edge-top, .turn-edge-bottom { left: 0; right: 0; height: 3px; }

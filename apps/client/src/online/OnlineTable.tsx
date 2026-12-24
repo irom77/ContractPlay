@@ -845,6 +845,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
             onQueue={(seat, card) => setQueued((current) => current?.seat === seat && cardId(current.card) === cardId(card) ? undefined : { handKey: String(view.handNumber), seat, card })}
             statusText={statusText}
             ariaLabel={`Bridge table ${view.name}`}
+            mode={{ label: "", tableName: view.name }}
             botSeats={botSeatsOf(view.seats)}
             seatLabel={(seat) => <SeatTag hintsOn={seat === yourSeat ? hintsOn : undefined} info={view.seats[seat]} isHost={view.host === seat}
               onHandToBot={canHandToBot(seat) ? () => send({ type: "handToBot", seat }) : undefined} seat={seat} />}
@@ -947,6 +948,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
             revealedHands={view.revealed}
             statusText={game.phase === "complete" ? "Hand complete" : "Passed out"}
             ariaLabel={`Bridge table ${view.name}, hand result`}
+            mode={{ label: "", tableName: view.name }}
             botSeats={botSeatsOf(view.seats)}
             seatLabel={(seat) => <SeatTag hintsOn={seat === yourSeat ? hintsOn : undefined} info={view.seats[seat]} isHost={view.host === seat} onHandToBot={undefined} seat={seat} />}
             matchScore={score}
@@ -1035,7 +1037,7 @@ function ObserverTable({ tableId, benchmarkAdmin, view, onLeave, status }: { tab
         showCalls={game.phase !== "play" || callsOpen} onToggleCalls={setCallsOpen}
         lastTrickOpen={lastTrickOpen} onToggleLastTrick={setLastTrickOpen}
         showBacksAtBottom cardsDisabled bidsDisabled statusText={statusText}
-        ariaLabel={`Benchmark match ${view.name}, read-only observer`} botSeats={botSeatsOf(view.seats)}
+        ariaLabel={`Benchmark match ${view.name}, read-only observer`} mode={{ label: "Watching", tableName: view.name, frame: "watching" }} botSeats={botSeatsOf(view.seats)}
         seatLabel={(seat) => <SeatTag info={view.seats[seat]} isHost={false} onHandToBot={undefined} seat={seat} />}
         matchScore={view.totals} revealedHands={view.revealed}
         tools={<><button className="secondary-button" type="button" onClick={onLeave}>Back to open tables</button>

@@ -121,7 +121,7 @@ export function ExpertReplay({ game, bottomSeat, biddingStyle, onBack, previewSt
             displayedTrick={last || !frame.currentTrick.length ? frame.completedTricks.at(-1) ?? [] : frame.currentTrick}
             showCalls={calls} onToggleCalls={(show) => { if (show) setRunning(false); setCalls(show); }}
             lastTrickOpen={last} onToggleLastTrick={(open) => { if (open) setRunning(false); setLast(open); }}
-            statusText="Expert replay" ariaLabel="Expert play" cardsDisabled />
+            statusText={`Trick ${Math.min(13, frame.completedTricks.length + 1)} of 13`} ariaLabel="Expert play" mode={{ label: "Expert replay", frame: "replay" }} cardsDisabled />
         </div>
         <div className="expert-controls">
           <div className="expert-summary" role="status">

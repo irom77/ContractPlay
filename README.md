@@ -53,11 +53,11 @@
 <p align="center">Play, learn, and review contract bridge.</p>
 
 <p align="center">
-  <img src="docs/screenshots/bidding.png" alt="Solo bidding against bots on Hand 2: partner's 1♠ and East's pass around the bidding box, with South’s hand along the bottom and contract points with games won opposite Hints" width="49%" />
-  <img src="docs/screenshots/play.png" alt="Card play: the contract, trick count and Hand 2 in the status card, dummy across the table, a highlighted defender’s card in the current trick, the last trick beside the winner’s place and contract points with games won at left" width="49%" />
+  <img src="docs/screenshots/bidding.png" alt="Solo bidding against bots, with Solo and Hand 2 in the status card: partner's 1♠ and East's pass around the bidding box, with South’s hand along the bottom and contract points with games won opposite Hints" width="49%" />
+  <img src="docs/screenshots/play.png" alt="Card play: the contract, trick count, Solo and Hand 2 in the status card, dummy across the table, a highlighted defender’s card in the current trick, the last trick beside the winner’s place and contract points with games won at left" width="49%" />
 </p>
 <p align="center">
-  <img src="docs/screenshots/hints.png" alt="Hints switched on for Hand 2: a HINTS badge beside your seat, high-card points, the suggested bid with its reason, partner’s opening bid explained and contract points with games won at left" width="49%" />
+  <img src="docs/screenshots/hints.png" alt="Hints switched on for Solo, Hand 2: a HINTS badge beside your seat, high-card points, the suggested bid with its reason, partner’s opening bid explained and contract points with games won at left" width="49%" />
 </p>
 
 ---
@@ -94,7 +94,7 @@ Choose **Maximum hands per rubber** before starting a solo rubber or creating an
 
 When two humans are partners at an online table, they keep their seats from hand to hand. Either partner can choose **Swap seats with partner** in the game menu between hands, or while declaring once dummy is face up. These are the only times a swap shows nobody hidden cards. The seats change only if the other accepts. Seats stay fixed at duplicate-session and benchmark tables.
 
-The top-right status card shows the current hand in this rubber, for example **Hand 5 of 12** or **Hand 5** for unlimited play. Unlimited is the default. With a limit (1–100), passed-out deals count and invalidated hands are excluded. Winning a second game by the last deal earns the usual rubber bonus. Otherwise, the only side with a game earns 300 points and the only side with a current part-score earns 100. Both bonuses can go to the same side. The higher total wins, with equal totals a draw.
+The last line of the top-right status card names the mode: the online table's name with a green dot, **Solo** (**All seats** without bots, **Deal again** for a saved deal), **Practice**, **Review**, **Expert replay**, **Replay** or **Watching**. A dark frame around the screen means you are looking back at a hand or, thinner, watching one. The same line shows the current hand in this rubber, for example **Hand 5 of 12** or **Hand 5** for unlimited play. Unlimited is the default. With a limit (1–100), passed-out deals count and invalidated hands are excluded. Winning a second game by the last deal earns the usual rubber bonus. Otherwise, the only side with a game earns 300 points and the only side with a current part-score earns 100. Both bonuses can go to the same side. The higher total wins, with equal totals a draw.
 
 ## Project structure
 

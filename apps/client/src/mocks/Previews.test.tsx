@@ -313,6 +313,8 @@ const expectations: Record<string, () => Promise<void> | void> = {
   "solo-review": () => {
     expect(screen.getByRole("region", { name: "Hand review" })).toBeTruthy();
     expect(document.querySelector(".status-pill")!.textContent).toBe("Reviewing action 18 of 60");
+    expect(document.querySelector(".mode-line")!.textContent).toBe("Review");
+    expect(document.querySelector(".mode-frame-replay")).not.toBeNull();
     expect(within(screen.getByRole("group", { name: "Review controls" })).getByRole("button", { name: "Exit review" })).toBeTruthy();
   },
   "solo-field-result": () => {
@@ -321,6 +323,8 @@ const expectations: Record<string, () => Promise<void> | void> = {
     expect(field.textContent).toContain("You");
     expect(within(field).getByText("Board 7 · 1 of 3")).toBeTruthy();
     expect(document.querySelector(".table-status .board-label")!.textContent).toBe("Board 7 · 1 of 3");
+    expect(document.querySelector(".mode-line")!.textContent).toBe("Solo · Board 7 · 1 of 3");
+    expect(document.querySelector(".mode-frame")).toBeNull();
     expect(screen.getByRole("button", { name: "View original play" })).toBeTruthy();
     expect(within(screen.getByRole("region", { name: "Hand result" })).getByRole("button", { name: "Next board" })).toBeTruthy();
   },
