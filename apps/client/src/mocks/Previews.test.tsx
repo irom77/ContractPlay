@@ -599,6 +599,39 @@ const expectations: Record<string, () => Promise<void> | void> = {
     expect(screen.getByRole("region", { name: "Hand result" })).toBeTruthy();
     expect(screen.getByRole("img", { name: "In the call, talking" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Mute your microphone" })).toBeTruthy();
+  },
+  "call-paused": async () => {
+    const user = userEvent.setup();
+    expect(screen.getByText(/An admin has paused voice calls/)).toBeTruthy();
+    expect(screen.queryByRole("img", { name: /^In the call/ })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "OK" }));
+    expect(screen.queryByText(/An admin has paused voice calls/)).toBeNull();
+    // Joining is refused with the same message, as on a real table.
+    await user.click(screen.getByRole("button", { name: "Join call" }));
+    await user.click(within(screen.getByRole("dialog", { name: "Join the table call" })).getByRole("button", { name: "Join call" }));
+    expect(screen.getByText(/An admin has paused voice calls/)).toBeTruthy();
+  },
+  "call-limit": () => {
+    expect(screen.getByText(/Voice is paused until next month/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Join call" })).toBeTruthy();
+  },
+  "admin-calls": async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("confirm", () => true);
+    const banner = () => screen.queryByRole("alert")?.textContent;
+    expect(banner()).toContain("90% of the monthly limit");
+    expect(screen.getByText("912 GB of 1,000 GB")).toBeTruthy();
+    const hash = window.location.hash;
+    await user.click(within(screen.getByRole("alert")).getByRole("link", { name: "Calls" }));
+    expect(window.location.hash).toBe(hash);
+    await user.click(screen.getByRole("button", { name: "Pause all calls" }));
+    expect(banner()).toContain("Calls are paused for everyone");
+    await user.click(screen.getByRole("button", { name: "Resume calls" }));
+    await user.type(screen.getByLabelText(/Raise it for this month/), "2000");
+    await user.click(screen.getByRole("button", { name: "Raise this month" }));
+    expect(screen.getByText("912 GB of 2,000 GB")).toBeTruthy();
+    expect(banner()).toBeUndefined();
+    vi.unstubAllGlobals();
   }
 };
 

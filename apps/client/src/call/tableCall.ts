@@ -12,7 +12,8 @@ const TALK_HOLD_MS = 900;
 const TALK_LOUDNESS = 0.01;
 
 const PAUSED = "Voice is paused until next month. The card game is not affected.";
-const endText: Record<CallEndReason, string | undefined> = {
+/** What a player reads when their call ends without them leaving it. */
+export const callEndText: Record<CallEndReason, string | undefined> = {
   "other-device": "You joined the call on another device.",
   "left-seat": "You left the call because you no longer have a seat.",
   paused: "An admin has paused voice calls. The card game is not affected.", limit: PAUSED, "not-allowed": "You can no longer use calls."
@@ -176,7 +177,7 @@ export class TableCall {
         return;
       }
       case "callSignal": return this.peers.get(message.from)?.take(message.data);
-      case "callEnded": return this.stop(endText[message.reason]);
+      case "callEnded": return this.stop(callEndText[message.reason]);
       case "callRefused": {
         // Coming back after a dropped connection: the sound may still be fine, so try a few more times.
         if (message.reason === "unavailable" && this.current.phase === "on" && this.retries < 3) {

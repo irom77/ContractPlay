@@ -3,7 +3,7 @@
 ## 0.1.86 - 2026-12-25
 
 - Voice calls at online tables are ready for testing, and are not switched on for players yet. When they are, signed-in players at a table with two or more people will see **Join call**. Taking a seat never turns on a microphone, and a call never affects the card game or ratings.
-- UI previews 56–60 show voice calls: joining, talking during play, the call menu, connection and microphone problems, and the hand result.
+- UI previews 56–60 show voice calls: joining, talking during play, the call menu, connection and microphone problems, and the hand result. Previews 61–63 show calls paused by an admin, the monthly limit reached, and the admin **Calls** tab.
 
 ## 0.1.85 - 2026-12-25
 

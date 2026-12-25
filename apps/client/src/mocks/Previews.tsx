@@ -12,6 +12,8 @@ import type { AccountSession } from "../online/auth.js";
 import { OnlineTable } from "../online/OnlineTable.js";
 import type { BenchmarkAdminApi } from "../online/benchmarkStop.js";
 import { ExpertReplay } from "../table/ExpertReplay.js";
+import { AdminFrame } from "../admin/Admin.js";
+import { CallsAdmin, type CallsStatus } from "../admin/CallsAdmin.js";
 import { PreviewCall } from "./previewCall.js";
 import { previewCategories, previewScreens, type PreviewData } from "./scenarios.js";
 
@@ -61,13 +63,31 @@ function storedSetup({ botEngine, ...rest }: Partial<SoloSetup>): string {
 function PreviewScreen({ data, onIndex }: { data: PreviewData; onIndex: PreviewsProps["onIndex"] }) {
   if (data.kind === "expert") return <ExpertReplay game={data.game} bottomSeat="north" previewStage={data.stage}
     onBack={() => onIndex(previewScreens.findIndex(screen => screen.id === "solo-result"))} />;
+  if (data.kind === "calls-admin") return <CallsAdminScreen initial={data.status} />;
   if (data.kind === "solo") return <SoloPreviewScreen data={data} />;
   if (data.kind === "auth") return <EmailGate identity={undefined} initialEmail="alex@example.com" initialSent={data.sent}
     requestLink={async () => {}} />;
   return <OnlineScreen data={data} />;
 }
 
-function OnlineScreen({ data }: { data: Exclude<PreviewData, { kind: "solo" | "auth" | "expert" }> }) {
+/** The Calls tab on made-up figures; changes stay in this preview. */
+function CallsAdminScreen({ initial }: { initial: CallsStatus }) {
+  const [status, setStatus] = useState(initial);
+  const request: Parameters<typeof CallsAdmin>[0]["request"] = async (change = {}) => setStatus((now) => {
+    const standingLimitGb = change.limitGb ?? now.standingLimitGb, raisedGb = change.raisedGb === undefined ? now.raisedGb : change.raisedGb;
+    const paused = change.paused ?? now.paused, limitGb = raisedGb ?? standingLimitGb, percent = now.usedBytes / (limitGb * 1e7);
+    const level = ([98, 95, 90, 70] as const).find((each) => percent >= each) ?? 0;
+    return { ...now, standingLimitGb, raisedGb, limitGb, paused, level, ...(paused || level === 98 ? { calls: 0, people: 0 } : {}) };
+  });
+  // The banner's link to this tab would leave the previews.
+  return <div style={{ display: "contents" }} onClick={(event) => { if ((event.target as Element).closest("a[href='#calls']")) event.preventDefault(); }}>
+    <AdminFrame calls={status} tab="calls" waiting={0} onChoose={() => {}}>
+      <section className="lobby-panel admin-panel"><CallsAdmin status={status} error={undefined} busy={false} request={request} /></section>
+    </AdminFrame>
+  </div>;
+}
+
+function OnlineScreen({ data }: { data: Exclude<PreviewData, { kind: "solo" | "auth" | "expert" | "calls-admin" }> }) {
   const storage = useMemo(() => {
     const store = memoryStorage({
       ...(data.kind === "table" && data.hints ? { "contractplay.hints": "on" } : {}),

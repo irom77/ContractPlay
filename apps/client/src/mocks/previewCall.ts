@@ -7,13 +7,15 @@ export type PreviewVoice = Partial<Omit<CallView, "offered" | "people" | "you">>
 
 /**
  * A table call for the UI previews: every button answers, but it never opens the microphone or a connection.
- * Everyone else at the table is in the call, and West is muted.
+ * Everyone else at the table is in the call, and West is muted. Starting with a notice means calls are stopped:
+ * nobody is in one, and joining shows the notice again.
  */
 export class PreviewCall implements VoiceCall {
   private current: CallView;
   private readonly listeners = new Set<() => void>();
   private readonly people: readonly CallPerson[];
   private readonly own: CallPerson | undefined;
+  private readonly stopped: string | undefined;
 
   constructor(table: TableView, voice: PreviewVoice = {}) {
     const everyone = SEATS.flatMap((seat): CallPerson[] => {
@@ -21,7 +23,8 @@ export class PreviewCall implements VoiceCall {
       return info.kind === "human" ? [{ id: seat, seat, name: info.name, mic: seat !== "west" }] : [];
     });
     this.own = everyone.find(({ seat }) => seat === table.yourSeat);
-    this.people = everyone.filter((person) => person !== this.own);
+    this.stopped = voice.notice;
+    this.people = this.stopped ? [] : everyone.filter((person) => person !== this.own);
     this.current = { offered: true, phase: "off", people: [], links: {}, talking: [], silenced: [], soundOff: false, soundBlocked: false, mic: true, micLive: false,
       checking: false, asking: false, microphones: [{ id: "built-in", label: "Built-in microphone" }, { id: "headset", label: "Headset" }], microphone: "built-in" };
     this.set({ ...voice, links: { ...Object.fromEntries(this.people.map(({ id }) => [id, "connected"])), ...voice.links } });
@@ -42,9 +45,9 @@ export class PreviewCall implements VoiceCall {
   connected(): void {}
   reset(): void {}
 
-  openCheck(): void { this.set({ checking: true, ...(this.current.phase === "off" ? { micLive: this.current.mic } : {}) }); }
+  openCheck(): void { this.set({ checking: true, notice: undefined, ...(this.current.phase === "off" ? { micLive: this.current.mic } : {}) }); }
   closeCheck(): void { this.set({ checking: false }); }
-  join(): void { this.set({ checking: false, phase: "on", micLive: this.current.mic }); }
+  join(): void { this.set(this.stopped ? { checking: false, notice: this.stopped } : { checking: false, phase: "on", micLive: this.current.mic }); }
   leave(): void { this.set({ phase: "off", micProblem: undefined, checking: false }); }
   setMic(mic: boolean): void { this.set({ mic, micLive: mic, micProblem: undefined }); }
   startMic(): Promise<void> { this.setMic(true); return Promise.resolve(); }

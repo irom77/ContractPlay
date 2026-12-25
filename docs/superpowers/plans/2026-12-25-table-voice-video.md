@@ -161,7 +161,7 @@ Cloudflare charges for traffic beyond 1,000 GB a month, and its Realtime pages m
   - The cron check, admin emails in `mailer.ts`, and refusing or ending calls in `table-object.ts`.
   - `apps/client/src/admin/CallsAdmin.tsx`: the Calls tab, banner, pause and limit controls.
 - [x] `docs/platform-delivery.md`: relay key and analytics token setup, the off switch and the cap.
-- [x] Voice screens in `#/mocks` (56–60), using a stand-in call that never opens the microphone.
+- [x] Voice screens in `#/mocks` (56–63, with the admin Calls tab), using a stand-in call that never opens the microphone.
 - [ ] Owner: iPad check on the live site (see Phase 0), with calls limited to admins.
 - [ ] Owner: create the analytics token, so calls can open to everyone.
 - [ ] Release voice.

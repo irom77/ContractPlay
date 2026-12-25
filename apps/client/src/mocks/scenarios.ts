@@ -7,6 +7,8 @@ import type { CallClientMessage, ClientMessage, LobbyTable, TableView } from "@c
 import type { QueuedCard } from "../table/queuedCard.js";
 import type { LeaderboardRating, PlayerLeaderboardRating } from "../online/connection.js";
 import { handName } from "../handNames.js";
+import { callEndText } from "../call/tableCall.js";
+import type { CallsStatus } from "../admin/CallsAdmin.js";
 import type { PreviewVoice } from "./previewCall.js";
 import { chooseMiniBridgeContract } from "@contractplay/bots";
 import { botToAct, createTable, observerViewFor, reduce, rubberHandId, summaryOf, viewFor, type TableEvent, type TableState } from "@contractplay/table";
@@ -135,6 +137,7 @@ const moment = (seats: readonly Seat[], tricks: number) => (game: GameState) =>
   game.completedTricks.length >= tricks && game.currentTrick.length > 0 && seats.includes(game.currentActor);
 
 export type PreviewData =
+  | { kind: "calls-admin"; status: CallsStatus }
   | { kind: "expert"; game: GameState; stage: "choose" | "rebid" }
   | { kind: "lobby"; release?: "unread" | "available"; viewerName: string; tables: LobbyTable[]; leaderboard?: LeaderboardRating[]; humanLeaderboard?: PlayerLeaderboardRating[]; asAdmin?: true;
       /** The remembered solo setup the Play panel shows, and whether every panel starts open. */
@@ -671,6 +674,21 @@ const laterScreens: readonly PreviewScreen[] = [
   {
     id: "call-result", title: "Call: hand result", detail: "The call goes on after the hand: Tom (East) is talking beside the scorecard.",
     build: () => ({ ...view(finishedTable(FOUR), "south", FOUR), voice: { phase: "on", micLive: true, talking: ["east"] } })
+  },
+  {
+    id: "call-paused", title: "Call: paused by an admin", detail: "An admin paused all calls, so yours ended and the card game goes on. Close the message with OK; Join call then shows it again.",
+    build: () => ({ ...playUntilView(FOUR, "south", moment(["east", "west"], 2)), voice: { notice: callEndText.paused! } })
+  },
+  {
+    id: "call-limit", title: "Call: monthly limit reached", detail: "Calls have used the month's allowance, so every call has ended until next month. The card game goes on.",
+    build: () => ({ ...playUntilView(FOUR, "south", moment(["east", "west"], 2)), voice: { notice: callEndText.limit! } })
+  },
+  {
+    id: "admin-calls", title: "Admin: Calls", detail: "The Calls tab at 91% of the monthly limit, with its warning above the tabs. Pause all calls, set the limit or raise it for this month: the figures and the warning follow. Nothing is sent, and the other tabs do not open here.",
+    build: () => ({ kind: "calls-admin", status: {
+      month: "2026-11", limitGb: 1000, standingLimitGb: 1000, raisedGb: null, paused: false, usedBytes: 912e9, forecastBytes: 1018e9,
+      measuredAt: Date.UTC(2026, 10, 27, 21), checkedAt: Date.UTC(2026, 10, 27, 21), level: 90, calls: 3, people: 9,
+      configured: true, adminsOnly: false, measuring: "ok" } })
   }
 ];
 
@@ -727,7 +745,7 @@ export const previewCategories: readonly { name: string; ids: readonly string[] 
   { name: "Menus, claims & auto play", ids: ["game-menu", "auto-play", "claim-answer", "solo-auto-play", "solo-claim", "solo-menu", "solo-settings", "online-settings", "swap-propose", "swap-answer", "solo-hands"] },
   { name: "Results & scoring", ids: ["result", "rubber-score", "solo-scores", "rubber-won", "duplicate-session", "solo-result", "solo-rubber-won", "solo-field-result", "solo-replay-result", "online-replay-result", "result-waiting", "previous-result", "expert-choice", "expert-auction"] },
   { name: "Reviewing hands", ids: ["solo-review", "solo-original-play"] },
-  { name: "Voice calls", ids: ["call-check", "call-playing", "call-menu", "call-problems", "call-result"] }
+  { name: "Voice calls", ids: ["call-check", "call-playing", "call-menu", "call-problems", "call-result", "call-paused", "call-limit", "admin-calls"] }
 ];
 
 function playUntilView(people: People, seat: Seat, stop: (game: GameState) => boolean): Extract<PreviewData, { kind: "table" }> {

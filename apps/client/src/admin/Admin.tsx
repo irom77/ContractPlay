@@ -5,7 +5,7 @@ import { botName, seatNames, seats } from "../table/labels.js";
 import { BenchmarkAdmin, type BenchmarkTab } from "./BenchmarkAdmin.js";
 import { PlayersAdmin, playersAdminApi, type PlayersAdminApi } from "./PlayersAdmin.js";
 import { FeedbackAdmin } from "./FeedbackAdmin.js";
-import { CallsAdmin, CallsBanner, useCallsStatus } from "./CallsAdmin.js";
+import { CallsAdmin, CallsBanner, useCallsStatus, type CallsStatus } from "./CallsAdmin.js";
 import { ReloadButton } from "../table/ReloadButton.js";
 
 type AdminTable = TableSummary & { listed: boolean };
@@ -24,6 +24,26 @@ const TABS: readonly { id: AdminTab; label: string }[] = [
 ];
 /** The tab named in the address (`/admin#jobs`), so a reload or bookmark keeps it; Players otherwise. */
 const tabFromHash = (): AdminTab => TABS.find((tab) => `#${tab.id}` === location.hash)?.id ?? "players";
+
+/** The admin page around the chosen section: top bar, call warnings and tabs. */
+export function AdminFrame({ calls, tab, waiting, onChoose, children }: { calls: CallsStatus | undefined; tab: AdminTab; waiting: number; onChoose(tab: AdminTab): void; children: React.ReactNode }) {
+  return (
+    <main className="app-shell">
+      <section className="empty-table lobby admin-page" aria-label="Online table administration">
+        <div className="start-bar">
+          <span className="brand"><span className="brand-mark">C</span>ContractPlay admin</span>
+          <span className="table-tools-row"><a className="secondary-button admin-back" href="/#/online">Back to lobby</a><ReloadButton /></span>
+        </div>
+        <CallsBanner status={calls} />
+        <nav className="admin-tabs" role="tablist" aria-label="Admin sections">
+          {TABS.map((item) => <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} className={tab === item.id ? "active" : undefined}
+            onClick={() => onChoose(item.id)}>{item.label}{item.id === "players" && waiting > 0 ? <span className="admin-tab-count" aria-label={`${waiting} waiting`}>{waiting}</span> : null}</button>)}
+        </nav>
+        {children}
+      </section>
+    </main>
+  );
+}
 
 /** /admin, for signed-in admins only: one section at a time, chosen with tabs. */
 export function Admin({ baseUrl, players }: { baseUrl: string; players?: PlayersAdminApi }) {
@@ -94,17 +114,7 @@ export function Admin({ baseUrl, players }: { baseUrl: string; players?: Players
   </main>;
 
   return (
-    <main className="app-shell">
-      <section className="empty-table lobby admin-page" aria-label="Online table administration">
-        <div className="start-bar">
-          <span className="brand"><span className="brand-mark">C</span>ContractPlay admin</span>
-          <span className="table-tools-row"><a className="secondary-button admin-back" href="/#/online">Back to lobby</a><ReloadButton /></span>
-        </div>
-        <CallsBanner status={calls.status} />
-        <nav className="admin-tabs" role="tablist" aria-label="Admin sections">
-          {TABS.map((item) => <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} className={tab === item.id ? "active" : undefined}
-            onClick={() => choose(item.id)}>{item.label}{item.id === "players" && waiting > 0 ? <span className="admin-tab-count" aria-label={`${waiting} waiting`}>{waiting}</span> : null}</button>)}
-        </nav>
+    <AdminFrame calls={calls.status} tab={tab} waiting={waiting} onChoose={choose}>
         <section className="lobby-panel admin-panel" hidden={tab !== "players"}>
           <PlayersAdmin api={playersApi} onDenied={setDenied} onWaiting={setWaiting} />
         </section>
@@ -151,7 +161,6 @@ export function Admin({ baseUrl, players }: { baseUrl: string; players?: Players
           <CallsAdmin {...calls} />
         </section>
         <BenchmarkAdmin baseUrl={baseUrl} tab={tab} />
-      </section>
-    </main>
+    </AdminFrame>
   );
 }
