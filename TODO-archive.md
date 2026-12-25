@@ -18,6 +18,12 @@ These seven items were removed from the active roadmap without verifying complet
 - [~] Complete web and online-table regression checks and release runbooks.
 - [~] Harden `POST /api/deals/results` against D1 write abuse.
 
+### Retired on 2026-12-25
+
+This item was retired without being completed: it had no finish condition. A narrower late-AutoPlay item in [TODO.md](TODO.md) replaces it.
+
+- [~] Review the effect of assistance weights on live rubber results, including late AutoPlay use. Separate bidding from play only when a reliable comparison is available.
+
 ## Foundation
 
 - [x] Establish the pnpm workspace, root scripts, and CI (workspace dependencies installed; lockfile generated; local checks pass).
