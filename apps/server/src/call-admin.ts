@@ -1,5 +1,5 @@
 import { requireAdmin } from "./admin-routes.js";
-import { CallUsageStore, checkCallUsage, endCalls, FREE_GB, MAX_RAISED_GB, MEASURE_STALE_MS } from "./call-usage.js";
+import { adminsOnly, CallUsageStore, checkCallUsage, endCalls, FREE_GB, MAX_RAISED_GB, MEASURE_STALE_MS, measuringConfigured } from "./call-usage.js";
 import { isRecord, readLimited } from "./deal-input.js";
 import { relayConfigured } from "./turn.js";
 
@@ -29,9 +29,9 @@ export async function callAdminRoute(request: Request, env: Env): Promise<Respon
       if (paused) await endCalls(env, "paused", now);
       await checkCallUsage(env, now, true);
     } else if (request.method !== "GET") return json({ error: "method-not-allowed" }, 405);
-    const { alerted: _alerted, ...usage } = await store.usage(now);
-    return json({ ...usage, configured: relayConfigured(env), adminsOnly: env.CALLS_FOR === "admins",
-      measuring: !env.REALTIME_ACCOUNT_ID || !env.REALTIME_ANALYTICS_TOKEN ? "off" : usage.measuredAt === null || now - usage.measuredAt > MEASURE_STALE_MS ? "stale" : "ok" });
+    const usage = await store.usage(now);
+    return json({ ...usage, configured: relayConfigured(env), adminsOnly: adminsOnly(env),
+      measuring: !measuringConfigured(env) ? "off" : usage.measuredAt === null || now - usage.measuredAt > MEASURE_STALE_MS ? "stale" : "ok" });
   } catch {
     return json({ error: "unavailable" }, 503);
   }

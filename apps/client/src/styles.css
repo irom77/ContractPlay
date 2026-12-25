@@ -1060,3 +1060,76 @@ dialog.agreements textarea { width: 100%; resize: vertical; font: inherit; }
 }
 .game-progress [role="tooltip"] strong { display: block; text-align: left; margin-bottom: .3em; }
 .dummy-on-right .game-progress [role="tooltip"] { left: auto; right: 0; }
+
+/* ---------- Voice call ---------- */
+.call-controls { display: grid; justify-items: start; gap: calc(.8 * var(--u)); font-size: var(--text-s); }
+.table-surface > .call-controls { position: absolute; z-index: 7; left: calc(2 * var(--u)); bottom: calc(var(--u) + 3.4 * var(--text-s) + .8 * var(--u)); }
+.dummy-on-right > .call-controls { right: calc(2 * var(--u)); left: auto; justify-items: end; }
+.call-controls svg, .call-mic-switch svg, .seat-call svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.call-join { display: flex; align-items: center; gap: .6em; min-height: max(40px, calc(5 * var(--u))); border: 1px solid #8ff0c0; border-radius: 10px; padding: 0 1em; background: rgba(8, 28, 24, .88); color: var(--ink); font-size: var(--text-m); font-weight: 700; white-space: nowrap; }
+button.call-join { cursor: pointer; }
+.call-join svg { width: 1.5em; height: 1.5em; color: #8ff0c0; }
+.call-buttons { display: flex; gap: 4px; border: 1px solid var(--line); border-radius: 10px; padding: 4px; background: rgba(8, 28, 24, .82); }
+.call-buttons button { display: grid; width: max(40px, calc(5.4 * var(--u))); height: max(40px, calc(5 * var(--u))); place-items: center; border: 0; border-radius: 7px; background: #25493f; color: var(--ink); cursor: pointer; }
+.call-buttons svg { width: max(20px, calc(2.8 * var(--u))); height: max(20px, calc(2.8 * var(--u))); }
+.call-controls .call-dots { fill: currentColor; stroke: none; }
+.call-buttons .call-muted { background: #a8322a; }
+.call-menu { display: grid; width: min(270px, calc(100vw - 24px)); border: 1px solid var(--line); border-radius: 10px; padding: 6px 12px; background: var(--panel); box-shadow: 0 10px 28px #0009; }
+.call-menu button { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 42px; border: 0; padding: 0; background: none; color: var(--ink); font-size: 14px; text-align: left; cursor: pointer; }
+.call-menu .hint-switch, .call-mic-switch .hint-switch { flex: none; margin-left: auto; font-size: 15px; }
+.call-menu [aria-checked="true"] .hint-switch, .call-mic-switch[aria-checked="true"] .hint-switch { background: var(--gold); }
+.call-menu [aria-checked="true"] .hint-switch::after, .call-mic-switch[aria-checked="true"] .hint-switch::after { left: calc(100% - 2px); transform: translateX(-100%); }
+.call-menu p { margin: 6px 0 0; border-top: 1px solid var(--line); padding-top: 8px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.call-menu strong { color: var(--gold); }
+.call-menu-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.call-menu .call-leave { color: #ffb3a7; font-weight: 700; }
+.call-notice { max-width: min(300px, calc(100vw - 24px)); margin: 0; border-left: 4px solid var(--gold); border-radius: 8px; padding: 8px 10px; background: rgba(8, 28, 24, .95); color: var(--ink); font-size: var(--text-s); line-height: 1.4; text-align: left; }
+.call-notice button, .call-problem button { min-height: 32px; border: 0; padding: 0 4px; background: none; color: var(--gold); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.call-check > * { width: 100%; }
+.call-mic-switch { display: flex; align-items: center; gap: 10px; min-height: 44px; border: 0; padding: 0; background: none; color: var(--ink); font-size: 16px; font-weight: 700; cursor: pointer; }
+.call-mic-switch svg { width: 24px; height: 24px; }
+.call-level { height: 6px; overflow: hidden; border-radius: 3px; background: rgba(255, 255, 255, .2); }
+.call-level span { display: block; height: 100%; background: #8ff0c0; transition: width .1s linear; }
+.call-check select { height: 42px; border: 1px solid rgba(230, 235, 225, .3); border-radius: 8px; padding: 0 10px; background: #21483e; color: var(--ink); font-size: 14px; }
+.about-dialog .call-problem { border-left: 4px solid #ff8576; border-radius: 6px; padding: 8px 10px; background: #3a1512; color: #ffd9d0; }
+.call-check-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.call-check-actions button { min-height: 44px; margin: 0 !important; }
+/* A player in the call: a small round microphone beside their name. The mint ring is talking; gold stays "to act". */
+.seat-call { display: inline-grid; flex: none; width: max(18px, calc(2.9 * var(--u))); height: max(18px, calc(2.9 * var(--u))); place-items: center; border-radius: 50%; background: #2b6a58; color: #fff; }
+.seat-call svg { width: 72%; height: 72%; }
+.seat-call-muted { background: #a8322a; }
+.seat-call-talking { box-shadow: 0 0 0 2px #0d2d27, 0 0 0 4px #8ff0c0; }
+.seat-call-waiting { opacity: .55; }
+.online-seat-head .seat-call { width: 22px; height: 22px; align-self: center; }
+/* On the seating screen the call sits in the middle of the four seats. */
+.online-seats:has(.online-call:not(:empty)) { grid-template-areas: ". north north north ." "west west call east east" ". south south south ."; grid-template-columns: repeat(2, minmax(0, 1fr)) auto repeat(2, minmax(0, 1fr)); }
+.online-call { grid-area: call; display: grid; place-items: center; }
+.online-call:empty { display: none; }
+.online-call .call-controls { position: relative; justify-items: center; }
+.online-call .call-menu { position: absolute; z-index: 9; bottom: calc(100% + 8px); }
+.online-call .call-notice { max-width: 220px; }
+@media (max-aspect-ratio: 4/5) {
+  .game-layout .table-surface > .call-controls { bottom: calc(var(--own-h) + 13 * var(--u) + 3.4 * var(--text-s) + .8 * var(--u)); }
+  .game-layout .table-surface:has(> .call-controls) .hint-controls p { bottom: calc(max(82px, 15 * var(--u)) + 3 * var(--u)); }
+  /* Clear of the notice that a bot is playing, and of the result panel's buttons. */
+  .game-layout .table-surface:has(.draggable-banner) > .call-controls { bottom: calc(var(--own-h) + 25 * var(--u) + 3.4 * var(--text-s) + .8 * var(--u)); }
+  .game-layout .hands-revealed > .call-controls { bottom: calc(29 * var(--u)); }
+  .game-layout .hands-revealed > .call-controls .call-join { gap: .4em; padding: 0 .6em; }
+  .game-layout .hands-revealed > .call-controls .call-join-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 520px) {
+  .online-seats:has(.online-call:not(:empty)) { grid-template-areas: "north north" "west east" "south south" "call call"; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.calls-banner { margin: 0; border-left: 4px solid var(--gold); border-radius: 8px; padding: 10px 14px; background: rgba(8, 28, 24, .9); }
+.calls-banner a { color: var(--gold); }
+.calls-banner.calls-urgent { border-color: #ff8576; background: #3a1512; }
+.calls-admin, .calls-facts { display: grid; gap: 12px; }
+.calls-admin p { margin: 0; }
+.calls-bar { height: 10px; overflow: hidden; border-radius: 5px; background: rgba(255, 255, 255, .16); }
+.calls-bar span { display: block; height: 100%; background: var(--gold); }
+.calls-facts { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin: 0; }
+.calls-facts dt { color: var(--muted); font-size: 13px; }
+.calls-facts dd { margin: 0; font-weight: 700; }
+.calls-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.calls-actions label { display: grid; gap: 4px; font-size: 13px; }
+.calls-actions input { height: 38px; border: 1px solid rgba(230, 235, 225, .3); border-radius: 6px; padding: 0 10px; background: #21483e; color: var(--ink); font: inherit; }

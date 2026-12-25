@@ -5,6 +5,7 @@ import { botName, seatNames, seats } from "../table/labels.js";
 import { BenchmarkAdmin, type BenchmarkTab } from "./BenchmarkAdmin.js";
 import { PlayersAdmin, playersAdminApi, type PlayersAdminApi } from "./PlayersAdmin.js";
 import { FeedbackAdmin } from "./FeedbackAdmin.js";
+import { CallsAdmin, CallsBanner, useCallsStatus } from "./CallsAdmin.js";
 import { ReloadButton } from "../table/ReloadButton.js";
 
 type AdminTable = TableSummary & { listed: boolean };
@@ -15,10 +16,10 @@ function seatDescription(seat: SeatInfo): string {
   return `${seat.name}${seat.away ? " · away" : ""}`;
 }
 
-type AdminTab = "players" | "tables" | "feedback" | BenchmarkTab;
+type AdminTab = "players" | "tables" | "feedback" | "calls" | BenchmarkTab;
 const TABS: readonly { id: AdminTab; label: string }[] = [
   { id: "players", label: "Players" }, { id: "tables", label: "Online tables" },
-  { id: "feedback", label: "Feedback" },
+  { id: "feedback", label: "Feedback" }, { id: "calls", label: "Calls" },
   { id: "profiles", label: "Profiles" }, { id: "cohorts", label: "Cohorts" }, { id: "jobs", label: "Jobs" }
 ];
 /** The tab named in the address (`/admin#jobs`), so a reload or bookmark keeps it; Players otherwise. */
@@ -37,6 +38,14 @@ export function Admin({ baseUrl, players }: { baseUrl: string; players?: Players
   const choose = (next: AdminTab) => { setTab(next); history.replaceState(null, "", `#${next}`); };
   const apiUrl = baseUrl.replace(/\/+$/, "");
   const playersApi = useMemo(() => players ?? playersAdminApi(baseUrl), [players, baseUrl]);
+
+  const calls = useCallsStatus(baseUrl, setDenied);
+  // The banner's link names the tab in the address.
+  useEffect(() => {
+    const follow = () => setTab(tabFromHash());
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
+  }, []);
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -91,6 +100,7 @@ export function Admin({ baseUrl, players }: { baseUrl: string; players?: Players
           <span className="brand"><span className="brand-mark">C</span>ContractPlay admin</span>
           <span className="table-tools-row"><a className="secondary-button admin-back" href="/#/online">Back to lobby</a><ReloadButton /></span>
         </div>
+        <CallsBanner status={calls.status} />
         <nav className="admin-tabs" role="tablist" aria-label="Admin sections">
           {TABS.map((item) => <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} className={tab === item.id ? "active" : undefined}
             onClick={() => choose(item.id)}>{item.label}{item.id === "players" && waiting > 0 ? <span className="admin-tab-count" aria-label={`${waiting} waiting`}>{waiting}</span> : null}</button>)}
@@ -136,6 +146,9 @@ export function Admin({ baseUrl, players }: { baseUrl: string; players?: Players
         </section>
         <section className="lobby-panel admin-panel" hidden={tab !== "feedback"}>
           <FeedbackAdmin baseUrl={baseUrl} onDenied={setDenied} />
+        </section>
+        <section className="lobby-panel admin-panel" hidden={tab !== "calls"}>
+          <CallsAdmin {...calls} />
         </section>
         <BenchmarkAdmin baseUrl={baseUrl} tab={tab} />
       </section>

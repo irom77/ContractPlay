@@ -7,6 +7,8 @@ import type { OwnCharacter } from "@contractplay/persistence";
 import { ContractOutcome } from "../table/ResultSummary.js";
 import { botCharacter } from "@contractplay/core";
 import { aggressionNames, botName, claimText, contractText, onlineBotOptions, seatNames, seats, setBotFor, skillNames, traitSummary } from "../table/labels.js";
+import { SeatCall } from "../call/CallControls.js";
+import type { CallView } from "../call/tableCall.js";
 import { ReloadButton } from "../table/ReloadButton.js";
 import { GameMenu } from "../table/GameMenu.js";
 
@@ -35,7 +37,7 @@ export function DealButton({ view, newRubber, className = "primary-button", send
 }
 
 /** Between hands, for anyone unseated, or opened from the game menu mid-hand (then read-only): the four seats with their controls, the totals, the last result, and Deal. */
-export function SeatingPanel({ view, own, totals, rubberSummary, rubberHand, scorecard, statusLine, backButton, copyNote, onCopy, onBackToTable, onOpenSettings, settingsDialog, send }: {
+export function SeatingPanel({ view, own, totals, rubberSummary, rubberHand, scorecard, statusLine, backButton, copyNote, onCopy, onBackToTable, onOpenSettings, settingsDialog, callView, callControls, send }: {
   view: TableViewData; totals: string;
   own: readonly OwnCharacter[];
   /** A rubber table's rubber, shown as its scoresheet, and the last hand's line on it. */
@@ -46,6 +48,8 @@ export function SeatingPanel({ view, own, totals, rubberSummary, rubberHand, sco
   onBackToTable?: (() => void) | undefined;
   onOpenSettings(): void;
   settingsDialog: React.ReactNode;
+  /** The table's voice call: who is in it, and the controls to join or leave. */
+  callView: CallView; callControls: React.ReactNode;
   send(message: Outgoing): void;
 }) {
   // Each open seat's bot choice: a skill level for a table bot, or a named bot's id.
@@ -106,6 +110,7 @@ export function SeatingPanel({ view, own, totals, rubberSummary, rubberHand, sco
             {view.invalidation?.eligible ? <InvalidationControl state={view.invalidation} onVote={() => send({ type: "invalidateHand" })} /> : null}
           </section> : null}
           <div className="online-seats">
+            <div className="online-call">{callControls}</div>
             {seats.map((seat) => {
               const info = view.seats[seat];
               const occupant = info.kind === "empty" ? "Open" : info.kind === "bot" ? botOccupant(info) : info.standIn !== undefined ? `bot playing for ${info.name}` : info.name;
@@ -113,6 +118,7 @@ export function SeatingPanel({ view, own, totals, rubberSummary, rubberHand, sco
                 <div className="online-seat-head">
                   <span className="quiet-copy">{seatNames[seat]}</span>
                   <strong>{occupant}</strong>
+                  <SeatCall view={callView} seat={seat} />
                   {info.kind === "bot" && info.custom ? <span className="quiet-copy">{traitSummary(info.custom.traits)}</span> : null}
                   {info.kind === "human" && info.away ? <span className="online-badge">away</span> : null}
                   {view.host === seat ? <span className="online-badge">host</span> : null}

@@ -3,6 +3,8 @@ import { saveSoloData } from "@contractplay/persistence";
 import { ReleasePreview } from "../ContractPlayBrand.js";
 import App from "../App.js";
 import type { StorageLike } from "@contractplay/persistence";
+import { SEATS } from "@contractplay/core";
+import type { CallClientMessage, ClientMessage } from "@contractplay/protocol";
 import type { connectTable } from "../online/connection.js";
 import { saveIdentity } from "../online/identity.js";
 import type { SoloSetup } from "../soloSetup.js";
@@ -26,13 +28,20 @@ function memoryStorage(entries: Record<string, string> = {}): StorageLike {
   return { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v), removeItem: (k) => void data.delete(k) };
 }
 
+const isCall = (message: ClientMessage): message is CallClientMessage => message.type.startsWith("call");
+
 /** Only interactive previews supply a local response. No messages leave the browser. */
 function previewConnection({ view, previousView, respond }: Extract<PreviewData, { kind: "table" }>): typeof connectTable {
   return (input) => {
     input.onStatus("open");
     if (previousView) input.onView(previousView);
     input.onView(view);
-    return { send(message) { if (respond) input.onView(respond(message)); }, close() {} };
+    // Everyone else at the table is in its call, so the previews show the Join button and the seat marks.
+    if (!input.observer) input.onCall?.({ type: "callRoster", people: SEATS.flatMap((seat) => {
+      const info = view.seats[seat];
+      return info.kind === "human" && seat !== view.yourSeat ? [{ id: seat, seat, name: info.name, mic: seat !== "west" }] : [];
+    }) });
+    return { send(message) { if (respond && !isCall(message)) input.onView(respond(message)); }, close() {} };
   };
 }
 

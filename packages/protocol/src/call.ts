@@ -5,16 +5,17 @@ export const MAX_SIGNAL_BYTES = 16_384;
 
 /**
  * What two members of a call tell each other to connect. `link` names one browser connection: its offering side picks it,
- * so a message meant for a connection that has since been replaced is recognised and ignored.
+ * so a message meant for a connection that has since been replaced is recognised and ignored. `round` numbers the offers,
+ * and an answer repeats it, so the answer to an earlier offer is not taken for the answer to the latest.
  */
 export type CallSignal =
-  | { link: string; description: { type: "offer" | "answer"; sdp: string } }
+  | { link: string; description: { type: "offer" | "answer"; sdp: string; round: number } }
   | { link: string; candidate: { candidate: string; sdpMid?: string; sdpMLineIndex?: number; usernameFragment?: string } }
   /** Asks the offering side to connect again; without `link` the sender has no connection to repair. */
   | { link?: string; restart: true };
 
 export type CallPerson = { id: string; seat: Seat; name: string; mic: boolean };
-export type CallEndReason = "other-device" | "left-seat" | "paused" | "limit";
+export type CallEndReason = "other-device" | "left-seat" | "paused" | "limit" | "not-allowed";
 export type CallRefusal = "not-allowed" | "too-many" | "paused" | "limit" | "unavailable";
 export type IceServer = { urls: string | string[]; username?: string; credential?: string };
 
@@ -60,9 +61,9 @@ export function parseCallSignal(v: unknown): CallSignal | undefined {
   if (v.restart !== undefined) return v.restart === true ? { ...(link ? { link } : {}), restart: true } : undefined;
   if (!link) return undefined;
   if (isRecord(v.description)) {
-    const { type, sdp } = v.description;
-    if ((type !== "offer" && type !== "answer") || typeof sdp !== "string") return undefined;
-    return { link, description: { type, sdp: relayOnlySdp(sdp) } };
+    const { type, sdp, round } = v.description;
+    if ((type !== "offer" && type !== "answer") || typeof sdp !== "string" || !Number.isSafeInteger(round) || (round as number) < 1) return undefined;
+    return { link, description: { type, sdp: relayOnlySdp(sdp), round: round as number } };
   }
   if (isRecord(v.candidate)) {
     const { candidate, sdpMid, sdpMLineIndex, usernameFragment } = v.candidate;

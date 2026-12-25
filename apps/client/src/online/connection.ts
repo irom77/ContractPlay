@@ -1,5 +1,5 @@
 import { PROTOCOL_VERSION } from "@contractplay/protocol";
-import type { ClientMessage, RefusalReason, ServerMessage, TableMode, TableScoring, TableStyle, TableView, LobbyTable } from "@contractplay/protocol";
+import type { CallServerMessage, ClientMessage, RefusalReason, ServerMessage, TableMode, TableScoring, TableStyle, TableView, LobbyTable } from "@contractplay/protocol";
 import type { Aggression, Deal, Seat, Vulnerability } from "@contractplay/core";
 import { isNativeClient } from "../nativeFiles.js";
 import type { Identity } from "./identity.js";
@@ -10,6 +10,8 @@ export type TableConnection = { send(message: Exclude<ClientMessage, { type: "he
 export type SessionBoardInput = Readonly<{ number: number; deal: Deal; dealer: Seat; vulnerability: Vulnerability }>;
 type ConnectTableInput = {
   baseUrl: string; tableId: string; onView(view: TableView): void; onRefused(reason: RefusalReason): void; onStatus(status: ConnectionStatus): void;
+  /** Messages about the table's voice call, which are apart from its views. */
+  onCall?(message: CallServerMessage): void;
   createSocket?: (url: string) => WebSocket;
 } & ({ observer: true; identity?: never } | { observer?: false; identity: Identity | AccountSession });
 
@@ -44,9 +46,15 @@ function parseServerMessage(data: unknown): ServerMessage | undefined {
     case "gone": return { type: "gone" };
     case "identity-conflict": return { type: "identity-conflict" };
     case "account-changed": return { type: "account-changed" };
+    case "callRoster": return Array.isArray(frame.people) ? frame as CallServerMessage : undefined;
+    case "callSignal": return typeof frame.from === "string" && isRecord(frame.data) ? frame as CallServerMessage : undefined;
+    case "callIce": return Array.isArray(frame.iceServers) && typeof frame.renewMs === "number" ? frame as CallServerMessage : undefined;
+    case "callRefused": case "callEnded": return typeof frame.reason === "string" ? frame as CallServerMessage : undefined;
     default: return undefined;
   }
 }
+
+const isCallMessage = (message: ServerMessage): message is CallServerMessage => message.type.startsWith("call");
 
 export function connectTable(input: ConnectTableInput): TableConnection {
   const url = `${input.baseUrl.replace(/^http/, "ws").replace(/\/+$/, "")}/api/tables/${encodeURIComponent(input.tableId)}/ws`;
@@ -88,7 +96,8 @@ export function connectTable(input: ConnectTableInput): TableConnection {
       if (stopped || socket !== current) return;
       const message = parseServerMessage(event.data);
       if (!message) return;
-      if (message.type === "view") input.onView(message.view);
+      if (isCallMessage(message)) input.onCall?.(message);
+      else if (message.type === "view") input.onView(message.view);
       else if (message.type === "refused") {
         input.onRefused(message.reason);
         if (message.view) input.onView(message.view);

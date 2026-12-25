@@ -13,7 +13,7 @@ import type { Account } from "./auth-store.js";
 import { PlayerRatingStore } from "./player-rating-store.js";
 import type { PlayerSessionOutcome } from "./player-ratings.js";
 import { hash } from "./auth.js";
-import { callsOpenTo, callStop, CallUsageStore } from "./call-usage.js";
+import { callsOpenTo, callStop, CallUsageStore, mayCall } from "./call-usage.js";
 import { CALL_JOINS_PER_HOUR, callSeat, publicCallId, RENEW_AFTER_MS, rosterOf, SIGNAL_WINDOW_MS, SIGNALS_PER_WINDOW, WindowLimit, type CallPlace } from "./table-call.js";
 import { issueRelay, RELAY_RENEW_MS, RELAY_TTL_MS, revokeRelay } from "./turn.js";
 
@@ -29,6 +29,8 @@ const RELAY_PASSWORD = "relay:";
 /** How many people this table last reported in its call. */
 const CALL_PEOPLE = "callPeople";
 const HOUR_MS = 3_600_000;
+/** A password Cloudflare did not cancel is tried again this often until it expires. */
+const RELAY_RETRY_MS = 60_000;
 const PLAYER_RESULT_RETRY_MS = 10_000;
 /** Bump when the executable built-in bidding/play strategy changes. */
 const isFinished = (state: TableState): boolean => state.game?.phase === "complete" || state.game?.phase === "passed-out";
@@ -295,6 +297,7 @@ export class TableObject extends DurableObject<Env> {
     }
     const state = await this.load();
     await this.processPendingPlayerResults();
+    for (const id of (await this.strayRelays()).keys()) await this.cancelRelay(id);
     if (state) {
       await this.reconcile();
       const current = await this.load();
@@ -454,7 +457,8 @@ export class TableObject extends DurableObject<Env> {
       ? now + 10_000 : Infinity;
     const pendingRating = await this.ctx.storage.list({ prefix: PENDING_PLAYER_RESULT, limit: 1 });
     const playerRetry = pendingRating.size ? now + PLAYER_RESULT_RETRY_MS : Infinity;
-    const at = Math.min(report, playerRetry, wake === undefined ? Infinity : (wake > now ? wake : now + floorMs), backstop, hello);
+    const relayRetry = (await this.strayRelays()).size ? now + RELAY_RETRY_MS : Infinity;
+    const at = Math.min(report, playerRetry, relayRetry, wake === undefined ? Infinity : (wake > now ? wake : now + floorMs), backstop, hello);
     if (at === Infinity) await this.ctx.storage.deleteAlarm();
     else await this.ctx.storage.setAlarm(at);
   }
@@ -635,7 +639,7 @@ export class TableObject extends DurableObject<Env> {
     await this.ctx.storage.transaction(async txn => {
       if (pending.length) await txn.put(`${PENDING_PLAYER_RESULT}${pending[0]!.sessionId}`, pending);
       const keys = await txn.list();
-      await txn.delete([...keys.keys()].filter(key => !key.startsWith(PENDING_PLAYER_RESULT)));
+      await txn.delete([...keys.keys()].filter(key => !key.startsWith(PENDING_PLAYER_RESULT) && !key.startsWith(RELAY_PASSWORD)));
     });
     this.state = null;
     if (closeSockets) {
@@ -656,8 +660,9 @@ export class TableObject extends DurableObject<Env> {
   }
 
   private setCall(ws: WebSocket, place: CallPlace | undefined): void {
-    const { call: _call, ...rest } = attachmentOf(ws)!;
-    ws.serializeAttachment({ ...rest, ...(place ? { call: place } : {}) } satisfies Attachment);
+    const attachment = { ...attachmentOf(ws)! };
+    if (place) attachment.call = place; else delete attachment.call;
+    ws.serializeAttachment(attachment);
   }
 
   /** Frees a socket's place and cancels its relay passwords; callers then `syncCall`. */
@@ -666,8 +671,18 @@ export class TableObject extends DurableObject<Env> {
     if (!place) return [];
     this.setCall(ws, undefined);
     if (reason) send(ws, { type: "callEnded", reason });
-    this.ctx.waitUntil(this.cancelRelay(place.id));
+    this.ctx.waitUntil(this.cancelRelay(place.id).then(async () => {
+      if ((await this.strayRelays()).size) await this.arm(this.state ?? null);
+    }));
     return [place.id];
+  }
+
+  /** Ids that still have relay passwords although nobody in the call has that id. */
+  private async strayRelays(): Promise<Set<string>> {
+    const issued = await this.ctx.storage.list({ prefix: RELAY_PASSWORD });
+    if (!issued.size) return new Set();
+    const members = new Set(this.callMembers().map(({ place }) => place.id));
+    return new Set([...issued.keys()].map((key) => key.split(":")[1]!).filter((id) => !members.has(id)));
   }
 
   /** Cancels relay passwords issued to one member. One that cannot be cancelled stays listed for the next try, until it expires. */
@@ -733,7 +748,7 @@ export class TableObject extends DurableObject<Env> {
     if (Date.now() - place.relayAt < RENEW_AFTER_MS) return;
     this.setCall(ws, { ...place, relayAt: Date.now() });
     const refused = await this.relayFor(ws, place.id, true);
-    if (refused === "limit" || refused === "paused") return this.syncCall(this.leaveCall(ws, refused));
+    if (refused === "limit" || refused === "paused" || refused === "not-allowed") return this.syncCall(this.leaveCall(ws, refused));
     // Not now: let the page ask again before its password expires.
     const current = attachmentOf(ws)?.call;
     if (refused && current?.id === place.id) this.setCall(ws, { ...current, relayAt: place.relayAt });
@@ -767,10 +782,12 @@ export class TableObject extends DurableObject<Env> {
   /** Sends a member a new relay password, or says why not. */
   private async relayFor(ws: WebSocket, id: string, inCall: boolean): Promise<CallRefusal | undefined> {
     const now = Date.now();
+    const account = attachmentOf(ws)?.account?.id;
     try {
+      if (!account || !await mayCall(this.env, account)) return "not-allowed";
       const stop = await callStop(this.env, now, inCall);
       if (stop) return stop;
-      const key = await hash(`call:${attachmentOf(ws)?.account?.id}`);
+      const key = await hash(`call:${account}`);
       if (!inCall && !await new AuthStore(this.env.DB).admitAuthAttempt(key, now, HOUR_MS, CALL_JOINS_PER_HOUR)) return "too-many";
     } catch { return "unavailable"; }
     const relay = await issueRelay(this.env);

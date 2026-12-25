@@ -120,11 +120,24 @@ export class CallUsageStore {
   }
 }
 
-/** Whether tables offer calls to this signed-in player at all. */
-export async function callsOpenTo(env: Env, account: VerifiedAccount | undefined): Promise<boolean> {
+export const measuringConfigured = (env: Env): boolean => !!env.REALTIME_ACCOUNT_ID && !!env.REALTIME_ANALYTICS_TOKEN;
+
+/**
+ * Whether tables offer calls to this signed-in player at all. Our own estimate cannot see a relay password misused outside
+ * the app, so calls open to every player only once Cloudflare's count is set up too; until then they are for admins.
+ */
+export async function callsOpenTo(env: Env, account: Pick<VerifiedAccount, "id"> | undefined): Promise<boolean> {
   if (!account || !relayConfigured(env)) return false;
-  if (env.CALLS_FOR !== "admins") return true;
+  if (!adminsOnly(env)) return true;
   try { return await isAdmin(account, env); } catch { return false; }
+}
+export const adminsOnly = (env: Env): boolean => env.CALLS_FOR === "admins" || !measuringConfigured(env);
+
+/** Checked again for every relay password: a table connection can outlive the account's access. */
+export async function mayCall(env: Env, accountId: string): Promise<boolean> {
+  const auth = new AuthStore(env.DB);
+  const account = await auth.findAccount(accountId);
+  return !!account && !await auth.isBlocked(account.email) && callsOpenTo(env, account);
 }
 
 /** Why the monthly cap stops a member now, or undefined. Someone already in a call keeps it until every call ends. */
@@ -135,7 +148,7 @@ export async function callStop(env: Env, now: number, inCall: boolean): Promise<
 
 /** Bytes Cloudflare says its relay sent this month, for the whole account; undefined when not set up or not answering. */
 export async function measureRelay(env: Env, now: number): Promise<number | undefined> {
-  if (!env.REALTIME_ACCOUNT_ID || !env.REALTIME_ANALYTICS_TOKEN) return undefined;
+  if (!measuringConfigured(env)) return undefined;
   try {
     const response = await fetch("https://api.cloudflare.com/client/v4/graphql", {
       method: "POST", redirect: "manual", signal: AbortSignal.timeout(10_000),

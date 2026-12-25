@@ -3,7 +3,7 @@ import type { OwnCharacter, SavedHand, SoloData } from "@contractplay/persistenc
 import type { SoloPreview } from "../App.js";
 import type { SoloSetup } from "../soloSetup.js";
 import type { PartnerResult } from "../partnerResults.js";
-import type { ClientMessage, LobbyTable, TableView } from "@contractplay/protocol";
+import type { CallClientMessage, ClientMessage, LobbyTable, TableView } from "@contractplay/protocol";
 import type { QueuedCard } from "../table/queuedCard.js";
 import type { LeaderboardRating, PlayerLeaderboardRating } from "../online/connection.js";
 import { handName } from "../handNames.js";
@@ -138,7 +138,7 @@ export type PreviewData =
   | { kind: "lobby"; release?: "unread" | "available"; viewerName: string; tables: LobbyTable[]; leaderboard?: LeaderboardRating[]; humanLeaderboard?: PlayerLeaderboardRating[]; asAdmin?: true;
       /** The remembered solo setup the Play panel shows, and whether every panel starts open. */
       soloSetup?: Partial<SoloSetup>; expanded?: true }
-  | { kind: "table"; viewerName: string; view: TableView; previousView?: TableView; respond?: (message: Exclude<ClientMessage, { type: "hello" }>) => TableView; hints?: boolean; menuOpen?: boolean; settingsOpen?: boolean; rubberOpen?: boolean; initialQueued?: QueuedCard; selectedCall?: Bid; ownCharacters?: readonly OwnCharacter[]; observer?: true }
+  | { kind: "table"; viewerName: string; view: TableView; previousView?: TableView; respond?: (message: Exclude<ClientMessage, { type: "hello" } | CallClientMessage>) => TableView; hints?: boolean; menuOpen?: boolean; settingsOpen?: boolean; rubberOpen?: boolean; initialQueued?: QueuedCard; selectedCall?: Bid; ownCharacters?: readonly OwnCharacter[]; observer?: true }
   | { kind: "auth"; sent: boolean }
   | { kind: "solo"; data: SoloData; scoring: "rubber" | "single"; table: Omit<SoloPreview, "storage">; partnerResults?: readonly PartnerResult[]; ownCharacters?: readonly OwnCharacter[];
       /** The remembered solo setup (bot skill, Expert bots and so on) the table starts from. */
@@ -621,7 +621,7 @@ const laterScreens: readonly PreviewScreen[] = [
       let current = playUntil(bid(hand, 8), moment(["east"], 2));
       const who = player("east");
       return { kind: "table", viewerName: people.east, view: viewFor(current, who), settingsOpen: true,
-        respond(message: Exclude<ClientMessage, { type: "hello" }>) {
+        respond(message: Exclude<ClientMessage, { type: "hello" } | CallClientMessage>) {
           current = reduce(current, { type: "message", player: who, message, at: AT }, () => 0.42).state;
           return viewFor(current, who);
         } };
@@ -669,7 +669,7 @@ function interactive(state: TableState, viewer: Seat, people: People): PreviewDa
   let current = state;
   const who = player(viewer);
   return { kind: "table", viewerName: people[viewer]!, view: viewFor(current, who),
-    respond(message: Exclude<ClientMessage, { type: "hello" }>) {
+    respond(message: Exclude<ClientMessage, { type: "hello" } | CallClientMessage>) {
       current = reduce(current, { type: "message", player: who, message, at: AT }, () => 0.42).state;
       return viewFor(current, who);
     } };

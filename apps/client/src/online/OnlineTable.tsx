@@ -47,6 +47,9 @@ import { benchmarkAdminApi, type BenchmarkAdminApi } from "./benchmarkStop.js";
 import { StopRunButton } from "./StopRunButton.js";
 import { FeedbackDialog } from "../feedback/FeedbackDialog.js";
 import { onlineFeedbackDiagnostics, type FeedbackDiagnostics } from "../feedback/diagnostics.js";
+import { CallCheck, CallControls, SeatCall } from "../call/CallControls.js";
+import type { CallView } from "../call/tableCall.js";
+import { useTableCall } from "../call/useTableCall.js";
 import { captureTableScreenshot } from "../feedback/screenshot.js";
 
 /** How long the host waits on a present player's turn before "Hand to a bot" is offered (the service's limit). */
@@ -394,6 +397,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
   const [leaving, setLeaving] = useState(false);
   const [explainedCall, setExplainedCall] = useState<{ handNumber: number; auctionLength: number; index: number }>();
   const connection = useRef<TableConnection | undefined>(undefined);
+  const { call, callView } = useTableCall((message) => connection.current?.send(message), storage);
   const previousHand = useRef<string | undefined>(undefined);
   /** The finished hand last sent to the account. */
   const uploaded = useRef<string | undefined>(undefined);
@@ -484,16 +488,19 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
       },
       onStatus: (next: ConnectionStatus) => {
         setStatus(next);
+        if (next === "open" || next === "connecting" || next === "reconnecting") call.connected(next === "open");
+        else call.reset();
         // Dropped on any break in the connection: the table may have moved on while this client was away.
         if (next !== "open") { syncedSeat = undefined; setQueued(undefined); }
-      }
+      },
+      onCall: call.receive.bind(call)
     };
     const current = observer
       ? connect({ baseUrl, tableId, observer: true, ...handlers })
       : connect({ baseUrl, tableId, identity: identity!, ...handlers });
     connection.current = current;
-    return () => { current.close(); if (connection.current === current) connection.current = undefined; };
-  }, [baseUrl, tableId, identity, observer, connect]);
+    return () => { call.reset(); current.close(); if (connection.current === current) connection.current = undefined; };
+  }, [baseUrl, tableId, identity, observer, connect, call]);
 
   // Only ending the hold is timed; starting it happens with the view (see `receive`).
   useEffect(() => {
@@ -660,6 +667,10 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
     </section>
   </div> : null;
 
+  const someoneElse = !!view && seatOrder.some((seat) => seat !== view.yourSeat && view.seats[seat].kind === "human");
+  const callControls = <CallControls call={call} view={callView} canJoin={!!view?.yourSeat && (someoneElse || callView.people.length > 0)} />;
+  const callCheck = <CallCheck call={call} view={callView} />;
+
   const backButton = <button className="secondary-button" type="button" onClick={onLeave}>Back to lobby</button>;
   const statusLine = <>
     {view ? <SeatSwapStatus view={view} send={send} /> : null}
@@ -757,7 +768,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
   if (view.playAgain?.watch && watchKey !== unwatched && !seatingOpen && !replayDialogOpen) {
     return <WatchedReplay view={view} by={view.playAgain.by} watch={view.playAgain.watch} bottomSeat={yourSeat ?? "south"} handLayout={handLayout}
       onResult={() => setUnwatched(watchKey)} next={<DealButton view={view} newRubber={!!rubberSummary?.wonOn} className="secondary-button" send={send} />}
-      overlay={<>{settingsDialog}{statusLine}</>} />;
+      callView={callView} overlay={<>{callControls}{callCheck}{settingsDialog}{statusLine}</>} />;
   }
 
   if (yourSeat && game && (isLive(game) || holding) && !seatingOpen) {
@@ -883,7 +894,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
             ariaLabel={`Bridge table ${view.name}`}
             mode={{ label: ownReplay ? "Replay" : "", tableName: view.name }}
             botSeats={botSeatsOf(view.seats)}
-            seatLabel={(seat) => <SeatTag hintsOn={seat === yourSeat ? hintsOn : undefined} info={view.seats[seat]} isHost={view.host === seat}
+            seatLabel={(seat) => <SeatTag hintsOn={seat === yourSeat ? hintsOn : undefined} info={view.seats[seat]} isHost={view.host === seat} callView={callView}
               onHandToBot={canHandToBot(seat) ? () => send({ type: "handToBot", seat }) : undefined} seat={seat} />}
             onBid={(bid) => act({ type: "bid", seat: game.currentActor, bid })}
             onChooseContract={(choice) => act({ type: "chooseContract", seat: game.currentActor, ...choice })}
@@ -925,6 +936,8 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
               {ownReplay ? null : replayLine}
               {live && lastResult && reviewAt === view.handNumber ?
                 <PreviousResult result={lastResult} status={statusText} onClose={() => setReviewAt(undefined)} /> : null}
+              {callControls}
+              {callCheck}
               {rubberDialog}
               {settingsDialog}
               {feedbackDialog}
@@ -990,7 +1003,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
             ariaLabel={`Bridge table ${view.name}, hand result`}
             mode={{ label: ownReplay ? "Replay" : "", tableName: view.name }}
             botSeats={botSeatsOf(view.seats)}
-            seatLabel={(seat) => <SeatTag hintsOn={seat === yourSeat ? hintsOn : undefined} info={view.seats[seat]} isHost={view.host === seat} onHandToBot={undefined} seat={seat} />}
+            seatLabel={(seat) => <SeatTag hintsOn={seat === yourSeat ? hintsOn : undefined} info={view.seats[seat]} isHost={view.host === seat} callView={callView} onHandToBot={undefined} seat={seat} />}
             matchScore={ownReplay ? undefined : score}
             tools={<><GameMenu items={resultMenu} /><span className="table-tools-icons"><FullscreenButton fullscreen={fullscreen} onToggle={toggleFullscreen} /><ReloadButton /></span></>}
             overlay={<>
@@ -1007,6 +1020,8 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
                   <div className="result-actions">{resultActions}</div>
                 </>}
               </section>}
+              {callControls}
+              {callCheck}
               {rubberDialog}
               {settingsDialog}
               {feedbackDialog}
@@ -1019,7 +1034,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
   }
 
   return <SeatingPanel view={view} own={ownCharacters} totals={totals} rubberSummary={rubberSummary} rubberHand={rubberHand} scorecard={scorecard()} statusLine={statusLine} backButton={backButton} copyNote={copyNote}
-    onOpenSettings={() => setSettingsOpen(true)} settingsDialog={settingsDialog}
+    onOpenSettings={() => setSettingsOpen(true)} settingsDialog={<>{callCheck}{settingsDialog}</>} callView={callView} callControls={callControls}
     onBackToTable={seatingOpen && game && (view.revealed ? !view.handInProgress : !!yourSeat && (isLive(game) || holding)) ? () => setSeatingAt(undefined) : undefined}
     onCopy={() => {
       const link = `${location.origin}${location.pathname}#/table/${view.id}`;
@@ -1034,10 +1049,11 @@ function botSeatsOf(seats: Readonly<Record<Seat, SeatInfo>>): Seat[] {
   return seatOrder.filter((seat) => { const info = seats[seat]; return info.kind === "bot" || (info.kind === "human" && info.standIn !== undefined); });
 }
 
-function SeatTag({ seat, info, isHost, onHandToBot, hintsOn }: { seat: Seat; info: SeatInfo; isHost: boolean; onHandToBot: (() => void) | undefined; hintsOn?: boolean | undefined }) {
+function SeatTag({ seat, info, isHost, onHandToBot, hintsOn, callView }: { callView?: CallView; seat: Seat; info: SeatInfo; isHost: boolean; onHandToBot: (() => void) | undefined; hintsOn?: boolean | undefined }) {
   if (info.kind === "empty") return null;
   const name = info.kind === "bot" ? botName(info) : info.standIn !== undefined ? `bot playing for ${info.name}` : info.name;
   return <span className="online-seat-label">
+    {callView ? <SeatCall view={callView} seat={seat} /> : null}
     <span className="online-seat-name" title={name}>{name}</span>
     {info.kind === "human" && info.standIn === undefined && (hintsOn ?? info.hints) ? <span className="solo-hints-indicator" aria-label="Hints active" title="Hints active">HINTS</span> : null}
     {info.kind === "human" && info.autoPlay ? <span className="online-badge">auto play</span> : null}
@@ -1048,7 +1064,8 @@ function SeatTag({ seat, info, isHost, onHandToBot, hintsOn }: { seat: Seat; inf
 }
 
 /** Another player's replay of the finished hand, followed card by card with every hand face up. */
-function WatchedReplay({ view, by, watch, bottomSeat, handLayout, onResult, next, overlay }: {
+function WatchedReplay({ view, by, watch, bottomSeat, handLayout, onResult, next, overlay, callView }: {
+  callView: CallView;
   view: TableViewData; by: NonNullable<TableViewData["playAgain"]>["by"]; watch: NonNullable<NonNullable<TableViewData["playAgain"]>["watch"]>;
   bottomSeat: Seat; handLayout: HandLayout; onResult(): void; next: React.ReactNode; overlay: React.ReactNode;
 }) {
@@ -1067,7 +1084,7 @@ function WatchedReplay({ view, by, watch, bottomSeat, handLayout, onResult, next
         lastTrickOpen={lastTrickOpen} onToggleLastTrick={setLastTrickOpen}
         cardsDisabled bidsDisabled statusText={statusText} ariaLabel={`Watching ${by.name} replay the hand`}
         mode={{ label: `Watching ${by.name}`, frame: "watching" }} botSeats={botSeatsOf(seats)}
-        seatLabel={(seat) => <SeatTag info={seats[seat]} isHost={false} onHandToBot={undefined} seat={seat} />}
+        seatLabel={(seat) => <SeatTag info={seats[seat]} isHost={false} callView={callView} onHandToBot={undefined} seat={seat} />}
         {...(live ? {} : { revealedHands: view.revealed })}
         tools={<span className="table-tools-icons"><FullscreenButton fullscreen={fullscreen} onToggle={toggleFullscreen} /><ReloadButton /></span>}
         overlay={<>

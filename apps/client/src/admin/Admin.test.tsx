@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Admin } from "./Admin.js";
+import { CallsAdmin, CallsBanner, type CallsStatus } from "./CallsAdmin.js";
 import { FeedbackAdmin } from "./FeedbackAdmin.js";
 import type { AdminAccounts, PlayersAdminApi } from "./PlayersAdmin.js";
 
@@ -11,10 +12,14 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); history.replaceState(null, "
 const accounts: AdminAccounts = { users: [], blocked: [], signups: [{ email: "a@example.com", displayName: "A", requestedAt: 1 }, { email: "b@example.com", displayName: "B", requestedAt: 2 }] };
 const players: PlayersAdminApi = { load: async () => accounts, setAdmin: async () => {}, approve: async () => ({ emailed: true }), deny: async () => ({ emailed: true }), block: async () => {}, unblock: async () => {} };
 
+const callsStatus: CallsStatus = { month: "2026-12", limitGb: 1000, standingLimitGb: 1000, raisedGb: null, paused: false, usedBytes: 12e9, forecastBytes: 20e9,
+  measuredAt: 1, checkedAt: 1, level: 0, calls: 1, people: 2, configured: true, adminsOnly: false, measuring: "ok" };
+
 function stubService() {
   vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) => {
     const path = input.toString();
     if (path.endsWith("/api/admin/tables")) return Response.json({ tables: [] });
+    if (path.endsWith("/api/admin/calls")) return Response.json(callsStatus);
     if (path.includes("/profiles")) return Response.json({ profiles: [] });
     if (path.includes("/cohorts")) return Response.json({ cohorts: [] });
     if (path.includes("/jobs")) return Response.json({ jobs: [] });
@@ -28,7 +33,7 @@ describe("Admin", () => {
     history.replaceState(null, "", "/admin#jobs");
     render(<Admin baseUrl="https://x.test" players={players} />);
     const tabs = within(screen.getByRole("tablist", { name: "Admin sections" }));
-    expect(tabs.getAllByRole("tab").map((tab) => tab.firstChild?.textContent)).toEqual(["Players", "Online tables", "Feedback", "Profiles", "Cohorts", "Jobs"]);
+    expect(tabs.getAllByRole("tab").map((tab) => tab.firstChild?.textContent)).toEqual(["Players", "Online tables", "Feedback", "Calls", "Profiles", "Cohorts", "Jobs"]);
     expect(tabs.getByRole("tab", { name: "Jobs" }).getAttribute("aria-selected")).toBe("true");
     expect(await screen.findByRole("region", { name: "Benchmark jobs" })).toBeTruthy();
     expect(screen.queryByRole("region", { name: "Players" })).toBeNull();
@@ -51,6 +56,8 @@ describe("Admin", () => {
     const fetcher = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
       const path = input.toString();
       if (path.endsWith("/api/admin/tables")) return Response.json({ tables: [] });
+      if (path.endsWith("/api/admin/calls")) return Response.json(callsStatus);
+    if (path.endsWith("/api/admin/calls")) return Response.json(callsStatus);
       if (path.endsWith("/api/admin/feedback") && init?.method !== "DELETE") return Response.json({ reports: [{ id, kind: "bug", title: report.title, createdAt: report.createdAt }] });
       if (path.endsWith(`/api/admin/feedback/${id}`) && init?.method === "DELETE") return new Response(null, { status: 204 });
       if (path.endsWith(`/api/admin/feedback/${id}`)) return Response.json(report);
@@ -123,5 +130,40 @@ describe("Admin", () => {
     history.replaceState(null, "", "/admin#feedback");
     render(<Admin baseUrl="https://x.test" players={players} />);
     expect(await screen.findByText("Your account isn't an admin. Ask an admin to give you admin rights.")).toBeTruthy();
+  });
+});
+
+describe("Calls admin", () => {
+  const show = (change: Partial<CallsStatus> = {}) => {
+    const request = vi.fn(async () => {});
+    render(<><CallsBanner status={{ ...callsStatus, ...change }} /><CallsAdmin status={{ ...callsStatus, ...change }} error={undefined} busy={false} request={request} /></>);
+    return request;
+  };
+
+  it("shows usage, and warns only from 70%", () => {
+    show();
+    expect(screen.getByText("12 GB of 1,000 GB")).toBeTruthy();
+    expect(screen.getByText("2 at 1 table")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    cleanup();
+    show({ level: 90, measuring: "stale" });
+    expect(screen.getByRole("alert").textContent).toContain("90% of the monthly limit");
+    expect(screen.getByText(/out of date/)).toBeTruthy();
+  });
+
+  it("asks before pausing, and states the possible charge before raising the limit", async () => {
+    const confirm = vi.fn(() => false);
+    vi.stubGlobal("confirm", confirm);
+    const request = show(), user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Pause all calls" }));
+    await user.type(screen.getByLabelText(/Raise it for this month/), "1500");
+    await user.click(screen.getByRole("button", { name: "Raise this month" }));
+    expect(confirm).toHaveBeenLastCalledWith(expect.stringContaining("up to $25.00"));
+    expect(request).not.toHaveBeenCalled();
+    confirm.mockReturnValue(true);
+    await user.click(screen.getByRole("button", { name: "Raise this month" }));
+    expect(request).toHaveBeenLastCalledWith({ raisedGb: 1500 });
+    await user.type(screen.getByLabelText(/Monthly limit/), "2000");
+    expect((screen.getByRole("button", { name: "Set limit" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

@@ -9,21 +9,22 @@ describe("call messages", () => {
   it.each([
     { type: "callJoin", callId: "a".repeat(32), mic: true }, { type: "callState", mic: false }, { type: "callRefresh" }, { type: "callLeave" },
     { type: "callSignal", to, data: { restart: true } }, { type: "callSignal", to, data: { link, restart: true } },
-    { type: "callSignal", to, data: { link, description: { type: "offer", sdp: "v=0\r\na=mid:0\r\n" } } }
+    { type: "callSignal", to, data: { link, description: { type: "offer", sdp: "v=0\r\na=mid:0\r\n", round: 1 } } }
   ])("accepts %j", (message) => expect(parse(message)).toEqual(message));
 
   it.each([
     { type: "callJoin", callId: "short", mic: true }, { type: "callJoin", callId: "a".repeat(32) }, { type: "callState", mic: "yes" },
     { type: "callSignal", to: "everyone", data: { restart: true } }, { type: "callSignal", to, data: {} }, { type: "callSignal", to, data: { restart: false } },
-    { type: "callSignal", to, data: { description: { type: "offer", sdp: "v=0" } } }, { type: "callSignal", to, data: { link: "BAD", restart: true } },
-    { type: "callSignal", to, data: { link, description: { type: "rollback", sdp: "" } } }
+    { type: "callSignal", to, data: { description: { type: "offer", sdp: "v=0", round: 1 } } }, { type: "callSignal", to, data: { link: "BAD", restart: true } },
+    { type: "callSignal", to, data: { link, description: { type: "rollback", sdp: "", round: 1 } } },
+    { type: "callSignal", to, data: { link, description: { type: "answer", sdp: "v=0" } } }
   ])("rejects %j", (message) => expect(parse(message)).toBeUndefined());
 
   it("drops fields it does not know", () =>
     expect(parse({ type: "callState", mic: true, seat: "north" })).toEqual({ type: "callState", mic: true }));
 
   it("lets only signals exceed the usual message size, up to their own limit", () => {
-    const offer = (length: number) => parse({ type: "callSignal", to, data: { link, description: { type: "offer", sdp: "a".repeat(length) } } });
+    const offer = (length: number) => parse({ type: "callSignal", to, data: { link, description: { type: "offer", sdp: "a".repeat(length), round: 1 } } });
     expect(offer(MAX_MESSAGE_BYTES)).toBeDefined();
     expect(offer(MAX_SIGNAL_BYTES)).toBeUndefined();
     expect(parse({ type: "callState", mic: true, pad: "a".repeat(MAX_MESSAGE_BYTES) })).toBeUndefined();
@@ -36,7 +37,7 @@ describe("call messages", () => {
       expect(parse({ type: "callSignal", to, data: { link, candidate: { candidate } } })).toBeUndefined();
     }
     const sdp = `v=0\r\na=${relay}\na=candidate:2 1 udp 41 203.0.113.7 5 typ host\ra=candidate:3 1 udp 41 203.0.113.8 5 typ srflx\r\na=mid:0\r\n`;
-    const text = JSON.stringify(parse({ type: "callSignal", to, data: { link, description: { type: "answer", sdp } } }));
+    const text = JSON.stringify(parse({ type: "callSignal", to, data: { link, description: { type: "answer", sdp, round: 1 } } }));
     expect(text).not.toContain("203.0.113");
     expect(text).toContain("typ relay raddr 0.0.0.0");
     expect(text).toContain("a=mid:0");

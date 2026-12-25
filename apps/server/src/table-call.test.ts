@@ -1,4 +1,4 @@
-import { abortAllDurableObjects, env, evictDurableObject, runInDurableObject } from "cloudflare:test";
+import { abortAllDurableObjects, env, evictDurableObject, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { PROTOCOL_VERSION } from "@contractplay/protocol";
 import type { CallServerMessage, ServerMessage, TableView } from "@contractplay/protocol";
@@ -44,8 +44,8 @@ beforeEach(async () => {
   run += 1; issued = 0; revoked = []; emails = []; relay = password; revokeStatus = 204;
   analytics = () => Response.json({ data: { viewer: { accounts: [{ callsTurnUsageAdaptiveGroups: [] }] } }, errors: null });
   vi.stubGlobal("fetch", vi.fn(cloudflare));
-  Object.assign(config, { AUTH_PUBLIC_ORIGIN: origin, TURN_KEY_ID: "key", TURN_KEY_API_TOKEN: "token", CALLS_FOR: "", AUTH_EMAIL_PROVIDER: "resend", RESEND_API_KEY: "mail", REALTIME_ACCOUNT_ID: "", REALTIME_ANALYTICS_TOKEN: "", BENCHMARK_ADMIN_ACCOUNT_IDS: "" });
-  await env.DB.batch(["active_calls", "call_usage", "auth_rate_limits", "sessions", "account_admins", "account_player_identities", "accounts"].map((name) => env.DB.prepare(`DELETE FROM ${name}`)));
+  Object.assign(config, { AUTH_PUBLIC_ORIGIN: origin, TURN_KEY_ID: "key", TURN_KEY_API_TOKEN: "token", CALLS_FOR: "", AUTH_EMAIL_PROVIDER: "resend", RESEND_API_KEY: "mail", REALTIME_ACCOUNT_ID: "account", REALTIME_ANALYTICS_TOKEN: "read", BENCHMARK_ADMIN_ACCOUNT_IDS: "" });
+  await env.DB.batch(["active_calls", "call_usage", "auth_rate_limits", "blocked_emails", "sessions", "account_admins", "account_player_identities", "accounts"].map((name) => env.DB.prepare(`DELETE FROM ${name}`)));
   await env.DB.prepare("UPDATE call_settings SET limit_gb = 1000, paused = 0").run();
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -133,8 +133,8 @@ describe("joining a table call", () => {
     expect(issued).toBe(0);
   });
 
-  it("can be limited to admins while it is being tried out", async () => {
-    config.CALLS_FOR = "admins";
+  it.each([{ CALLS_FOR: "admins" }, { REALTIME_ANALYTICS_TOKEN: "" }])("is for admins only with %j", async (setting) => {
+    Object.assign(config, setting);
     const id = await newTable(), admin = await newAccount("Admin");
     config.BENCHMARK_ADMIN_ACCOUNT_IDS = admin.account.id;
     const ann = await seat(id, "Ann", "north"), boss = await seat(id, "Admin", "south", admin);
@@ -157,8 +157,8 @@ describe("joining a table call", () => {
   it("passes signals between members, naming the true sender, and limits how many", async () => {
     const { ann, bob } = await pair();
     const sdp = "a".repeat(9000);
-    ann.send({ type: "callSignal", to: bob.you(), from: "someone", data: { link: "abcd1234", description: { type: "offer", sdp } } });
-    await vi.waitFor(() => expect(bob.last("callSignal")).toEqual({ type: "callSignal", from: ann.you(), data: { link: "abcd1234", description: { type: "offer", sdp } } }));
+    ann.send({ type: "callSignal", to: bob.you(), from: "someone", data: { link: "abcd1234", description: { type: "offer", sdp, round: 1 } } });
+    await vi.waitFor(() => expect(bob.last("callSignal")).toEqual({ type: "callSignal", from: ann.you(), data: { link: "abcd1234", description: { type: "offer", sdp, round: 1 } } }));
     for (let i = 0; i < SIGNALS_PER_WINDOW + 20; i++) ann.send({ type: "callSignal", to: bob.you(), data: { restart: true } });
     await vi.waitFor(() => expect(bob.calls.filter((m) => m.type === "callSignal")).toHaveLength(SIGNALS_PER_WINDOW));
     await settle();
@@ -168,7 +168,7 @@ describe("joining a table call", () => {
   it("keeps the usual message limit for sockets outside the call", async () => {
     const id = await newTable(), ann = await seat(id, "Ann", "north");
     const closed = new Promise<number>((resolve) => ann.ws.addEventListener("close", (event) => resolve(event.code)));
-    ann.send({ type: "callSignal", to: "0".repeat(16), data: { link: "abcd1234", description: { type: "offer", sdp: "a".repeat(9000) } } });
+    ann.send({ type: "callSignal", to: "0".repeat(16), data: { link: "abcd1234", description: { type: "offer", sdp: "a".repeat(9000), round: 1 } } });
     expect(await closed).toBe(1009);
   });
 
@@ -282,6 +282,30 @@ describe("during a call", () => {
     expect(revoked).toEqual([]);
   });
 
+  it("keeps trying to cancel a password, even after the table is gone", async () => {
+    const { id, ann } = await pair();
+    revokeStatus = 500;
+    ann.send({ type: "callLeave" });
+    await vi.waitFor(() => expect(revoked).toEqual(["user-1"]));
+    await tableOf(id).fetch("https://table/_admin/delete", { method: "DELETE" });
+    await vi.waitFor(() => expect(revoked).toContain("user-2"));
+    await settle();
+    const left = () => runInDurableObject(tableOf(id), async (_table, state) => ({ keys: (await state.storage.list({ prefix: "relay:" })).size, alarm: await state.storage.getAlarm() }));
+    expect(await left()).toMatchObject({ keys: 2, alarm: expect.any(Number) });
+    revokeStatus = 204; revoked = [];
+    expect(await runDurableObjectAlarm(tableOf(id))).toBe(true);
+    expect(revoked.sort()).toEqual(["user-1", "user-2"]);
+    expect(await left()).toEqual({ keys: 0, alarm: null });
+  });
+
+  it("gives no further password to a player who has been blocked", async () => {
+    const { ann, bob } = await pair();
+    await store.blockEmail(ann.player.account.email, Date.now());
+    ann.send({ type: "callJoin", callId: secretOf("a"), mic: true });
+    await vi.waitFor(() => expect(ann.last("callRefused")?.reason).toBe("not-allowed"));
+    await vi.waitFor(() => expect(bob.names()).toEqual(["Bob"]));
+  });
+
   it("ends for everyone when an admin removes the table", async () => {
     const { id, ann, bob } = await pair();
     expect((await tableOf(id).fetch("https://table/_admin/delete", { method: "DELETE" })).status).toBe(204);
@@ -362,7 +386,6 @@ describe("call traffic and its cap", () => {
   });
 
   it("uses Cloudflare's count when higher, and carries on with the estimate when it fails", async () => {
-    Object.assign(config, { REALTIME_ACCOUNT_ID: "account", REALTIME_ANALYTICS_TOKEN: "read" });
     analytics = () => Response.json({ data: { viewer: { accounts: [{ callsTurnUsageAdaptiveGroups: [{ sum: { egressBytes: 40 * GB } }] }] } }, errors: null });
     await set(10);
     await checkCallUsage(config, now, true);
@@ -389,7 +412,7 @@ describe("call traffic and its cap", () => {
     const admin = await oneAdmin(), player = await newAccount("Player");
     expect((await ask(player)).status).toBe(403);
     expect((await ask(player, { paused: true })).status).toBe(403);
-    expect(await (await ask(admin)).json()).toMatchObject({ limitGb: 1000, paused: false, configured: true, measuring: "off", level: 0 });
+    expect(await (await ask(admin)).json()).toMatchObject({ limitGb: 1000, paused: false, configured: true, measuring: "stale", level: 0 });
     for (const body of [{}, { limitGb: 0 }, { limitGb: 1001 }, { limitGb: 1.5 }, { raisedGb: 10_001 }, { paused: "yes" }]) expect((await ask(admin, body)).status).toBe(400);
     const { id, ann } = await pair();
     expect(await (await ask(admin, { paused: true })).json()).toMatchObject({ paused: true, calls: 0 });

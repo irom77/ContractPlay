@@ -92,6 +92,23 @@ The production D1 database is provisioned and its migrations are applied. Resend
 
    **Players' own characters need migration `0005_bot_characters.sql`** (table `bot_characters`). Apply it with the same `--remote` command. Until it is applied, `/api/account/characters` answers 503: characters stay in players' browsers and go to their accounts at the next sync after it is applied. Each account holds at most 24 live characters (the editor allows 12) and its newest 76 deletions, which are kept so a deletion reaches the player's other devices. They are checked for shape only and never shown to other players.
 
+### Voice calls
+
+Tables offer voice calls only when both relay secrets are set. Sound passes through Cloudflare's relay (Realtime TURN), so players never see each other's internet address. Migration `0016_call_usage.sql` (applied by the deploy workflow) holds the usage totals.
+
+1. **Relay key.** In the Cloudflare dashboard, create a TURN key under Realtime, then set both values. Removing either one hides calls again.
+
+   ```sh
+   pnpm --filter @contractplay/server exec wrangler secret put TURN_KEY_ID
+   pnpm --filter @contractplay/server exec wrangler secret put TURN_KEY_API_TOKEN
+   ```
+
+   With only these two set, calls are offered to admins only.
+2. **Cloudflare's usage count, needed to open calls to everyone.** Create an API token with **Account Analytics: Read** and set it as `REALTIME_ANALYTICS_TOKEN`; set the account id as `REALTIME_ACCOUNT_ID`, both with `wrangler secret put`. To keep calls admin-only after this, set `CALLS_FOR` to `admins`.
+3. **Limits.** `/admin` → **Calls** shows this month's usage and lets an admin pause all calls or change the limit (1,000 GB a month by default, Cloudflare's free allowance). Admins get an email at 70%, 90% and 98%. New joins stop at 95%, and all calls end at 98%. The allowance covers the whole Cloudflare account.
+
+For local calls, put the relay values in the git-ignored `apps/server/.dev.vars`.
+
 ### Human player leaderboard
 
 Apply migrations `0012_human_player_ratings.sql` and `0013_public_player_rating_ids.sql` before the Worker serves the human leaderboard. The deploy workflow applies pending remote migrations before publishing; for a manual deploy, use the remote migration command above. The public page is `#/players` and reads `/api/players/leaderboard`; clicking a player loads `/api/players/{publicId}/history`. The table submits completed authenticated rubbers. Session evidence may include an individual assistance weight, which defaults to full weight for older rows, and a separate loss weight when AutoPlay lowered it. Rows without a loss weight use the same weight for gains and losses, so earlier results keep their ratings. Existing sessions are not backfilled, and partial rubbers already in progress at rollout are excluded. Players appear under their public account display name. The endpoints expose only names and rating facts, not account IDs, player IDs, emails, session IDs, or hand data. History is limited to the latest 100 rated sessions per player.

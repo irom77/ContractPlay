@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.86 - 2026-12-25
+
+- Voice calls at online tables are ready for testing, and are not switched on for players yet. When they are, signed-in players at a table with two or more people will see **Join call**. Taking a seat never turns on a microphone, and a call never affects the card game or ratings.
+
 ## 0.1.85 - 2026-12-25
 
 - Switching on AutoPlay no longer softens a rating loss in online rubbers. Above 5 HCP, a deal where AutoPlay made a choice still adds nothing to a rating gain, but it now counts in full towards a loss, less any reduction for Hints. Rubbers already rated keep their ratings.

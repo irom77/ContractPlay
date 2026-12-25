@@ -25,9 +25,9 @@ declare global {
       /** Cloudflare Realtime TURN key (Worker secrets, or ignored local .dev.vars). Without both, tables offer no calls. */
       TURN_KEY_ID?: string;
       TURN_KEY_API_TOKEN?: string;
-      /** "admins" offers calls to admins only, to try them on the live site; anything else offers them to every signed-in player. */
+      /** "admins" offers calls to admins only, to try them on the live site; anything else offers them to every signed-in player, once REALTIME_* is set. */
       CALLS_FOR?: string;
-      /** Optional: Cloudflare's own count of relay traffic. The token (a Worker secret) needs Account Analytics: Read. */
+      /** Cloudflare's own count of relay traffic, required before calls open to everyone. The token (a Worker secret) needs Account Analytics: Read. */
       REALTIME_ACCOUNT_ID?: string;
       REALTIME_ANALYTICS_TOKEN?: string;
       TABLES: DurableObjectNamespace<TableObject>;

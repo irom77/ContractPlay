@@ -1,6 +1,6 @@
 # Voice and video at the table
 
-**Status: design decisions made by the owner on 2026-12-25. Phase 0 is under way: the test page is built and still needs a run on real iPads. Nothing is in the app.**
+**Status (2026-12-25): voice (Phase 1) is built and hidden until a relay key is set on the live Worker. It still needs a check on a real iPad before release. Video is not started.**
 
 Roadmap item: "Add basic optional voice and video chat for players at a table" (`TODO.md`).
 
@@ -60,7 +60,7 @@ Cloudflare charges $0.05 per GB sent to players, after 1,000 GB free each month 
 | Two people | 0.22 GB | about 4,600 |
 | Four people | 1.3 GB | about 770 |
 
-Both ends use the relay, and the docs do not say whether the hop between them is also charged. If it is, halve the hours. Phase 0 checks this. The owner's Cloudflare account has a payment card on file, so traffic beyond the allowance could be charged. "Usage warnings and cap" below keeps ContractPlay inside the allowance.
+Both ends use the relay. Only traffic from the relay to players is charged; the hop between the two relays is "not part of billing" ([analytics](https://developers.cloudflare.com/realtime/turn/analytics/)). The owner's Cloudflare account has a payment card on file, so traffic beyond the allowance could be charged. "Usage warnings and cap" below keeps ContractPlay inside the allowance.
 
 ## Decided by the owner (2026-12-25)
 
@@ -83,7 +83,7 @@ Both ends use the relay, and the docs do not say whether the hop between them is
 - Send a new roster on join, leave, state changes, disconnects, and seat changes in `dispatch`. Leaving or losing a seat removes the player.
 - These messages are additions that older clients ignore, so `PROTOCOL_VERSION` stays at 14.
 - **Message size:** `MAX_MESSAGE_BYTES` is 4,096 and a video offer can be larger. Allow `callSignal` 16 KB, only on sockets already in the call. Both `webSocketMessage` and `parseClientMessage` enforce the current limit.
-- **Rate limits:** start with 120 signals per 10 seconds per socket and 10 joins per hour per account.
+- **Rate limits:** start with 120 signals per 10 seconds per socket and 30 joins per hour per account, because coming back after a dropped connection counts as a join.
 - **Relay passwords:** the table object requests them from Cloudflare with a one-hour life ([API](https://developers.cloudflare.com/realtime/turn/generate-credentials/)), renews them through `callRefresh`, and revokes them when a player leaves or reconnects. It keeps a list of every password issued until it is cancelled or expires, so none is missed. The key stays in Worker secrets `TURN_KEY_ID` and `TURN_KEY_API_TOKEN`.
 - **Off switch:** without those secrets the server refuses joins and the app hides the call. Local development may connect directly on `localhost`.
 
@@ -141,26 +141,39 @@ Cloudflare charges for traffic beyond 1,000 GB a month, and its Realtime pages m
 - [x] Owner: note whether a payment card was required. Activating Realtime did not ask for one, but the account already had a card on file.
 - [x] Build a throwaway page for up to four devices using only the relay (local branch `spike/call-test`; do not merge). In a simulated four-device call on one computer, every connection used the relay, at about 200 kbps per person received and 60–75 ms sound delay. A dropped table connection, a reload and a camera switch all recovered.
 - [x] Put the page online as a separate Worker, `contractplay-call-test`. Delete it after the tests.
-- [ ] Test two iPads in Safari on different networks, one on mobile data: 20 minutes, app switching, rotation, screen lock.
-- [ ] Repeat with four devices. Record heat, battery, sound delay and card responsiveness.
-- [ ] Compare measured relay traffic with the cost table and with Cloudflare's count, which shows whether both relay hops are charged.
-- [ ] **Decide:** if an iPad struggles with four videos, lower the video quality or move to approach B before Phase 1.
+- [x] First call between an iPad (Safari) and a Windows PC (Chrome): 33 seconds, through the relay, both ways.
+- [ ] App switching, rotation, screen lock and a phone call on the iPad. The owner checks these on the real feature before voice is released. Both devices are Wi-Fi only, so mobile data is not tested.
+- [ ] Before video: four devices. Record heat, battery, sound delay and card responsiveness.
+- [ ] Compare ContractPlay's estimate with Cloudflare's count. Voice measured about 44 kbps per person received; the estimate uses 60.
+- [ ] **Decide:** if an iPad struggles with four videos, lower the video quality or move to approach B before Phase 2.
 
 ### Phase 1: voice
 
-- [ ] `packages/protocol/src/index.ts`: messages, parsing, size limits; tests for malformed, oversized and valid signals.
-- [ ] `apps/server/src/table-call.ts`: membership rules as pure functions, with tests.
-- [ ] `apps/server/src/turn.ts`, `env.d.ts`: request and revoke relay passwords; tests with a fake Cloudflare response.
-- [ ] `apps/server/src/table-object.ts`: route call messages. Test guests, unseated visitors, observers, other tables, a second device, seat loss, seat swap, rate limits and hibernation. Confirm call messages do not change the table revision or stored state.
-- [ ] `apps/client/src/online/connection.ts`: deliver call messages separately from views.
-- [ ] `apps/client/src/call/`: peer connections, devices, `useTableCall`, check screen, buttons, menu; tests with fake media and connections.
-- [ ] `OnlineTable.tsx`, `SeatingPanel.tsx`, `TableView.tsx`, `styles.css`: buttons, and seat tiles showing initials, talking and muted.
-- [ ] Usage warnings and cap, required before voice is released:
+- [x] `packages/protocol/src/index.ts`: messages, parsing, size limits; tests for malformed, oversized and valid signals.
+- [x] `apps/server/src/table-call.ts`: membership rules as pure functions, with tests.
+- [x] `apps/server/src/turn.ts`, `env.d.ts`: request and revoke relay passwords; tests with a fake Cloudflare response.
+- [x] `apps/server/src/table-object.ts`: route call messages. Test guests, unseated visitors, observers, other tables, a second device, seat loss, seat swap, rate limits and hibernation. Confirm call messages do not change the table revision or stored state.
+- [x] `apps/client/src/online/connection.ts`: deliver call messages separately from views.
+- [x] `apps/client/src/call/`: peer connections, devices, `useTableCall`, check screen, buttons, menu; tests with fake media and connections.
+- [x] `OnlineTable.tsx`, `SeatingPanel.tsx`, `TableView.tsx`, `styles.css`: buttons, and seat tiles showing initials, talking and muted.
+- [x] Usage warnings and cap, required before voice is released:
   - D1 migration and `apps/server/src/call-usage.ts`: monthly totals, estimate, levels and limit as pure functions. Test each level, month change, a failed or old Cloudflare count, and one email per level.
   - The cron check, admin emails in `mailer.ts`, and refusing or ending calls in `table-object.ts`.
   - `apps/client/src/admin/CallsAdmin.tsx`: the Calls tab, banner, pause and limit controls.
-- [ ] `docs/platform-delivery.md`: relay key and analytics token setup, the off switch and the cap.
+- [x] `docs/platform-delivery.md`: relay key and analytics token setup, the off switch and the cap.
+- [ ] Owner: iPad check on the live site (see Phase 0), with calls limited to admins.
+- [ ] Owner: create the analytics token, so calls can open to everyone.
 - [ ] Release voice.
+
+Differences from the design above, decided while building:
+
+- **Voice only shows a small round microphone in each name label.** Seat tiles arrive with video.
+- **Calls stay limited to admins until Cloudflare's own count is set up**, so the cap never rests on the estimate alone once everyone can join. `CALLS_FOR=admins` keeps that limit afterwards.
+- **Offers are numbered.** Both players renew their relay passwords at about the same time. An answer to the first offer could be taken as the answer to the second; the call then stayed on the old path and lost sound for 11 seconds when its password expired.
+- The public call id is derived by the server from the account and the page's secret, so nobody can take another player's place.
+- The server removes players' own addresses from the connection details it passes on.
+- The screen stays awake during a call. After a reload, rejoining takes one tap.
+- From 95% of the limit, someone whose table connection drops cannot rejoin. There is no email at 95%.
 
 ### Phase 2: video
 
