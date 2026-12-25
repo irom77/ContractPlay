@@ -60,7 +60,7 @@ Cloudflare charges $0.05 per GB sent to players, after 1,000 GB free each month 
 | Two people | 0.22 GB | about 4,600 |
 | Four people | 1.3 GB | about 770 |
 
-Both ends use the relay, and the docs do not say whether the hop between them is also charged. If it is, halve the hours. The docs also do not say whether the free allowance needs a payment card. Phase 0 checks both. "Usage warnings and cap" below keeps ContractPlay inside the allowance.
+Both ends use the relay, and the docs do not say whether the hop between them is also charged. If it is, halve the hours. Phase 0 checks this. The owner's Cloudflare account has a payment card on file, so traffic beyond the allowance could be charged. "Usage warnings and cap" below keeps ContractPlay inside the allowance.
 
 ## Decided by the owner (2026-12-25)
 
@@ -138,8 +138,9 @@ Cloudflare charges for traffic beyond 1,000 GB a month, and its Realtime pages m
 ### Phase 0: prove it on real devices
 
 - [x] Owner: create a Cloudflare TURN key.
-- [ ] Owner: note whether a payment card was required.
+- [x] Owner: note whether a payment card was required. Activating Realtime did not ask for one, but the account already had a card on file.
 - [x] Build a throwaway page for up to four devices using only the relay (local branch `spike/call-test`; do not merge). In a simulated four-device call on one computer, every connection used the relay, at about 200 kbps per person received and 60–75 ms sound delay. A dropped table connection, a reload and a camera switch all recovered.
+- [x] Put the page online as a separate Worker, `contractplay-call-test`. Delete it after the tests.
 - [ ] Test two iPads in Safari on different networks, one on mobile data: 20 minutes, app switching, rotation, screen lock.
 - [ ] Repeat with four devices. Record heat, battery, sound delay and card responsiveness.
 - [ ] Compare measured relay traffic with the cost table and with Cloudflare's count, which shows whether both relay hops are charged.
