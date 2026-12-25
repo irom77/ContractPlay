@@ -1,6 +1,6 @@
 # Voice and video at the table
 
-**Status (2026-12-25): voice (Phase 1) is built and hidden until a relay key is set on the live Worker. It still needs a check on a real iPad before release. Video is not started.**
+**Status (2026-12-25): voice (Phase 1) is live for admins. The owner played with it on the live site and the sound was perfect. The iPad interruption tests listed in `TODO.md` remain before release. Video is not started.**
 
 Roadmap item: "Add basic optional voice and video chat for players at a table" (`TODO.md`).
 
@@ -162,7 +162,8 @@ Cloudflare charges for traffic beyond 1,000 GB a month, and its Realtime pages m
   - `apps/client/src/admin/CallsAdmin.tsx`: the Calls tab, banner, pause and limit controls.
 - [x] `docs/platform-delivery.md`: relay key and analytics token setup, the off switch and the cap.
 - [x] Voice screens in `#/mocks` (56–63, with the admin Calls tab), using a stand-in call that never opens the microphone.
-- [ ] Owner: iPad check on the live site (see Phase 0), with calls limited to admins.
+- [x] Owner: play with voice on the live site, with calls limited to admins. Sound was perfect (2026-12-25).
+- [ ] Owner: iPad interruption tests on the live site (listed in `TODO.md`).
 - [ ] Owner: create the analytics token, so calls can open to everyone.
 - [ ] Release voice.
 
