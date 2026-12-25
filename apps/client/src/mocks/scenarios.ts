@@ -7,6 +7,7 @@ import type { CallClientMessage, ClientMessage, LobbyTable, TableView } from "@c
 import type { QueuedCard } from "../table/queuedCard.js";
 import type { LeaderboardRating, PlayerLeaderboardRating } from "../online/connection.js";
 import { handName } from "../handNames.js";
+import type { PreviewVoice } from "./previewCall.js";
 import { chooseMiniBridgeContract } from "@contractplay/bots";
 import { botToAct, createTable, observerViewFor, reduce, rubberHandId, summaryOf, viewFor, type TableEvent, type TableState } from "@contractplay/table";
 
@@ -138,7 +139,9 @@ export type PreviewData =
   | { kind: "lobby"; release?: "unread" | "available"; viewerName: string; tables: LobbyTable[]; leaderboard?: LeaderboardRating[]; humanLeaderboard?: PlayerLeaderboardRating[]; asAdmin?: true;
       /** The remembered solo setup the Play panel shows, and whether every panel starts open. */
       soloSetup?: Partial<SoloSetup>; expanded?: true }
-  | { kind: "table"; viewerName: string; view: TableView; previousView?: TableView; respond?: (message: Exclude<ClientMessage, { type: "hello" } | CallClientMessage>) => TableView; hints?: boolean; menuOpen?: boolean; settingsOpen?: boolean; rubberOpen?: boolean; initialQueued?: QueuedCard; selectedCall?: Bid; ownCharacters?: readonly OwnCharacter[]; observer?: true }
+  | { kind: "table"; viewerName: string; view: TableView; previousView?: TableView; respond?: (message: Exclude<ClientMessage, { type: "hello" } | CallClientMessage>) => TableView; hints?: boolean; menuOpen?: boolean; settingsOpen?: boolean; rubberOpen?: boolean; initialQueued?: QueuedCard; selectedCall?: Bid; ownCharacters?: readonly OwnCharacter[]; observer?: true;
+      /** The table's voice call as you find it, and whether its menu is open. */
+      voice?: PreviewVoice; callMenuOpen?: true }
   | { kind: "auth"; sent: boolean }
   | { kind: "solo"; data: SoloData; scoring: "rubber" | "single"; table: Omit<SoloPreview, "storage">; partnerResults?: readonly PartnerResult[]; ownCharacters?: readonly OwnCharacter[];
       /** The remembered solo setup (bot skill, Expert bots and so on) the table starts from. */
@@ -146,7 +149,7 @@ export type PreviewData =
 
 export type PreviewScreen = { id: string; title: string; detail: string; build(): PreviewData };
 
-const view = (state: TableState, seat: Seat, people: People, hints?: boolean): PreviewData =>
+const view = (state: TableState, seat: Seat, people: People, hints?: boolean): Extract<PreviewData, { kind: "table" }> =>
   ({ kind: "table", viewerName: people[seat]!, view: viewFor(state, player(seat)), ...(hints ? { hints } : {}) });
 
 const you: People = { south: "Alex" };
@@ -648,8 +651,35 @@ const laterScreens: readonly PreviewScreen[] = [
       state = { ...state, playAgain: { ...replay, table: playUntil(bid(replay.table, 8), moment(["north", "south"], 3)) } };
       return interactive(state, "east", people);
     }
+  },
+  {
+    id: "call-check", title: "Call: before you join", detail: "Seating with the voice check open: turn the microphone on or off, watch its level and choose which one to use. Join call and Not now work here; the previews never use your real microphone.",
+    build: () => ({ ...view(table("Friday club", FOUR), "south", FOUR), voice: { checking: true, micLive: true } })
+  },
+  {
+    id: "call-playing", title: "Call: talking during play", detail: "You are in the call at South, declaring side in 4♠. Maria (North) is talking and Ann (West) is muted, shown at their names. Your microphone and the call menu are at the bottom.",
+    build: () => inCall({ talking: ["north"] })
+  },
+  {
+    id: "call-menu", title: "Call: menu", detail: "The call menu: turn off all table sound, mute one person for yourself only, change the microphone, or leave the call. Every button works in this preview.",
+    build: () => ({ ...inCall({ talking: ["east"] }), callMenuOpen: true })
+  },
+  {
+    id: "call-problems", title: "Call: connection and microphone problems", detail: "Tom (East) has lost the connection and is being reconnected, and your browser blocks the microphone, so you can listen but nobody hears you. The card game is not affected.",
+    build: () => inCall({ micLive: false, micProblem: "blocked", links: { east: "reconnecting" } })
+  },
+  {
+    id: "call-result", title: "Call: hand result", detail: "The call goes on after the hand: Tom (East) is talking beside the scorecard.",
+    build: () => ({ ...view(finishedTable(FOUR), "south", FOUR), voice: { phase: "on", micLive: true, talking: ["east"] } })
   }
 ];
+
+/** Four people at a table with a voice call. */
+const FOUR: People = { south: "Alex", north: "Maria", east: "Tom", west: "Ann" };
+
+/** Alex (South) in the call with the other three, two tricks into 4♠. */
+const inCall = (voice: PreviewVoice): Extract<PreviewData, { kind: "table" }> =>
+  ({ ...playUntilView(FOUR, "south", moment(["east", "west"], 2)), voice: { phase: "on", micLive: true, ...voice } });
 
 /**
  * Alex (North) declares 4♠ with Ann (South), a human partner, as dummy, just after the opening lead. `viewer` sees the
@@ -696,10 +726,11 @@ export const previewCategories: readonly { name: string; ids: readonly string[] 
   { name: "Card play", ids: ["declaring", "agreement-ask", "agreement-reply", "agreement-answered", "bot-declares", "defending-left", "defending-right", "queued", "solo-declaring", "solo-bot-declares", "solo-replayed-deal", "benchmark-watch", "replay-watch"] },
   { name: "Menus, claims & auto play", ids: ["game-menu", "auto-play", "claim-answer", "solo-auto-play", "solo-claim", "solo-menu", "solo-settings", "online-settings", "swap-propose", "swap-answer", "solo-hands"] },
   { name: "Results & scoring", ids: ["result", "rubber-score", "solo-scores", "rubber-won", "duplicate-session", "solo-result", "solo-rubber-won", "solo-field-result", "solo-replay-result", "online-replay-result", "result-waiting", "previous-result", "expert-choice", "expert-auction"] },
-  { name: "Reviewing hands", ids: ["solo-review", "solo-original-play"] }
+  { name: "Reviewing hands", ids: ["solo-review", "solo-original-play"] },
+  { name: "Voice calls", ids: ["call-check", "call-playing", "call-menu", "call-problems", "call-result"] }
 ];
 
-function playUntilView(people: People, seat: Seat, stop: (game: GameState) => boolean): PreviewData {
+function playUntilView(people: People, seat: Seat, stop: (game: GameState) => boolean): Extract<PreviewData, { kind: "table" }> {
   const humans = Object.keys(people) as Seat[];
   const state = playUntil(bid(dealt(table("Friday club", people, SEATS.filter((s) => !humans.includes(s)))), 8), stop);
   return view(state, seat, people);

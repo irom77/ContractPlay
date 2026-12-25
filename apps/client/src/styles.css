@@ -1113,7 +1113,8 @@ button.call-join { cursor: pointer; }
   .game-layout .table-surface:has(> .call-controls) .hint-controls p { bottom: calc(max(82px, 15 * var(--u)) + 3 * var(--u)); }
   /* Clear of the notice that a bot is playing, and of the result panel's buttons. */
   .game-layout .table-surface:has(.draggable-banner) > .call-controls { bottom: calc(var(--own-h) + 25 * var(--u) + 3.4 * var(--text-s) + .8 * var(--u)); }
-  .game-layout .hands-revealed > .call-controls { bottom: calc(29 * var(--u)); }
+  .game-layout .hands-revealed > .call-controls { bottom: calc(32 * var(--u)); }
+  .game-layout .hands-revealed > .call-controls .call-buttons { padding: 1px; }
   .game-layout .hands-revealed > .call-controls .call-join { gap: .4em; padding: 0 .6em; }
   .game-layout .hands-revealed > .call-controls .call-join-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }

@@ -48,7 +48,7 @@ import { StopRunButton } from "./StopRunButton.js";
 import { FeedbackDialog } from "../feedback/FeedbackDialog.js";
 import { onlineFeedbackDiagnostics, type FeedbackDiagnostics } from "../feedback/diagnostics.js";
 import { CallCheck, CallControls, SeatCall } from "../call/CallControls.js";
-import type { CallView } from "../call/tableCall.js";
+import type { CallView, VoiceCall } from "../call/tableCall.js";
 import { useTableCall } from "../call/useTableCall.js";
 import { captureTableScreenshot } from "../feedback/screenshot.js";
 
@@ -80,6 +80,8 @@ export type OnlineTableProps = {
   initialQueued?: QueuedCard;
   /** Starts with this call picked in the bidding box, its meaning shown (the UI previews show a picked call this way). */
   initialSelectedCall?: Bid;
+  /** Replaces the table's voice call, with its menu open or not (the UI previews never use a real one). */
+  previewCall?: { call: VoiceCall; menuOpen: boolean };
 };
 
 function refusalText(reason: RefusalReason): string | undefined {
@@ -337,7 +339,7 @@ export function OnlineTable({ storage, onLeave, ...props }: OnlineTableProps) {
   return <ConnectedTable {...props} storage={storage} onLeave={onLeave} {...(props.observer ? {} : { identity: account ?? identity! })} observer={props.observer === true} />;
 }
 
-function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer = false, benchmarkAdmin = benchmarkAdminApi, connect = defaultConnect, menuOpen = false, initialSettingsOpen = false, rubberOpen = false, initialReviewAt, initialQueued, initialSelectedCall }: Omit<OnlineTableProps, "observer"> & { identity?: Identity | AccountSession; observer?: boolean }) {
+function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer = false, benchmarkAdmin = benchmarkAdminApi, connect = defaultConnect, menuOpen = false, initialSettingsOpen = false, rubberOpen = false, initialReviewAt, initialQueued, initialSelectedCall, previewCall }: Omit<OnlineTableProps, "observer"> & { identity?: Identity | AccountSession; observer?: boolean }) {
   const accountIdentity = identity && "playerId" in identity ? identity : undefined;
   const playerId = accountIdentity?.playerId;
   const [ownCharacters, setOwnCharacters] = useState<readonly OwnCharacter[]>(() => charactersFor(loadOwnCharacters(storage), playerId));
@@ -397,7 +399,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
   const [leaving, setLeaving] = useState(false);
   const [explainedCall, setExplainedCall] = useState<{ handNumber: number; auctionLength: number; index: number }>();
   const connection = useRef<TableConnection | undefined>(undefined);
-  const { call, callView } = useTableCall((message) => connection.current?.send(message), storage);
+  const { call, callView } = useTableCall((message) => connection.current?.send(message), storage, previewCall?.call);
   const previousHand = useRef<string | undefined>(undefined);
   /** The finished hand last sent to the account. */
   const uploaded = useRef<string | undefined>(undefined);
@@ -668,7 +670,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
   </div> : null;
 
   const someoneElse = !!view && seatOrder.some((seat) => seat !== view.yourSeat && view.seats[seat].kind === "human");
-  const callControls = <CallControls call={call} view={callView} canJoin={!!view?.yourSeat && (someoneElse || callView.people.length > 0)} />;
+  const callControls = <CallControls call={call} view={callView} canJoin={!!view?.yourSeat && (someoneElse || callView.people.length > 0)} initialMenuOpen={previewCall?.menuOpen ?? false} />;
   const callCheck = <CallCheck call={call} view={callView} />;
 
   const backButton = <button className="secondary-button" type="button" onClick={onLeave}>Back to lobby</button>;

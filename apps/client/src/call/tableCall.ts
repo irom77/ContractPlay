@@ -48,6 +48,9 @@ export type CallView = {
 const off: CallView = { offered: false, phase: "off", people: [], links: {}, talking: [], silenced: [], soundOff: false, soundBlocked: false,
   mic: true, micLive: false, checking: false, asking: false, microphones: [] };
 
+/** What the table's screens use of a call; the UI previews supply their own. */
+export type VoiceCall = Pick<TableCall, keyof TableCall>;
+
 /**
  * One table's voice call, outside React so that sound carries on while the table's screens change. It hears about the
  * call from the table connection and never touches the game.

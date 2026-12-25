@@ -562,6 +562,43 @@ const expectations: Record<string, () => Promise<void> | void> = {
     expect(screen.getByRole("region", { name: "Scorecard" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Watch Maria’s replay" }));
     expect(screen.getByLabelText("Watching Maria replay the hand")).toBeTruthy();
+  },
+  "call-check": async () => {
+    const user = userEvent.setup();
+    const check = screen.getByRole("dialog", { name: "Join the table call" });
+    expect(check.textContent).toContain("Maria, Tom and Ann are in the call");
+    expect(within(check).getByRole("img", { name: "Your microphone level" })).toBeTruthy();
+    expect(within(check).getByLabelText("Choose a microphone")).toBeTruthy();
+    await user.click(within(check).getByRole("button", { name: "Join call" }));
+    expect(screen.getByRole("button", { name: "Mute your microphone" })).toBeTruthy();
+  },
+  "call-playing": async () => {
+    const user = userEvent.setup();
+    expect(document.querySelector(".seat-north")!.querySelector("[aria-label='In the call, talking']")).toBeTruthy();
+    expect(document.querySelector(".seat-west")!.querySelector("[aria-label='In the call, muted']")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Mute your microphone" }));
+    expect(screen.getByRole("button", { name: "Unmute your microphone" })).toBeTruthy();
+  },
+  "call-menu": async () => {
+    const user = userEvent.setup();
+    const menu = screen.getByRole("group", { name: "Call menu" });
+    await user.click(within(menu).getByRole("button", { name: "Mute Tom for you" }));
+    expect(within(menu).getByRole("button", { name: "Unmute Tom for you" })).toBeTruthy();
+    await user.click(within(menu).getByRole("button", { name: "Leave call" }));
+    expect(screen.queryByRole("group", { name: "Call menu" })).toBeNull();
+    expect(screen.getByRole("button", { name: /Join call · 3/ })).toBeTruthy();
+  },
+  "call-problems": async () => {
+    const user = userEvent.setup();
+    expect(document.querySelector(".seat-east")!.querySelector("[aria-label='In the call, reconnecting']")).toBeTruthy();
+    expect(screen.getByText(/Your microphone is not working\. Nobody can hear you\./)).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Turn it back on" }));
+    expect(screen.queryByText(/Nobody can hear you/)).toBeNull();
+  },
+  "call-result": () => {
+    expect(screen.getByRole("region", { name: "Hand result" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "In the call, talking" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Mute your microphone" })).toBeTruthy();
   }
 };
 

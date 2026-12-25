@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Seat } from "@contractplay/core";
 import { useDismiss } from "../dismiss.js";
 import type { MicProblem } from "./microphone.js";
-import type { CallView, TableCall } from "./tableCall.js";
+import type { CallView, VoiceCall } from "./tableCall.js";
 
 const icon = (paths: string) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={paths} /></svg>;
 const MIC = "M12 4a2.5 2.5 0 0 1 2.5 2.5v5a2.5 2.5 0 0 1-5 0v-5A2.5 2.5 0 0 1 12 4M6.5 11a5.5 5.5 0 0 0 11 0M12 16.5V20";
@@ -18,11 +18,11 @@ const problemText: Record<MicProblem, string> = {
 
 const listNames = (names: readonly string[]) => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
-type Props = { call: TableCall; view: CallView };
+type Props = { call: VoiceCall; view: CallView };
 
 /** Join call, or in the call: microphone, menu and anything that needs the player's attention. */
-export function CallControls({ call, view, canJoin }: Props & { canJoin: boolean }) {
-  const [menuOpen, setMenuOpen] = useState(false);
+export function CallControls({ call, view, canJoin, initialMenuOpen = false }: Props & { canJoin: boolean; initialMenuOpen?: boolean }) {
+  const [menuOpen, setMenuOpen] = useState(initialMenuOpen);
   const root = useRef<HTMLDivElement>(null);
   useDismiss(menuOpen, (target) => !!root.current?.contains(target), () => setMenuOpen(false));
   const inCall = view.phase === "on";
@@ -91,7 +91,7 @@ export function CallCheck({ call, view }: Props) {
   </div>;
 }
 
-function Level({ call }: { call: TableCall }) {
+function Level({ call }: { call: VoiceCall }) {
   const [level, setLevel] = useState(0);
   useEffect(() => { const timer = setInterval(() => setLevel(call.level()), 100); return () => clearInterval(timer); }, [call]);
   return <div className="call-level" role="img" aria-label="Your microphone level"><span style={{ width: `${Math.round(level * 100)}%` }} /></div>;

@@ -3,7 +3,6 @@ import { saveSoloData } from "@contractplay/persistence";
 import { ReleasePreview } from "../ContractPlayBrand.js";
 import App from "../App.js";
 import type { StorageLike } from "@contractplay/persistence";
-import { SEATS } from "@contractplay/core";
 import type { CallClientMessage, ClientMessage } from "@contractplay/protocol";
 import type { connectTable } from "../online/connection.js";
 import { saveIdentity } from "../online/identity.js";
@@ -13,6 +12,7 @@ import type { AccountSession } from "../online/auth.js";
 import { OnlineTable } from "../online/OnlineTable.js";
 import type { BenchmarkAdminApi } from "../online/benchmarkStop.js";
 import { ExpertReplay } from "../table/ExpertReplay.js";
+import { PreviewCall } from "./previewCall.js";
 import { previewCategories, previewScreens, type PreviewData } from "./scenarios.js";
 
 const previewAccount: AccountSession = { playerId: "preview-player", displayName: "Alex" };
@@ -36,11 +36,6 @@ function previewConnection({ view, previousView, respond }: Extract<PreviewData,
     input.onStatus("open");
     if (previousView) input.onView(previousView);
     input.onView(view);
-    // Everyone else at the table is in its call, so the previews show the Join button and the seat marks.
-    if (!input.observer) input.onCall?.({ type: "callRoster", people: SEATS.flatMap((seat) => {
-      const info = view.seats[seat];
-      return info.kind === "human" && seat !== view.yourSeat ? [{ id: seat, seat, name: info.name, mic: seat !== "west" }] : [];
-    }) });
     return { send(message) { if (respond && !isCall(message)) input.onView(respond(message)); }, close() {} };
   };
 }
@@ -83,6 +78,7 @@ function OnlineScreen({ data }: { data: Exclude<PreviewData, { kind: "solo" | "a
     return store;
   }, [data]);
   const connect = useMemo(() => data.kind === "table" ? previewConnection(data) : undefined, [data]);
+  const previewCall = useMemo(() => data.kind === "table" && !data.observer ? { call: new PreviewCall(data.view, data.voice), menuOpen: data.callMenuOpen ?? false } : undefined, [data]);
   const lobbyApi = useMemo(() => {
     if (data.kind !== "lobby") return undefined;
     // A rename changes only this preview's list.
@@ -97,7 +93,7 @@ function OnlineScreen({ data }: { data: Exclude<PreviewData, { kind: "solo" | "a
       benchmarkAdmin: previewBenchmarkAdmin };
   }, [data]);
   if (data.kind === "lobby") return <Lobby baseUrl="preview" storage={storage} api={lobbyApi!} auth={data.asAdmin ? previewAdminAuth : previewAuth} onOpenTable={() => {}} onPlaySolo={() => {}} onRecentHands={() => {}} expandedPanels={data.expanded ?? false} />;
-  return <OnlineTable account={null} baseUrl="preview" tableId={data.view.id} storage={storage} onLeave={() => {}} connect={connect!} initialSettingsOpen={data.settingsOpen ?? false} menuOpen={data.menuOpen ?? false} rubberOpen={data.rubberOpen ?? false} {...(data.previousView ? { initialReviewAt: data.view.handNumber } : {})} {...(data.initialQueued ? { initialQueued: data.initialQueued } : {})} {...(data.selectedCall ? { initialSelectedCall: data.selectedCall } : {})} {...(data.observer ? { observer: true as const, benchmarkAdmin: previewBenchmarkAdmin } : {})} />;
+  return <OnlineTable account={null} baseUrl="preview" tableId={data.view.id} storage={storage} onLeave={() => {}} connect={connect!} {...(previewCall ? { previewCall } : {})} initialSettingsOpen={data.settingsOpen ?? false} menuOpen={data.menuOpen ?? false} rubberOpen={data.rubberOpen ?? false} {...(data.previousView ? { initialReviewAt: data.view.handNumber } : {})} {...(data.initialQueued ? { initialQueued: data.initialQueued } : {})} {...(data.selectedCall ? { initialSelectedCall: data.selectedCall } : {})} {...(data.observer ? { observer: true as const, benchmarkAdmin: previewBenchmarkAdmin } : {})} />;
 }
 
 /** The benchmark watch preview is seen as a benchmark admin, so it shows Stop; stopping does nothing here. */
