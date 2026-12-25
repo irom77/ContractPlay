@@ -1,6 +1,6 @@
 # Voice and video at the table
 
-**Status: design decisions made by the owner on 2026-12-25. Nothing is built; Phase 0 is next.**
+**Status: design decisions made by the owner on 2026-12-25. Phase 0 is under way: the test page is built and still needs a run on real iPads. Nothing is in the app.**
 
 Roadmap item: "Add basic optional voice and video chat for players at a table" (`TODO.md`).
 
@@ -60,7 +60,7 @@ Cloudflare charges $0.05 per GB sent to players, after 1,000 GB free each month 
 | Two people | 0.22 GB | about 4,600 |
 | Four people | 1.3 GB | about 770 |
 
-Both ends use the relay, and the docs do not say whether the hop between them is also charged. If it is, halve the hours. The docs also do not say whether the free allowance needs a payment card. Phase 0 checks both.
+Both ends use the relay, and the docs do not say whether the hop between them is also charged. If it is, halve the hours. The docs also do not say whether the free allowance needs a payment card. Phase 0 checks both. "Usage warnings and cap" below keeps ContractPlay inside the allowance.
 
 ## Decided by the owner (2026-12-25)
 
@@ -76,20 +76,43 @@ Both ends use the relay, and the docs do not say whether the hop between them is
 - Call membership lives on each WebSocket's attachment, which survives hibernation. It is not game state: it never goes through `reduce`, storage, the revision, or `TableView`.
 - New messages, validated in `packages/protocol`:
   - Client: `callJoin { callId, mic, camera }`, `callState { mic, camera, wantsVideo }`, `callSignal { to, data }`, `callRefresh`, `callLeave`.
-  - Server: `callRoster { you, people: [{ callId, seat, name, mic, camera, wantsVideo }] }`, `callSignal { from, data }`, `callIce { iceServers }`, `callRefused { reason }`.
+  - Server: `callRoster { you, people: [{ callId, seat, name, mic, camera, wantsVideo }] }`, `callSignal { from, data }`, `callIce { iceServers }`, `callRefused { reason }`, `callEnded { reason }`.
 - Joining requires a verified account and a human seat at that table. Signals pass only between two members of the same table's call. The server fills in `from`.
-- One device per player: joining on a second device ends the first.
+- One device per player: joining on a second device ends the first. Match devices by the verified account, never by `callId` alone, because everyone in the call can see it.
+- Reserve a player's place before asking Cloudflare for a password, so simultaneous joins cannot pass the limits.
 - Send a new roster on join, leave, state changes, disconnects, and seat changes in `dispatch`. Leaving or losing a seat removes the player.
 - These messages are additions that older clients ignore, so `PROTOCOL_VERSION` stays at 14.
 - **Message size:** `MAX_MESSAGE_BYTES` is 4,096 and a video offer can be larger. Allow `callSignal` 16 KB, only on sockets already in the call. Both `webSocketMessage` and `parseClientMessage` enforce the current limit.
 - **Rate limits:** start with 120 signals per 10 seconds per socket and 10 joins per hour per account.
-- **Relay passwords:** the table object requests them from Cloudflare with a four-hour life ([API](https://developers.cloudflare.com/realtime/turn/generate-credentials/)), renews them through `callRefresh`, and revokes them when a player leaves. The key stays in Worker secrets `TURN_KEY_ID` and `TURN_KEY_API_TOKEN`.
+- **Relay passwords:** the table object requests them from Cloudflare with a one-hour life ([API](https://developers.cloudflare.com/realtime/turn/generate-credentials/)), renews them through `callRefresh`, and revokes them when a player leaves or reconnects. It keeps a list of every password issued until it is cancelled or expires, so none is missed. The key stays in Worker secrets `TURN_KEY_ID` and `TURN_KEY_API_TOKEN`.
 - **Off switch:** without those secrets the server refuses joins and the app hides the call. Local development may connect directly on `localhost`.
+
+### Usage warnings and cap
+
+Cloudflare charges for traffic beyond 1,000 GB a month, and its Realtime pages mention no spending cap. ContractPlay therefore sets its own. The allowance covers the whole Cloudflare account, including test calls and any other Realtime use.
+
+| Share of the monthly limit | What happens |
+|---|---|
+| 70% | Admins get an email and a banner on `/admin` |
+| 90% | A second email and an urgent banner |
+| 95% | No new calls or joins; calls in progress continue |
+| 98% | All calls end; admins get an email |
+
+- **Limit:** 1,000 GB by default. An admin can lower it, pause all calls at once, or raise it for the current month only. Raising it states the possible charge ($0.05 per GB) and asks for confirmation.
+- **Players** see "Voice and video are paused until next month. The card game is not affected."
+- **Admin page:** a **Calls** tab shows usage this month, a forecast for the month's end, calls in progress, when the figure was last updated, and these controls. Each email goes out once per level per month.
+- **Measuring:** use the higher of two figures.
+  1. Cloudflare's own count: `egressBytes` from `callsTurnUsageAdaptiveGroups` ([analytics](https://developers.cloudflare.com/realtime/turn/analytics/)), for all keys in the account. It needs an API token with Account Analytics: Read, stored as the Worker secret `REALTIME_ANALYTICS_TOKEN`, and the account id.
+  2. ContractPlay's estimate: minutes in calls, times the streams received, times the rate measured in Phase 0. Cloudflare says its analytics are not billing figures, so this is a second check. It also keeps the cap working if analytics fail.
+- **Checking:** the existing five-minute cron checks while calls are running, and hourly otherwise. Totals go in a new D1 table. If Cloudflare's count is more than an hour old, admins see a warning and the estimate is used.
+- **Room for the gap between checks:** the last 2% is 20 GB. That covers about 90 four-person tables for five minutes, even if both relay hops are charged.
+- **Ending calls:** the server sends `callEnded`, and the app closes its connections and stops the camera and microphone. The server also revokes the relay passwords, but that alone is too slow: in one test, a running call lasted about 3 minutes 40 seconds after its passwords were cancelled. It is the backstop for a page that ignores `callEnded`, and works only if the server also refuses new passwords.
+- **Month boundary:** assume calendar months in UTC until the Cloudflare bill shows otherwise.
 
 ### Client
 
 - A `useTableCall` hook in `ConnectedTable` owns the call. Auction, result, seating and replay are separate returns there, so tiles unmount between screens. Connections and `<audio>` elements must live above that switch.
-- One `RTCPeerConnection` per other person, `iceTransportPolicy: "relay"`, with the standard "perfect negotiation" pattern for simultaneous offers.
+- One `RTCPeerConnection` per other person, `iceTransportPolicy: "relay"`, where one side, chosen by comparing call ids, always makes the offer. Two offers can then never cross; the test page works this way.
 - Create the sound and video channels at the start and swap tracks with `replaceTrack`, so camera changes need no new setup.
 - Turning the camera off stops the device, so its light goes out. Muting the microphone disables its track.
 - Capture about 320×240 at 15 frames a second, with echo cancellation and noise suppression.
@@ -114,11 +137,12 @@ Both ends use the relay, and the docs do not say whether the hop between them is
 
 ### Phase 0: prove it on real devices
 
-- [ ] Owner: create a Cloudflare TURN key and note whether a payment card is required.
-- [ ] Build a throwaway two-person page using only the relay. Do not merge it.
+- [x] Owner: create a Cloudflare TURN key.
+- [ ] Owner: note whether a payment card was required.
+- [x] Build a throwaway page for up to four devices using only the relay (local branch `spike/call-test`; do not merge). In a simulated four-device call on one computer, every connection used the relay, at about 200 kbps per person received and 60–75 ms sound delay. A dropped table connection, a reload and a camera switch all recovered.
 - [ ] Test two iPads in Safari on different networks, one on mobile data: 20 minutes, app switching, rotation, screen lock.
 - [ ] Repeat with four devices. Record heat, battery, sound delay and card responsiveness.
-- [ ] Compare measured relay traffic with the cost table.
+- [ ] Compare measured relay traffic with the cost table and with Cloudflare's count, which shows whether both relay hops are charged.
 - [ ] **Decide:** if an iPad struggles with four videos, lower the video quality or move to approach B before Phase 1.
 
 ### Phase 1: voice
@@ -130,7 +154,11 @@ Both ends use the relay, and the docs do not say whether the hop between them is
 - [ ] `apps/client/src/online/connection.ts`: deliver call messages separately from views.
 - [ ] `apps/client/src/call/`: peer connections, devices, `useTableCall`, check screen, buttons, menu; tests with fake media and connections.
 - [ ] `OnlineTable.tsx`, `SeatingPanel.tsx`, `TableView.tsx`, `styles.css`: buttons, and seat tiles showing initials, talking and muted.
-- [ ] `docs/platform-delivery.md`: relay key setup and the off switch.
+- [ ] Usage warnings and cap, required before voice is released:
+  - D1 migration and `apps/server/src/call-usage.ts`: monthly totals, estimate, levels and limit as pure functions. Test each level, month change, a failed or old Cloudflare count, and one email per level.
+  - The cron check, admin emails in `mailer.ts`, and refusing or ending calls in `table-object.ts`.
+  - `apps/client/src/admin/CallsAdmin.tsx`: the Calls tab, banner, pause and limit controls.
+- [ ] `docs/platform-delivery.md`: relay key and analytics token setup, the off switch and the cap.
 - [ ] Release voice.
 
 ### Phase 2: video
@@ -171,3 +199,4 @@ When space runs out, the tile shrinks to a small round picture. It never covers 
 - Someone who never joins sees only the Join call button, is never asked for a microphone, and plays normally.
 - No player's internet address reaches another player, checked in the connection details.
 - Ending or breaking the call never changes the hand.
+- With the limit set very low on a test deployment, admins get each warning once, new joins are refused, and running calls end.
