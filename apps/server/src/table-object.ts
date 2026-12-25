@@ -106,6 +106,10 @@ export class TableObject extends DurableObject<Env> {
   private state: TableState | null | undefined;
   /** The call roster as last sent; unknown after hibernation, when it is simply sent once more. */
   private sentRoster: string | undefined;
+  /** Numbers joins, so an answer from Cloudflare to one the player has since left is not taken for a later one. */
+  private joins = 0;
+  /** When to try again to cancel leftover relay passwords; undefined while there are none. */
+  private relayRetryAt: number | undefined;
   private readonly signals = new WindowLimit(SIGNALS_PER_WINDOW, SIGNAL_WINDOW_MS);
 
   /** Creates the table; undefined when one already exists under this id. */
@@ -297,7 +301,8 @@ export class TableObject extends DurableObject<Env> {
     }
     const state = await this.load();
     await this.processPendingPlayerResults();
-    for (const id of (await this.strayRelays()).keys()) await this.cancelRelay(id);
+    // The game never waits for Cloudflare.
+    if (now >= (this.relayRetryAt ?? 0)) this.ctx.waitUntil(this.cancelStrayRelays());
     if (state) {
       await this.reconcile();
       const current = await this.load();
@@ -457,7 +462,8 @@ export class TableObject extends DurableObject<Env> {
       ? now + 10_000 : Infinity;
     const pendingRating = await this.ctx.storage.list({ prefix: PENDING_PLAYER_RESULT, limit: 1 });
     const playerRetry = pendingRating.size ? now + PLAYER_RESULT_RETRY_MS : Infinity;
-    const relayRetry = (await this.strayRelays()).size ? now + RELAY_RETRY_MS : Infinity;
+    this.relayRetryAt = (await this.strayRelays()).size ? this.relayRetryAt ?? now + RELAY_RETRY_MS : undefined;
+    const relayRetry = Math.max(this.relayRetryAt ?? Infinity, now);
     const at = Math.min(report, playerRetry, relayRetry, wake === undefined ? Infinity : (wake > now ? wake : now + floorMs), backstop, hello);
     if (at === Infinity) await this.ctx.storage.deleteAlarm();
     else await this.ctx.storage.setAlarm(at);
@@ -685,6 +691,15 @@ export class TableObject extends DurableObject<Env> {
     return new Set([...issued.keys()].map((key) => key.split(":")[1]!).filter((id) => !members.has(id)));
   }
 
+  private async cancelStrayRelays(): Promise<void> {
+    // Set before anything is awaited, so alarms meanwhile do not start another round.
+    this.relayRetryAt = Date.now() + RELAY_RETRY_MS;
+    const stray = await this.strayRelays();
+    if (!stray.size) return;
+    await Promise.all([...stray].map((id) => this.cancelRelay(id)));
+    await this.arm(this.state ?? null, BOT_PAUSE_MS);
+  }
+
   /** Cancels relay passwords issued to one member. One that cannot be cancelled stays listed for the next try, until it expires. */
   private async cancelRelay(id: string, except?: string): Promise<void> {
     const issued = await this.ctx.storage.list<number>({ prefix: `${RELAY_PASSWORD}${id}:` });
@@ -730,9 +745,9 @@ export class TableObject extends DurableObject<Env> {
 
   private async callMessage(ws: WebSocket, message: CallClientMessage): Promise<void> {
     if (message.type === "callJoin") return this.joinCall(ws, message);
+    if (message.type === "callLeave") return this.syncCall(this.leaveCall(ws));
     const place = attachmentOf(ws)?.call;
     if (!place || place.pending) return;
-    if (message.type === "callLeave") return this.syncCall(this.leaveCall(ws));
     if (message.type === "callState") {
       if (place.mic === message.mic) return;
       this.setCall(ws, { ...place, mic: message.mic });
@@ -747,7 +762,7 @@ export class TableObject extends DurableObject<Env> {
     // callRefresh: the old password is left to expire, as the connection still uses it until it has moved to the new one.
     if (Date.now() - place.relayAt < RENEW_AFTER_MS) return;
     this.setCall(ws, { ...place, relayAt: Date.now() });
-    const refused = await this.relayFor(ws, place.id, true);
+    const refused = await this.relayFor(ws, place.id);
     if (refused === "limit" || refused === "paused" || refused === "not-allowed") return this.syncCall(this.leaveCall(ws, refused));
     // Not now: let the page ask again before its password expires.
     const current = attachmentOf(ws)?.call;
@@ -769,9 +784,10 @@ export class TableObject extends DurableObject<Env> {
     for (const other of this.callMembers()) {
       if (other.ws !== ws && other.account === attachment.account!.id) this.leaveCall(other.ws, other.place.id === id ? undefined : "other-device");
     }
-    this.setCall(ws, { id, mic: message.mic, relayAt: Date.now(), pending: true });
-    const refused = await this.relayFor(ws, id, false);
-    if (attachmentOf(ws)?.call?.id !== id) return this.syncCall();
+    const join = ++this.joins;
+    this.setCall(ws, { id, mic: message.mic, relayAt: Date.now(), pending: join });
+    const refused = await this.relayFor(ws, id, join);
+    if (attachmentOf(ws)?.call?.pending !== join) return this.syncCall();
     if (refused) {
       this.leaveCall(ws);
       send(ws, { type: "callRefused", reason: refused });
@@ -779,8 +795,9 @@ export class TableObject extends DurableObject<Env> {
     await this.syncCall();
   }
 
-  /** Sends a member a new relay password, or says why not. */
-  private async relayFor(ws: WebSocket, id: string, inCall: boolean): Promise<CallRefusal | undefined> {
+  /** Sends a member a new relay password, or says why not. `join`: the join it is for; none for someone already in the call. */
+  private async relayFor(ws: WebSocket, id: string, join?: number): Promise<CallRefusal | undefined> {
+    const inCall = join === undefined;
     const now = Date.now();
     const account = attachmentOf(ws)?.account?.id;
     try {
@@ -795,7 +812,8 @@ export class TableObject extends DurableObject<Env> {
     const issued = `${RELAY_PASSWORD}${id}:${relay.username}`;
     await this.ctx.storage.put(issued, now + RELAY_TTL_MS);
     // The player may have left, closed the page or lost the seat while Cloudflare answered.
-    if (ws.readyState !== WebSocket.READY_STATE_OPEN || attachmentOf(ws)?.call?.id !== id) {
+    const place = attachmentOf(ws)?.call;
+    if (ws.readyState !== WebSocket.READY_STATE_OPEN || place?.id !== id || place.pending !== join) {
       // Only this one: the same page may already be back on another socket with a password of its own.
       if (await revokeRelay(this.env, relay.username)) await this.ctx.storage.delete(issued);
       return "unavailable";

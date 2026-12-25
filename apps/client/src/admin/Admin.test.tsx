@@ -146,9 +146,12 @@ describe("Calls admin", () => {
     expect(screen.getByText("2 at 1 table")).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
     cleanup();
-    show({ level: 90, measuring: "stale" });
+    show({ level: 90 });
     expect(screen.getByRole("alert").textContent).toContain("90% of the monthly limit");
-    expect(screen.getByText(/out of date/)).toBeTruthy();
+    cleanup();
+    show({ measuring: "stale" });
+    expect(screen.getByRole("alert").textContent).toContain("Cloudflare’s usage count");
+    expect(screen.getByText(/our own estimate is used/)).toBeTruthy();
   });
 
   it("asks before pausing, and states the possible charge before raising the limit", async () => {

@@ -168,12 +168,23 @@ Cloudflare charges for traffic beyond 1,000 GB a month, and its Realtime pages m
 Differences from the design above, decided while building:
 
 - **Voice only shows a small round microphone in each name label.** Seat tiles arrive with video.
-- **Calls stay limited to admins until Cloudflare's own count is set up**, so the cap never rests on the estimate alone once everyone can join. `CALLS_FOR=admins` keeps that limit afterwards.
+- **Calls stay limited to admins until Cloudflare's own count has been read, and again after a day without it**, so the cap never rests on the estimate alone once everyone can join. `CALLS_FOR=admins` keeps that limit afterwards.
 - **Offers are numbered.** Both players renew their relay passwords at about the same time. An answer to the first offer could be taken as the answer to the second; the call then stayed on the old path and lost sound for 11 seconds when its password expired.
 - The public call id is derived by the server from the account and the page's secret, so nobody can take another player's place.
 - The server removes players' own addresses from the connection details it passes on.
 - The screen stays awake during a call. After a reload, rejoining takes one tap.
 - From 95% of the limit, someone whose table connection drops cannot rejoin. There is no email at 95%.
+
+### Known small gaps in voice
+
+Found in review and left for later:
+
+- If the database fails just as the last people leave, the traffic count can keep running for that table until its next event, a pause or the cap.
+- A quick drop and return can record one person too few until the next change at the table.
+- When the number of people in a call changes, a slow database write can delay lobby updates and the next bot move.
+- Join and microphone messages have no limit of their own on how often one connection sends them.
+- Muting one person goes by the name at the seat, so two players with the same name are muted together.
+- The Expert replay window has no mute button; close it to reach the microphone.
 
 ### Phase 2: video
 

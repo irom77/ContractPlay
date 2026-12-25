@@ -30,7 +30,7 @@ export async function callAdminRoute(request: Request, env: Env): Promise<Respon
       await checkCallUsage(env, now, true);
     } else if (request.method !== "GET") return json({ error: "method-not-allowed" }, 405);
     const usage = await store.usage(now);
-    return json({ ...usage, configured: relayConfigured(env), adminsOnly: adminsOnly(env),
+    return json({ ...usage, configured: relayConfigured(env), adminsOnly: adminsOnly(env, usage.measuredAt, now),
       measuring: !measuringConfigured(env) ? "off" : usage.measuredAt === null || now - usage.measuredAt > MEASURE_STALE_MS ? "stale" : "ok" });
   } catch {
     return json({ error: "unavailable" }, 503);

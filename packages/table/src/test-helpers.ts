@@ -1,10 +1,10 @@
 import { createBot } from "@contractplay/bots";
 import { SEATS, applyAction, createDeck, deal, playContextFor } from "@contractplay/core";
 import type { GameAction, HandRecord, Seat } from "@contractplay/core";
-import type { ClientMessage, TableScoring } from "@contractplay/protocol";
+import type { TableScoring } from "@contractplay/protocol";
 import { chooseBotAction, deciderOf, readyNeeded } from "./hand.js";
 import { reduce } from "./reduce.js";
-import { createTable, type Outcome, type PlayerId, type TableState } from "./state.js";
+import { createTable, type Outcome, type PlayerId, type TableEvent, type TableState } from "./state.js";
 
 export function seededRandom(seed: number): () => number {
   let a = seed;
@@ -18,12 +18,14 @@ export function seededRandom(seed: number): () => number {
 
 export const newTable = (scoring: TableScoring = "rubber"): TableState => createTable({ id: "t", name: "Table", style: "SAYC", scoring, listed: true, at: 0 });
 
-export function send(state: TableState, player: PlayerId, message: Exclude<ClientMessage, { type: "hello" }>, at = 1, random: () => number = seededRandom(1)): Outcome {
+type PlayerMessage = Extract<TableEvent, { type: "message" }>["message"];
+
+export function send(state: TableState, player: PlayerId, message: PlayerMessage, at = 1, random: () => number = seededRandom(1)): Outcome {
   return reduce(state, { type: "message", player, message, at }, random);
 }
 
 /** Like `send` but fails the test when the event is refused. */
-export function sendOk(state: TableState, player: PlayerId, message: Exclude<ClientMessage, { type: "hello" }>, at = 1, random: () => number = seededRandom(1)): TableState {
+export function sendOk(state: TableState, player: PlayerId, message: PlayerMessage, at = 1, random: () => number = seededRandom(1)): TableState {
   const out = send(state, player, message, at, random);
   if (out.refused) throw new Error(`unexpectedly refused: ${out.refused}`);
   return out.state;

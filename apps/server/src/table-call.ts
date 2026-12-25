@@ -10,8 +10,8 @@ export const SIGNAL_WINDOW_MS = 10_000;
 /** A member may ask for a new relay password this long after the last one. */
 export const RENEW_AFTER_MS = 10 * 60_000;
 
-/** A socket's place in the table's call. `pending` holds it while Cloudflare issues a password. */
-export type CallPlace = { id: string; mic: boolean; relayAt: number; pending?: true };
+/** A socket's place in the table's call. `pending` holds it while Cloudflare issues a password, and numbers that join. */
+export type CallPlace = { id: string; mic: boolean; relayAt: number; pending?: number };
 
 /** The id others see: from the account and the page's secret, so a member cannot claim another's place. */
 export async function publicCallId(accountId: string, callId: string): Promise<string> {

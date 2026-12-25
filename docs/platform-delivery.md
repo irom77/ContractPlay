@@ -104,7 +104,7 @@ Tables offer voice calls only when both relay secrets are set. Sound passes thro
    ```
 
    With only these two set, calls are offered to admins only.
-2. **Cloudflare's usage count, needed to open calls to everyone.** Create an API token with **Account Analytics: Read** and set it as `REALTIME_ANALYTICS_TOKEN`; set the account id as `REALTIME_ACCOUNT_ID`, both with `wrangler secret put`. To keep calls admin-only after this, set `CALLS_FOR` to `admins`.
+2. **Cloudflare's usage count, needed to open calls to everyone.** Create an API token with **Account Analytics: Read** and set it as `REALTIME_ANALYTICS_TOKEN`; set the account id as `REALTIME_ACCOUNT_ID`, both with `wrangler secret put`. Calls open to everyone once the count has been read, within about an hour. If it then cannot be read for a day, calls go back to admins only until it can; `/admin` shows a warning. To keep calls admin-only, set `CALLS_FOR` to `admins`, also with `wrangler secret put`.
 3. **Limits.** `/admin` → **Calls** shows this month's usage and lets an admin pause all calls or change the limit (1,000 GB a month by default, Cloudflare's free allowance). Admins get an email at 70%, 90% and 98%. New joins stop at 95%, and all calls end at 98%. The allowance covers the whole Cloudflare account.
 
 For local calls, put the relay values in the git-ignored `apps/server/.dev.vars`.

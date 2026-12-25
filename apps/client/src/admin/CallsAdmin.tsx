@@ -16,7 +16,9 @@ function warning(status: CallsStatus): string | undefined {
   if (status.paused) return "Calls are paused for everyone.";
   if (status.level >= 98) return "The monthly limit is reached. All calls have ended and new ones are refused.";
   if (status.level >= 95) return "Calls have used 95% of the monthly limit. New joins are refused; calls in progress continue until 98%.";
-  if (status.level) return `Calls have used ${status.level}% of the monthly limit.`;
+  const uncounted = status.measuring !== "stale" ? "" : `Cloudflare’s usage count ${status.measuredAt ? "is out of date" : "has not been read yet"}. ${status.adminsOnly ? "Only admins can use calls until it is read." : "After a day without it, only admins can use calls."}`;
+  if (status.level) return `Calls have used ${status.level}% of the monthly limit. ${uncounted}`.trim();
+  if (uncounted) return uncounted;
   return undefined;
 }
 
@@ -69,7 +71,8 @@ export function CallsAdmin({ status, error, busy, request }: ReturnType<typeof u
       </dl>
       <p className="quiet-copy">{status.measuring === "ok" ? "Uses the higher of Cloudflare’s count and our own estimate."
         : status.measuring === "off" ? "Uses our own estimate only: Cloudflare’s count is not set up."
-        : `Cloudflare’s count is out of date${status.measuredAt ? ` (last read ${new Date(status.measuredAt).toLocaleString()})` : ""}, so our own estimate is used.`}</p>
+        : status.measuredAt ? `Cloudflare’s count is out of date (last read ${new Date(status.measuredAt).toLocaleString()}), so our own estimate is used.`
+        : "Cloudflare’s count has not been read yet, so our own estimate is used."}</p>
       <div className="calls-actions">
         <button className="secondary-button" type="button" disabled={busy} onClick={() => {
           if (status.paused || window.confirm("Pause calls? Every call in progress ends now, and nobody can join until you resume.")) void request({ paused: !status.paused });

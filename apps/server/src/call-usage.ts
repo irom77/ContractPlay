@@ -10,8 +10,10 @@ export const MAX_RAISED_GB = 10_000;
 /** 60 kbps for each voice a member receives (each receives every other voice, so people × (people − 1) of them): 40 for sound, plus packet and relay overhead. */
 export const VOICE_BYTES_PER_MS = 7.5;
 const HOUR = 60 * 60_000;
-/** Cloudflare's count is out of date after this long. */
-export const MEASURE_STALE_MS = HOUR;
+/** Cloudflare's count, read at least hourly, is out of date after this long. */
+export const MEASURE_STALE_MS = 2 * HOUR;
+/** After this long without it, only admins may use calls: our own estimate cannot see misuse outside the app. */
+export const MEASURE_NEEDED_MS = 24 * HOUR;
 
 /** Share of the limit (percent) at which something changes: 70 and 90 warn, 95 refuses new joins, 98 ends all calls. */
 export const LEVELS = [70, 90, 95, 98] as const;
@@ -21,7 +23,7 @@ const EMAILED: readonly CallLevel[] = [70, 90, 98];
 export const monthOf = (now: number): string => new Date(now).toISOString().slice(0, 7);
 export const levelOf = (used: number, limit: number): CallLevel => [...LEVELS].reverse().find((level) => used * 100 >= limit * level) ?? 0;
 
-type UsageRow = { estimated: number; measured: number | null; measuredAt: number | null; estimatedAtMeasure: number; checkedAt: number; raisedGb: number | null; alerted: number };
+type UsageRow = { estimated: number; measured: number | null; estimatedAtMeasure: number; checkedAt: number; raisedGb: number | null; alerted: number };
 export type CallUsage = {
   month: string; limitGb: number; standingLimitGb: number; raisedGb: number | null; paused: boolean;
   usedBytes: number; forecastBytes: number; estimatedBytes: number; measuredBytes: number | null; measuredAt: number | null; checkedAt: number;
@@ -38,6 +40,8 @@ export function forecast(used: number, now: number): number {
   const start = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1), end = Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1);
   return Math.round(used * (end - start) / Math.max(HOUR, now - start));
 }
+
+const lastMeasured = (db: D1Database) => db.prepare("SELECT MAX(measured_at) AS at FROM call_usage");
 
 export class CallUsageStore {
   constructor(private readonly db: D1Database) {}
@@ -71,19 +75,25 @@ export class CallUsageStore {
 
   async usage(now: number): Promise<CallUsage & { alerted: number }> {
     const month = monthOf(now);
-    const [settings, row, active] = await this.db.batch([
+    const [settings, row, active, last] = await this.db.batch([
       this.db.prepare("SELECT limit_gb AS limitGb, paused FROM call_settings WHERE id = 1"),
-      this.db.prepare(`SELECT estimated_bytes AS estimated, measured_bytes AS measured, measured_at AS measuredAt, estimated_at_measure AS estimatedAtMeasure,
+      this.db.prepare(`SELECT estimated_bytes AS estimated, measured_bytes AS measured, estimated_at_measure AS estimatedAtMeasure,
         checked_at AS checkedAt, raised_gb AS raisedGb, alerted FROM call_usage WHERE month = ?`).bind(month),
-      this.db.prepare("SELECT COUNT(*) AS calls, COALESCE(SUM(people), 0) AS people FROM active_calls")
+      this.db.prepare("SELECT COUNT(*) AS calls, COALESCE(SUM(people), 0) AS people FROM active_calls"),
+      lastMeasured(this.db)
     ]);
     const { limitGb, paused } = settings!.results[0] as { limitGb: number; paused: number };
     const { calls, people } = active!.results[0] as { calls: number; people: number };
-    const known = (row!.results[0] as UsageRow | undefined) ?? { estimated: 0, measured: null, measuredAt: null, estimatedAtMeasure: 0, checkedAt: 0, raisedGb: null, alerted: 0 };
+    const known = (row!.results[0] as UsageRow | undefined) ?? { estimated: 0, measured: null, estimatedAtMeasure: 0, checkedAt: 0, raisedGb: null, alerted: 0 };
     const used = usedBytes(known), limit = known.raisedGb ?? limitGb;
     return { month, limitGb: limit, standingLimitGb: limitGb, raisedGb: known.raisedGb, paused: paused === 1, usedBytes: used, forecastBytes: forecast(used, now),
-      estimatedBytes: known.estimated, measuredBytes: known.measured, measuredAt: known.measuredAt, checkedAt: known.checkedAt,
+      estimatedBytes: known.estimated, measuredBytes: known.measured, measuredAt: (last!.results[0] as { at: number | null }).at, checkedAt: known.checkedAt,
       level: levelOf(used, limit * GB), calls, people, alerted: known.alerted };
+  }
+
+  /** When Cloudflare's count was last read, in any month. */
+  async lastMeasured(): Promise<number | null> {
+    return (await lastMeasured(this.db).first<{ at: number | null }>())!.at;
   }
 
   async setMeasured(bytes: number, now: number): Promise<void> {
@@ -124,14 +134,16 @@ export const measuringConfigured = (env: Env): boolean => !!env.REALTIME_ACCOUNT
 
 /**
  * Whether tables offer calls to this signed-in player at all. Our own estimate cannot see a relay password misused outside
- * the app, so calls open to every player only once Cloudflare's count is set up too; until then they are for admins.
+ * the app, so calls open to every player only while Cloudflare's count is being read too; otherwise they are for admins.
  */
 export async function callsOpenTo(env: Env, account: Pick<VerifiedAccount, "id"> | undefined): Promise<boolean> {
   if (!account || !relayConfigured(env)) return false;
-  if (!adminsOnly(env)) return true;
-  try { return await isAdmin(account, env); } catch { return false; }
+  try {
+    return !adminsOnly(env, await new CallUsageStore(env.DB).lastMeasured(), Date.now()) || await isAdmin(account, env);
+  } catch { return false; }
 }
-export const adminsOnly = (env: Env): boolean => env.CALLS_FOR === "admins" || !measuringConfigured(env);
+export const adminsOnly = (env: Env, measuredAt: number | null, now: number): boolean =>
+  env.CALLS_FOR === "admins" || !measuringConfigured(env) || measuredAt === null || now - measuredAt > MEASURE_NEEDED_MS;
 
 /** Checked again for every relay password: a table connection can outlive the account's access. */
 export async function mayCall(env: Env, accountId: string): Promise<boolean> {

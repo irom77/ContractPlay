@@ -19,7 +19,7 @@ const tableOf = (id: string) => env.TABLES.get(env.TABLES.idFromName(id));
 
 /** Usernames carry the test they belong to: sockets of an earlier test may still be closing. */
 let run = 0, issued = 0, revoked: string[] = [], emails: { to: string; subject: string }[] = [];
-let relay: () => Promise<Response>, analytics: () => Response, revokeStatus: number;
+let relay: () => Promise<Response>, analytics: () => Response, revokeStatus: number, cancelling: boolean;
 const cloudflare = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
   const url = String(input instanceof Request ? input.url : input);
   if (url.endsWith("/generate-ice-servers")) return relay();
@@ -27,6 +27,7 @@ const cloudflare = async (input: RequestInfo | URL, init?: RequestInit): Promise
   if (cancel) {
     const [test, username] = decodeURIComponent(cancel[1]!).split(":");
     if (test === String(run)) revoked.push(username!);
+    while (cancelling) await new Promise((resolve) => setTimeout(resolve, 5));
     return new Response(null, { status: revokeStatus }); }
   if (url.endsWith("/graphql")) return analytics();
   if (url === "https://api.resend.com/emails") { emails.push(JSON.parse(init!.body as string)); return Response.json({}); }
@@ -41,12 +42,13 @@ beforeAll(async () => {
 });
 afterAll(() => abortAllDurableObjects());
 beforeEach(async () => {
-  run += 1; issued = 0; revoked = []; emails = []; relay = password; revokeStatus = 204;
+  run += 1; issued = 0; revoked = []; emails = []; relay = password; revokeStatus = 204; cancelling = false;
   analytics = () => Response.json({ data: { viewer: { accounts: [{ callsTurnUsageAdaptiveGroups: [] }] } }, errors: null });
   vi.stubGlobal("fetch", vi.fn(cloudflare));
   Object.assign(config, { AUTH_PUBLIC_ORIGIN: origin, TURN_KEY_ID: "key", TURN_KEY_API_TOKEN: "token", CALLS_FOR: "", AUTH_EMAIL_PROVIDER: "resend", RESEND_API_KEY: "mail", REALTIME_ACCOUNT_ID: "account", REALTIME_ANALYTICS_TOKEN: "read", BENCHMARK_ADMIN_ACCOUNT_IDS: "" });
   await env.DB.batch(["active_calls", "call_usage", "auth_rate_limits", "blocked_emails", "sessions", "account_admins", "account_player_identities", "accounts"].map((name) => env.DB.prepare(`DELETE FROM ${name}`)));
   await env.DB.prepare("UPDATE call_settings SET limit_gb = 1000, paused = 0").run();
+  await new CallUsageStore(env.DB).setMeasured(0, Date.now());
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -142,6 +144,23 @@ describe("joining a table call", () => {
     expect(boss.last("callRoster")).toEqual({ type: "callRoster", people: [] });
   });
 
+  it("is for admins only until Cloudflare's count has been read, and again once it has failed for a day", async () => {
+    const id = await newTable(), ann = await newAccount("Ann");
+    const offered = async () => { const client = await connect(id, ann); await settle(); client.ws.close(); return client.last("callRoster") !== undefined; };
+    await env.DB.prepare("DELETE FROM call_usage").run();
+    analytics = () => new Response(null, { status: 403 });
+    await checkCallUsage(config, Date.now(), true);
+    expect(await offered()).toBe(false);
+    analytics = () => Response.json({ data: { viewer: { accounts: [{ callsTurnUsageAdaptiveGroups: [] }] } }, errors: null });
+    await checkCallUsage(config, Date.now(), true);
+    expect(await offered()).toBe(true);
+    const read = (hoursAgo: number) => env.DB.prepare("UPDATE call_usage SET measured_at = ?").bind(Date.now() - hoursAgo * 60 * 60_000).run();
+    await read(23);
+    expect(await offered()).toBe(true);
+    await read(25);
+    expect(await offered()).toBe(false);
+  });
+
   it("refuses someone without a seat, and passes no signals outside the table's call", async () => {
     const { id, ann } = await pair();
     const visitor = await connect(id, await newAccount("Visitor"));
@@ -160,7 +179,7 @@ describe("joining a table call", () => {
     ann.send({ type: "callSignal", to: bob.you(), from: "someone", data: { link: "abcd1234", description: { type: "offer", sdp, round: 1 } } });
     await vi.waitFor(() => expect(bob.last("callSignal")).toEqual({ type: "callSignal", from: ann.you(), data: { link: "abcd1234", description: { type: "offer", sdp, round: 1 } } }));
     for (let i = 0; i < SIGNALS_PER_WINDOW + 20; i++) ann.send({ type: "callSignal", to: bob.you(), data: { restart: true } });
-    await vi.waitFor(() => expect(bob.calls.filter((m) => m.type === "callSignal")).toHaveLength(SIGNALS_PER_WINDOW));
+    await vi.waitFor(() => expect(bob.calls.filter((m) => m.type === "callSignal")).toHaveLength(SIGNALS_PER_WINDOW), { timeout: 5000 });
     await settle();
     expect(bob.calls.filter((m) => m.type === "callSignal")).toHaveLength(SIGNALS_PER_WINDOW);
   });
@@ -211,6 +230,28 @@ describe("joining a table call", () => {
     answer = true;
     await vi.waitFor(() => expect(revoked).toEqual(["user-1"]));
     expect(ann.names()).toEqual([]);
+  });
+
+  it("lets a player leave, and join again, while Cloudflare is still answering", async () => {
+    const { ann, bob } = await pair();
+    // Polled: one table object may not settle a promise another is waiting for.
+    const answers: { ready: boolean }[] = [];
+    relay = async () => { const answer = { ready: false }; answers.push(answer); while (!answer.ready) await new Promise((resolve) => setTimeout(resolve, 5)); return password(); };
+    ann.send({ type: "callJoin", callId: secretOf("a"), mic: true });
+    await vi.waitFor(() => expect(answers).toHaveLength(1));
+    ann.send({ type: "callLeave" });
+    await vi.waitFor(() => expect(revoked).toEqual(["user-1"]));
+    ann.send({ type: "callJoin", callId: secretOf("a"), mic: false });
+    await vi.waitFor(() => expect(answers).toHaveLength(2));
+    // The answer to the join that was left behind counts for nothing.
+    answers[0]!.ready = true;
+    await vi.waitFor(() => expect(revoked).toEqual(["user-1", "user-3"]));
+    expect(bob.names()).toEqual(["Bob"]);
+    answers[1]!.ready = true;
+    await vi.waitFor(() => expect(bob.last("callRoster")?.people).toMatchObject([{ name: "Ann", mic: false }, { name: "Bob" }]));
+    expect(ann.last("callIce")?.iceServers[0]?.username).toBe(`${run}:user-4`);
+    await settle();
+    expect(revoked).toEqual(["user-1", "user-3"]);
   });
 
   it("says so when Cloudflare gives no password, and lets the player try again", async () => {
@@ -293,9 +334,31 @@ describe("during a call", () => {
     const left = () => runInDurableObject(tableOf(id), async (_table, state) => ({ keys: (await state.storage.list({ prefix: "relay:" })).size, alarm: await state.storage.getAlarm() }));
     expect(await left()).toMatchObject({ keys: 2, alarm: expect.any(Number) });
     revokeStatus = 204; revoked = [];
+    const later = Date.now() + 61_000;
+    vi.spyOn(Date, "now").mockImplementation(() => later);
+    onTestFinished(() => { vi.mocked(Date.now).mockRestore(); });
     expect(await runDurableObjectAlarm(tableOf(id))).toBe(true);
+    await vi.waitFor(async () => expect(await left()).toEqual({ keys: 0, alarm: null }));
     expect(revoked.sort()).toEqual(["user-1", "user-2"]);
-    expect(await left()).toEqual({ keys: 0, alarm: null });
+  });
+
+  it("never holds up the game's alarm while cancelling a password, and tries only once a minute", async () => {
+    const { id, ann } = await pair();
+    revokeStatus = 500;
+    ann.send({ type: "callLeave" });
+    await vi.waitFor(() => expect(revoked).toEqual(["user-1"]));
+    await settle();
+    cancelling = true;
+    onTestFinished(() => { cancelling = false; });
+    const later = Date.now() + 61_000;
+    vi.spyOn(Date, "now").mockImplementation(() => later);
+    onTestFinished(() => { vi.mocked(Date.now).mockRestore(); });
+    const alarm = () => runInDurableObject(tableOf(id), async (table) => Promise.race([table.alarm().then(() => "done"), new Promise((resolve) => setTimeout(() => resolve("held up"), 500))]));
+    expect(await alarm()).toBe("done");
+    expect(await alarm()).toBe("done");
+    await vi.waitFor(() => expect(revoked).toEqual(["user-1", "user-1"]));
+    await settle();
+    expect(revoked).toEqual(["user-1", "user-1"]);
   });
 
   it("gives no further password to a player who has been blocked", async () => {
@@ -412,7 +475,7 @@ describe("call traffic and its cap", () => {
     const admin = await oneAdmin(), player = await newAccount("Player");
     expect((await ask(player)).status).toBe(403);
     expect((await ask(player, { paused: true })).status).toBe(403);
-    expect(await (await ask(admin)).json()).toMatchObject({ limitGb: 1000, paused: false, configured: true, measuring: "stale", level: 0 });
+    expect(await (await ask(admin)).json()).toMatchObject({ limitGb: 1000, paused: false, configured: true, adminsOnly: false, measuring: "ok", level: 0 });
     for (const body of [{}, { limitGb: 0 }, { limitGb: 1001 }, { limitGb: 1.5 }, { raisedGb: 10_001 }, { paused: "yes" }]) expect((await ask(admin, body)).status).toBe(400);
     const { id, ann } = await pair();
     expect(await (await ask(admin, { paused: true })).json()).toMatchObject({ paused: true, calls: 0 });
