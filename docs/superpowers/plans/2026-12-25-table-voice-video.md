@@ -144,7 +144,7 @@ Cloudflare charges for traffic beyond 1,000 GB a month, and its Realtime pages m
 - [x] First call between an iPad (Safari) and a Windows PC (Chrome): 33 seconds, through the relay, both ways.
 - [ ] App switching, rotation, screen lock and a phone call on the iPad. The owner checks these on the real feature before voice is released. Both devices are Wi-Fi only, so mobile data is not tested.
 - [ ] Before video: four devices. Record heat, battery, sound delay and card responsiveness.
-- [ ] Compare ContractPlay's estimate with Cloudflare's count. Voice measured about 44 kbps per person received; the estimate uses 60.
+- [x] Compare ContractPlay's estimate with Cloudflare's count. Voice measured about 44 kbps per person received; the estimate uses 60. The first live session agreed: 24.8 MB estimated, 18.7 MB counted (about 45 kbps).
 - [ ] **Decide:** if an iPad struggles with four videos, lower the video quality or move to approach B before Phase 2.
 
 ### Phase 1: voice
@@ -164,7 +164,7 @@ Cloudflare charges for traffic beyond 1,000 GB a month, and its Realtime pages m
 - [x] Voice screens in `#/mocks` (56–63, with the admin Calls tab), using a stand-in call that never opens the microphone.
 - [x] Owner: play with voice on the live site, with calls limited to admins. Sound was perfect (2026-12-25).
 - [ ] Owner: iPad interruption tests on the live site (listed in `TODO.md`).
-- [ ] Owner: create the analytics token, so calls can open to everyone.
+- [x] Owner: create the analytics token, so calls can open to everyone. It is set on the live Worker, with `CALLS_FOR=admins` keeping calls to admins until the iPad tests are done.
 - [ ] Release voice.
 
 Differences from the design above, decided while building:

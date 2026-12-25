@@ -44,7 +44,8 @@ Online tables show each human player’s Hints status to the other players. Sugg
   - [ ] iPad: use Siri, and take a FaceTime call.
   - [ ] iPad: turn Wi-Fi off for 10 seconds, then back on.
   - [ ] Check that a usage warning email reaches the admins.
-  - [ ] Compare ContractPlay's usage estimate with Cloudflare's count (needs the analytics token, which is also needed to open voice to everyone).
+  - [x] Compare ContractPlay's usage estimate with Cloudflare's count (2026-12-25): 24.8 MB estimated, 18.7 MB counted. The estimate is about a third too high, which is the safe side.
+  - [ ] When the tests pass, open voice to everyone: delete the live `CALLS_FOR` secret, which limits calls to admins.
 
 ## Production readiness
 
