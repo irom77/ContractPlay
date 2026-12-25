@@ -1,5 +1,6 @@
+import { highCardPoints } from "@contractplay/bots";
 import { expect, it } from "vitest";
-import { decisionsAfter, handWeight, type Decision } from "./assistance.js";
+import { decisionsAfter, handWeight, hintWeight, sessionWeights, type Decision } from "./assistance.js";
 import { playOut, sendOk, tableWithBots } from "./test-helpers.js";
 import { viewFor } from "./view.js";
 
@@ -26,4 +27,24 @@ it("records private decisions across a rubber deal and skips forced cards", asyn
   expect(viewFor(end, "alice").seats.north).not.toHaveProperty("hints");
   expect(viewFor(end, "alice").assistance).toBe("Hints");
   expect(viewFor(end, undefined).assistance).toBeUndefined();
+});
+it("ignores AutoPlay when weighing a loss, but still counts sustained hints", () => {
+  const auto = { ...play, hinted: false, auto: true };
+  expect(hintWeight([auto])).toBe(1);
+  expect(hintWeight([bid, bid, bid, auto])).toBe(.75);
+});
+it("reports a separate loss weight only when AutoPlay lowered the session weight", () => {
+  expect(sessionWeights(undefined)).toEqual({});
+  expect(sessionWeights({ sum: 2, lossSum: 2, count: 2 })).toEqual({});
+  expect(sessionWeights({ sum: 1.5, lossSum: 1.5, count: 2 })).toEqual({ weight: .75 });
+  expect(sessionWeights({ sum: 1, lossSum: 2, count: 2 })).toEqual({ weight: .5, lossWeight: 1 });
+  // A rubber already under way before loss weights were tracked.
+  expect(sessionWeights({ sum: 1, count: 2 })).toEqual({ weight: .5 });
+});
+it("tallies an AutoPlay deal as no gain but a full loss", async () => {
+  const state = sendOk(tableWithBots(), "alice", { type: "deal" });
+  const points = highCardPoints(state.game!.initialDeal.north);
+  const auto: Decision = { ...play, hinted: false, auto: true };
+  const end = await playOut({ ...state, decisions: [auto] });
+  expect(end.rubberWeights?.[0]).toMatchObject({ sum: points > 5 ? 0 : 1, lossSum: 1, count: 1 });
 });

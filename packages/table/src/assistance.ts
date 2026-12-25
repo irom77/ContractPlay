@@ -13,8 +13,16 @@ export function decisionsAfter(state: TableState, action: GameAction, controller
     hinted: !seat.autoPlay && (!!seat.hints || state.hintSeen === seat.player), auto: !!seat.autoPlay }];
 }
 
+/** One player's running deal weights for a rubber. `lossSum` is absent on tallies begun before it was tracked. */
+export type WeightTally = Readonly<{ sum: number; lossSum?: number; count: number }>;
+
+/** The deal's weight for a rating gain: AutoPlay earns nothing unless the hand was weak. */
 export function handWeight(decisions: readonly Decision[], points: number): number {
-  if (points > 5 && decisions.some(d => d.auto)) return 0;
+  return points > 5 && decisions.some(d => d.auto) ? 0 : hintWeight(decisions);
+}
+
+/** The deal's weight for a rating loss: AutoPlay never softens it, so only sustained Hints count. */
+export function hintWeight(decisions: readonly Decision[]): number {
   const hints = decisions.filter(d => d.hinted);
   if (hints.length <= 2) return 1;
   const sustained = (["bid", "play"] as const).filter(phase => {
@@ -22,4 +30,11 @@ export function handWeight(decisions: readonly Decision[], points: number): numb
     return total > 0 && hints.filter(d => d.phase === phase).length >= total * 0.8;
   });
   return 1 - sustained.length * 0.25;
+}
+
+/** Average weights for the finished rubber, leaving out full weight and a loss weight that is no different. */
+export function sessionWeights(tally: WeightTally | undefined): { weight?: number; lossWeight?: number } {
+  if (!tally || tally.sum >= tally.count) return {};
+  const { sum, lossSum = sum, count } = tally;
+  return { weight: sum / count, ...(lossSum > sum ? { lossWeight: lossSum / count } : {}) };
 }

@@ -1,5 +1,10 @@
 # Changes
 
+## 0.1.85 - 2026-12-25
+
+- Switching on AutoPlay no longer softens a rating loss in online rubbers. Above 5 HCP, a deal where AutoPlay made a choice still adds nothing to a rating gain, but it now counts in full towards a loss, less any reduction for Hints. Rubbers already rated keep their ratings.
+- Rating history shows the weight that was actually applied to each result.
+
 ## 0.1.84 - 2026-12-24
 
 - Any seated player at an online table can now change **Maximum hands per rubber** in **Settings**, not only the host. During a rubber, everyone else seated must still approve the change.

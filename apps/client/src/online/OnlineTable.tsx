@@ -834,10 +834,10 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
         title: "Ask your partner to trade seats and hands with you", onSelect: () => send({ type: "proposeSeatSwap" }) }] : []),
       settingsItem,
       ...(live && !standIn ? [{ id: "auto-play", label: "Auto play this hand", disabled: status !== "open",
-        title: "A bot makes your calls and plays your cards until this hand ends, then you play again" + (view.scoring === "rubber" ? ". AutoPlay can reduce your rating weight above 5 HCP." : ""), onSelect: () => {
+        title: "A bot makes your calls and plays your cards until this hand ends, then you play again" + (view.scoring === "rubber" ? ". Above 5 HCP, AutoPlay can reduce a rating gain but not a loss." : ""), onSelect: () => {
           send({ type: "autoPlay" });
           if (view.scoring === "rubber" && highCardPoints([...game.hands[yourSeat], ...[...game.completedTricks.flat(), ...game.currentTrick].filter(p => p.seat === yourSeat).map(p => p.card)]) > 5) {
-            setNotice({ text: "Above 5 HCP, an AutoPlay choice gives this deal zero rating weight." });
+            setNotice({ text: "Above 5 HCP, an AutoPlay choice means this deal adds nothing to a rating gain. A loss still counts." });
           }
         } }] : []),
       ...(live && isHost ? [{ id: "cancel", label: "Cancel this hand", tone: "danger" as const, disabled: status !== "open",

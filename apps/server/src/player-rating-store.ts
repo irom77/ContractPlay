@@ -1,4 +1,4 @@
-import { updatePlayerRatings } from "./player-ratings.js";
+import { appliedWeight, updatePlayerRatings } from "./player-ratings.js";
 import type { PlayerRating, PlayerRatingSnapshot, PlayerSessionOutcome } from "./player-ratings.js";
 import { INITIAL_RATING } from "@contractplay/benchmark";
 
@@ -170,10 +170,12 @@ export class PlayerRatingStore {
       if (!own) continue;
       const sameSide = new Set(outcomes.filter(outcome => outcome.side === own.side).map(outcome => outcome.playerId));
       const opponents = outcomes.filter(outcome => outcome.side !== own.side && !sameSide.has(outcome.playerId));
-      entries.push(Object.freeze({ ...(own.weight !== undefined ? { weight: own.weight } : {}), format: row.format, completedAt: row.completedAt,
+      const beforeRating = row.beforeRating ?? INITIAL_RATING.rating;
+      const weight = appliedWeight(own, beforeRating, row.afterRating);
+      entries.push(Object.freeze({ ...(weight !== undefined && weight < 1 ? { weight } : {}), format: row.format, completedAt: row.completedAt,
         outcome: own.outcome === 1 ? "win" : own.outcome === 0.5 ? "draw" : "loss",
         opponents: Object.freeze(opponents.map(opponent => nameById.get(opponent.playerId) ?? "Unknown player").sort((a, b) => a.localeCompare(b))),
-        beforeRating: row.beforeRating ?? INITIAL_RATING.rating, beforeDeviation: row.beforeDeviation ?? INITIAL_RATING.deviation,
+        beforeRating, beforeDeviation: row.beforeDeviation ?? INITIAL_RATING.deviation,
         afterRating: row.afterRating, afterDeviation: row.afterDeviation }));
     }
     return Object.freeze({ displayName: player.displayName, entries: Object.freeze(entries) });

@@ -4,7 +4,7 @@ import type { ServerMessage, TableMode, TableScoring, TableStyle, TableSummary }
 import { botCharacter, SEATS, summarizeRubber, type Aggression, type Seat } from "@contractplay/core";
 import { BENCHMARK_ENGINE_VERSION, type BenchmarkTableAssignment } from "@contractplay/benchmark";
 import { BenchmarkStore } from "./benchmark-store.js";
-import { activeTable, BOT_PAUSE_MS, botToAct, botWake, chooseBotAction, dealBotSessionHand, dealsNow, createTable, isReplayHand, nextWake, observerViewFor, reduce, replayVulnerability, seatSessionBots, summaryOf, viewFor } from "@contractplay/table";
+import { activeTable, BOT_PAUSE_MS, botToAct, botWake, chooseBotAction, dealBotSessionHand, dealsNow, createTable, isReplayHand, nextWake, observerViewFor, reduce, replayVulnerability, seatSessionBots, sessionWeights, summaryOf, viewFor } from "@contractplay/table";
 import type { Outcome, PlayerId, TableEvent, TableState } from "@contractplay/table";
 import { lobbyOf } from "./lobby-object.js";
 import { AuthStore } from "./auth-store.js";
@@ -559,11 +559,10 @@ export class TableObject extends DurableObject<Env> {
     const summary = summarizeRubber(state.rubber);
     if (!summary.wonOn || state.rubber.hands.some(hand => hand.invalidated)) return [];
     const sessionId = `${state.id}:rubber:${summary.wonOn}`;
-    return state.rubberParticipants.map(({ player, side }) => {
-      const tally = state.rubberWeights?.find(w => w.player === player);
-      return { ...(tally && tally.sum < tally.count ? { weight: tally.sum / tally.count } : {}),
-        playerId: player, sessionId, format: "rubber", side, outcome: !summary.winner ? 0.5 : side === summary.winner ? 1 : 0, completedAt: state.turnSince };
-    });
+    return state.rubberParticipants.map(({ player, side }) => ({
+      ...sessionWeights(state.rubberWeights?.find(w => w.player === player)),
+      playerId: player, sessionId, format: "rubber", side, outcome: !summary.winner ? 0.5 : side === summary.winner ? 1 : 0, completedAt: state.turnSince
+    }));
   }
 
   /** Retry each rubber independently; a successful write acknowledges only its own durable key. */

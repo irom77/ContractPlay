@@ -1,4 +1,4 @@
-import type { Decision } from "./assistance.js";
+import type { Decision, WeightTally } from "./assistance.js";
 import type { Aggression, BotTraits, Deal, GameAction, GameState, HandRecord, Rubber, Seat, SkillLevel } from "@contractplay/core";
 import { SEATS } from "@contractplay/core";
 import type { AgreementRequest, ClientMessage, RefusalReason, TableMode, TableScoring, TableStyle } from "@contractplay/protocol";
@@ -46,7 +46,7 @@ export type TableState = Readonly<{
   /** The last hand in which a card was played, so a lead taken back still counts as having shown hands. */
   ledHand?: number;
   hintSeen?: PlayerId | undefined;
-  rubberWeights?: readonly { player: PlayerId; sum: number; count: number }[];
+  rubberWeights?: readonly (WeightTally & { player: PlayerId })[];
   /** Unique human identities and partnership sides recorded from each deal in this rubber. */
   rubberParticipants?: readonly Readonly<{ player: PlayerId; side: "NS" | "EW" }>[];
   /** Human occupants of the currently dealt hand; merged into rubber history only when it completes. */

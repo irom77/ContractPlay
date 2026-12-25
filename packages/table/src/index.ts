@@ -1,5 +1,6 @@
 export { BOT_PAUSE_MS, EMPTY_TABLE_MS, HOST_AWAY_MS, IDLE_MS, TRICK_PAUSE_MS, UNVISITED_TABLE_MS, createTable } from "./state.js";
 export type { Outcome, PlayerId, SeatState, TableEvent, TableState } from "./state.js";
+export { sessionWeights } from "./assistance.js";
 export { claimResponders } from "./claim.js";
 export { botToAct, botWake, canDeal, dealBotSessionHand, chooseBotAction, dealsNow, readyNeeded, isReplayHand, replayVulnerability, rubberHandId } from "./hand.js";
 export { activeTable } from "./play-again.js";

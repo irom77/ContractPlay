@@ -20,7 +20,7 @@ These seven items were removed from the active roadmap without verifying complet
 
 ### Retired on 2026-12-25
 
-This item was retired without being completed: it had no finish condition. A narrower late-AutoPlay item in [TODO.md](TODO.md) replaces it.
+This item was retired without being completed: it had no finish condition. A narrower late-AutoPlay item replaced it, completed the same day (see Hand records and replays below).
 
 - [~] Review the effect of assistance weights on live rubber results, including late AutoPlay use. Separate bidding from play only when a reliable comparison is available.
 
@@ -314,3 +314,4 @@ This item was retired without being completed: it had no finish condition. A nar
 - [x] Let Expert bots rebid the same deal and optionally play their contract.
 - [x] Offer **Replay** on every finished solo hand: play it yourself, outside the rubber score and named-bot results, or watch Expert bots.
 - [x] Let a player replay the finished hand at an online table, unscored, while the others watch.
+- [x] Stop late AutoPlay from shielding a rating loss: it reduces rating gains but not losses.

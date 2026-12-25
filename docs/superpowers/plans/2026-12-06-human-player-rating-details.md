@@ -1,5 +1,9 @@
 # Human Player Rating Details Implementation Plan
 
+## 2026-12-25 update
+
+AutoPlay reduces rating gains but not losses. Each deal tallies two weights: the ordinary one (zero after an AutoPlay choice above 5 HCP) and a loss weight that counts only sustained Hints. Session evidence stores the loss weight when it differs. The rating update uses it whenever the rating would fall, including a draw that costs rating. Evidence without it keeps its original scaling, so past ratings do not change. Public history shows the weight that was applied.
+
 ## 2026-12-12 update
 
 Track meaningful choices at the table, including the human controlling dummy. Keep per-player totals across scored deals and write reduced weights into session evidence. Older rows default to full weight. Scale the Glicko-2 change in rating, deviation and volatility after each session. Display the weight in public history without publishing private decision logs. Explain the thresholds in both information badges.

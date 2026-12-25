@@ -28,7 +28,10 @@ export type PlayerSessionOutcome = Readonly<{
   sessionId: string;
   format: "rubber" | "duplicate";
   side: "NS" | "EW";
+  /** Share of the update applied after assistance; full when absent. */
   weight?: number;
+  /** Replaces `weight` when the update lowers the rating, so AutoPlay cannot soften a loss. */
+  lossWeight?: number;
   outcome: 0 | 0.5 | 1;
   completedAt: number;
 }>;
@@ -55,7 +58,7 @@ function validateOutcomes(outcomes: readonly PlayerSessionOutcome[]): Map<string
     if (typeof row.sessionId !== "string" || !row.sessionId.trim()) throw new RangeError("A session ID is required");
     if (row.format !== "rubber" && row.format !== "duplicate") throw new RangeError("Invalid player session format");
     if (row.side !== "NS" && row.side !== "EW") throw new RangeError("Invalid player session side");
-    if (row.weight !== undefined && (!Number.isFinite(row.weight) || row.weight < 0 || row.weight > 1)) throw new RangeError("Invalid session weight");
+    if ([row.weight, row.lossWeight].some(weight => weight !== undefined && (!Number.isFinite(weight) || weight < 0 || weight > 1))) throw new RangeError("Invalid session weight");
     if (row.outcome !== 0 && row.outcome !== 0.5 && row.outcome !== 1) throw new RangeError("Invalid player session outcome");
     if (!Number.isFinite(row.completedAt) || row.completedAt < 0) throw new RangeError("Invalid player session completion time");
     const key = `${row.sessionId}\u0000${row.playerId}`;
@@ -85,6 +88,11 @@ function sideRating(ids: readonly string[], ratings: ReadonlyMap<string, PlayerR
     rating: states.reduce((sum, state) => sum + state.rating, 0) / states.length,
     deviation: Math.sqrt(states.reduce((sum, state) => sum + state.deviation ** 2, 0)) / states.length
   };
+}
+
+/** The weight for a rating change: the loss weight when the rating falls (a draw can cost rating too), else the ordinary one. */
+export function appliedWeight(row: PlayerSessionOutcome, before: number, after: number): number | undefined {
+  return after < before ? row.lossWeight ?? row.weight : row.weight;
 }
 
 /** Applies one Glicko-2 period per completed session, in completion order. */
@@ -123,7 +131,8 @@ export function updatePlayerRatings(
       const result = ratingPeriodUpdate(stateMap, observations, PLAYER_RATING_ALGORITHM_VERSION, transform);
       for (const snapshot of result.ratings.filter(entry => own.includes(entry.competitorId))) {
         const before = preSession.get(snapshot.competitorId) ?? initial;
-        const weight = rows.find(row => row.playerId === snapshot.competitorId && row.side === side)!.weight ?? 1;
+        const row = rows.find(row => row.playerId === snapshot.competitorId && row.side === side)!;
+        const weight = appliedWeight(row, before.rating, snapshot.rating) ?? 1;
         // Scale the entire period update, including uncertainty. Keep a history row for excluded sessions.
         const blend = (start: number, end: number) => weight === 1 ? end : start + weight * (end - start);
         updates.set(snapshot.competitorId, weight === 0 ? before : Object.freeze({

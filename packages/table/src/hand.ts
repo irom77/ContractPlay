@@ -1,6 +1,6 @@
 import { applyAction, botCharacter, createDeck, createGameState, deal as dealCards, emptyRubber, nextRubberDeal, playContextFor, recordRubberHand, rewindTo, SEATS, shuffle, summarizeRubber } from "@contractplay/core";
 import type { BotConfig, GameAction, GameState, Seat, SkillLevel, Vulnerability } from "@contractplay/core";
-import { decisionsAfter, handWeight } from "./assistance.js";
+import { decisionsAfter, handWeight, hintWeight } from "./assistance.js";
 import { highCardPoints, chooseMiniBridgeContract, createBot, ONLINE_BOT } from "@contractplay/bots";
 import { REPLAY_FREQUENCY } from "@contractplay/protocol";
 import {
@@ -181,7 +181,8 @@ export function record(state: TableState, action: GameAction, at: number, byHuma
       const weight = seat ? handWeight(events, highCardPoints(game.initialDeal[seat])) : 1;
       const index = weights.findIndex(w => w.player === player);
       const previous = weights[index];
-      const entry = { player, sum: (previous?.sum ?? 0) + weight, count: (previous?.count ?? 0) + 1 };
+      const entry = { player, sum: (previous?.sum ?? 0) + weight,
+        lossSum: (previous?.lossSum ?? previous?.sum ?? 0) + (seat ? hintWeight(events) : 1), count: (previous?.count ?? 0) + 1 };
       if (index < 0) weights.push(entry);
       else weights[index] = entry;
     }

@@ -170,3 +170,16 @@ it("keeps the individual assistance weight in history when an earlier result arr
   expect(history?.entries[1]).toMatchObject({ weight: .75, afterRating: alice.rating });
   expect(history?.entries[0]?.weight).toBeUndefined();
 });
+
+it("shows the weight actually applied to a win or a loss", async () => {
+  const store = new PlayerRatingStore(env.DB);
+  const auto = { weight: .5, lossWeight: 1 };
+  const [north, east] = session("autoplay", a.primaryPlayerId, b.primaryPlayerId);
+  await store.recordResult([{ ...north!, ...auto }, { ...east!, ...auto }]);
+  const rows = await store.listLeaderboard();
+  const entry = async (name: string) => (await store.getPlayerHistory(rows.find(row => row.displayName === name)!.publicId))!.entries[0]!;
+  expect((await entry("Alice")).weight).toBe(.5);
+  const loss = await entry("Bob");
+  expect(loss.weight).toBeUndefined();
+  expect(loss).not.toHaveProperty("lossWeight");
+});

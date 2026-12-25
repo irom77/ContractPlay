@@ -77,3 +77,18 @@ it("scales gains, losses and uncertainty individually, excluding zero weight fro
   expect(run(0)[0]).toMatchObject({ rating: 1500, deviation: 350, sessionsPlayed: 0 });
   expect(() => run(1.1)).toThrow();
 });
+
+it("applies the loss weight whenever the rating falls and the ordinary weight when it rises", () => {
+  const run = (outcome: 0 | 0.5 | 1, weights: { weight?: number; lossWeight?: number }) => updatePlayerRatings(
+    new Map([["a", prior(1700)], ["b", prior(1500)]]),
+    [{ ...result("a", "NS", outcome), ...weights }, result("b", "EW", (1 - outcome) as 0 | 0.5 | 1)])[0]!;
+  const auto = { weight: 0, lossWeight: 1 };
+  expect(run(1, auto)).toMatchObject({ rating: 1700, deviation: 100, sessionsPlayed: 0 });
+  expect(run(0, auto)).toEqual(run(0, {}));
+  // A draw against a weaker side also costs rating.
+  expect(run(0.5, {}).rating).toBeLessThan(1700);
+  expect(run(0.5, auto)).toEqual(run(0.5, {}));
+  // Older evidence has no loss weight and keeps its original scaling.
+  expect(run(0, { weight: 0 }).rating).toBe(1700);
+  expect(() => run(0, { weight: 0, lossWeight: 1.1 })).toThrow();
+});
