@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
-import { MAX_MESSAGE_BYTES, PROTOCOL_VERSION, parseClientMessage } from "@contractplay/protocol";
-import type { ServerMessage, TableMode, TableScoring, TableStyle, TableSummary } from "@contractplay/protocol";
+import { MAX_MESSAGE_BYTES, MAX_SIGNAL_BYTES, PROTOCOL_VERSION, parseClientMessage } from "@contractplay/protocol";
+import type { CallClientMessage, CallEndReason, CallRefusal, ClientMessage, ServerMessage, TableMode, TableScoring, TableStyle, TableSummary } from "@contractplay/protocol";
 import { botCharacter, SEATS, summarizeRubber, type Aggression, type Seat } from "@contractplay/core";
 import { BENCHMARK_ENGINE_VERSION, type BenchmarkTableAssignment } from "@contractplay/benchmark";
 import { BenchmarkStore } from "./benchmark-store.js";
@@ -12,6 +12,10 @@ import { DealArchive } from "./deal-archive.js";
 import type { Account } from "./auth-store.js";
 import { PlayerRatingStore } from "./player-rating-store.js";
 import type { PlayerSessionOutcome } from "./player-ratings.js";
+import { hash } from "./auth.js";
+import { callsOpenTo, callStop, CallUsageStore } from "./call-usage.js";
+import { CALL_JOINS_PER_HOUR, callSeat, publicCallId, RENEW_AFTER_MS, rosterOf, SIGNAL_WINDOW_MS, SIGNALS_PER_WINDOW, WindowLimit, type CallPlace } from "./table-call.js";
+import { issueRelay, RELAY_RENEW_MS, RELAY_TTL_MS, revokeRelay } from "./turn.js";
 
 /** Only read on the internal TABLES binding; the Worker always removes public values. */
 export const VERIFIED_ACCOUNT_HEADER = "X-ContractPlay-Account";
@@ -20,6 +24,11 @@ export type VerifiedAccount = Pick<Account, "id" | "primaryPlayerId" | "displayN
 const STATE_KEY = "state";
 const REPORTED_HAND = "benchmarkReportedHand";
 const PENDING_PLAYER_RESULT = "pendingPlayerRatingResult:";
+/** Each relay password issued, until it is cancelled or expires: `relay:<call id>:<username>` → when it expires. */
+const RELAY_PASSWORD = "relay:";
+/** How many people this table last reported in its call. */
+const CALL_PEOPLE = "callPeople";
+const HOUR_MS = 3_600_000;
 const PLAYER_RESULT_RETRY_MS = 10_000;
 /** Bump when the executable built-in bidding/play strategy changes. */
 const isFinished = (state: TableState): boolean => state.game?.phase === "complete" || state.game?.phase === "passed-out";
@@ -44,7 +53,9 @@ const RECONCILE_MS = 3_600_000;
  * never reaches the table state, a client, the lobby, or a log), when the socket was accepted, and,
  * once `hello` completed, the player and name.
  */
-type Attachment = { ip: string; acceptedAt: number; account?: VerifiedAccount; player?: PlayerId; name?: string; role?: "observer" };
+type Attachment = { ip: string; acceptedAt: number; account?: VerifiedAccount; player?: PlayerId; name?: string; role?: "observer";
+  /** This player may use the table's call, and their place in it. Call membership is never table state. */
+  calls?: true; call?: CallPlace };
 type Identity = { player: PlayerId; name: string };
 
 /** A float in [0, 1) from the platform's cryptographic source; deals must not be predictable. */
@@ -68,6 +79,7 @@ function identityOf(ws: WebSocket): Identity | undefined {
 
 /** Established observers consume socket limits but never count as table players. */
 const observerOf = (ws: WebSocket): boolean => attachmentOf(ws)?.role === "observer";
+const isCallMessage = (message: ClientMessage): message is CallClientMessage => message.type.startsWith("call");
 const establishedOf = (ws: WebSocket): boolean => observerOf(ws) || identityOf(ws) !== undefined;
 
 function send(ws: WebSocket, message: ServerMessage): void {
@@ -90,6 +102,9 @@ function helloVersion(text: string): unknown {
 export class TableObject extends DurableObject<Env> {
   /** undefined: not read from storage yet; null: no such table. */
   private state: TableState | null | undefined;
+  /** The call roster as last sent; unknown after hibernation, when it is simply sent once more. */
+  private sentRoster: string | undefined;
+  private readonly signals = new WindowLimit(SIGNALS_PER_WINDOW, SIGNAL_WINDOW_MS);
 
   /** Creates the table; undefined when one already exists under this id. */
   async create(input: { id: string; name: string; style: TableStyle; mode?: TableMode; scoring?: TableScoring; maxHands?: number; aggression?: Aggression; listed: boolean }): Promise<TableSummary | undefined> {
@@ -232,7 +247,7 @@ export class TableObject extends DurableObject<Env> {
 
   async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
     if (typeof message !== "string") return this.closeSocket(ws, 1003, "text frames only");
-    if (new TextEncoder().encode(message).length > MAX_MESSAGE_BYTES) return this.closeSocket(ws, 1009, "message too big");
+    if (new TextEncoder().encode(message).length > (attachmentOf(ws)?.call ? MAX_SIGNAL_BYTES : MAX_MESSAGE_BYTES)) return this.closeSocket(ws, 1009, "message too big");
     if (observerOf(ws)) {
       const state = await this.load();
       if (!state) return this.gone(ws);
@@ -247,6 +262,7 @@ export class TableObject extends DurableObject<Env> {
     if (!state) return this.gone(ws);
     const parsed = parseClientMessage(message);
     if (!parsed || parsed.type === "hello") return send(ws, { type: "refused", reason: "bad-message", view: await this.view(state, me.player) });
+    if (isCallMessage(parsed)) return this.callMessage(ws, parsed);
     if (parsed.type === "refresh") {
       await this.reportFinishedSessionHand(state);
       return send(ws, { type: "view", view: await this.view(state, me.player) });
@@ -257,10 +273,12 @@ export class TableObject extends DurableObject<Env> {
   }
 
   async webSocketClose(ws: WebSocket): Promise<void> {
+    this.leaveCall(ws);
     await this.reconcile(ws);
   }
 
   async webSocketError(ws: WebSocket): Promise<void> {
+    this.leaveCall(ws);
     await this.reconcile(ws);
   }
 
@@ -360,8 +378,11 @@ export class TableObject extends DurableObject<Env> {
     } else {
       player = await playerIdOf(parsed.secret!);
     }
-    ws.serializeAttachment({ ...attachmentOf(ws)!, player, name } satisfies Attachment);
+    const calls = await callsOpenTo(this.env, account);
+    ws.serializeAttachment({ ...attachmentOf(ws)!, player, name, ...(calls ? { calls } : {}) } satisfies Attachment);
     await this.dispatch({ type: "connect", player, name, at: Date.now() });
+    // Tells the page that this table offers calls, and who is in one.
+    if (calls && this.state) send(ws, { type: "callRoster", people: this.callRoster(this.state) });
   }
 
   private gone(ws: WebSocket): void {
@@ -371,6 +392,7 @@ export class TableObject extends DurableObject<Env> {
 
   private async closeSocket(ws: WebSocket, code: number, reason: string): Promise<void> {
     ws.close(code, reason);
+    this.leaveCall(ws);
     await this.reconcile(ws);
   }
 
@@ -390,6 +412,8 @@ export class TableObject extends DurableObject<Env> {
     for (const [player, counted] of Object.entries(state.connections)) {
       for (let n = open.get(player) ?? 0; n < counted; n++) await this.dispatch({ type: "disconnect", player, at: Date.now() });
     }
+    // After a restart nobody may be left in a call that was still being counted.
+    await this.syncCall();
   }
 
   private async load(): Promise<TableState | null> {
@@ -482,6 +506,12 @@ export class TableObject extends DurableObject<Env> {
   }
 
   private async broadcast(state: TableState): Promise<void> {
+    await this.sendViews(state);
+    // Seats and names may have changed. The game never waits on, or fails with, the call.
+    await this.syncCall();
+  }
+
+  private async sendViews(state: TableState): Promise<void> {
     const sockets = this.ctx.getWebSockets();
     if (!sockets.length) return;
     const sessionStatus = await this.sessionStatus(state);
@@ -548,6 +578,7 @@ export class TableObject extends DurableObject<Env> {
 
   /** Removes the lobby entry first, so a failed removal leaves the table for the alarm's retry instead of a stale lobby row. */
   private async expire(state: TableState, closeSockets = false): Promise<void> {
+    await this.endCalls("left-seat");
     const pending = this.completedRubberOutcomes(state);
     await this.lobby().remove(state.id);
     await this.erase(closeSockets, pending);
@@ -611,6 +642,150 @@ export class TableObject extends DurableObject<Env> {
       for (const ws of this.openSockets()) this.gone(ws);
     }
     await this.arm(null);
+  }
+
+  private callMembers() {
+    return this.openSockets().flatMap((ws) => {
+      const attachment = attachmentOf(ws);
+      return attachment?.call && attachment.player ? [{ ws, player: attachment.player, account: attachment.account?.id, place: attachment.call }] : [];
+    });
+  }
+
+  private callRoster(state: TableState) {
+    return rosterOf(state, this.callMembers());
+  }
+
+  private setCall(ws: WebSocket, place: CallPlace | undefined): void {
+    const { call: _call, ...rest } = attachmentOf(ws)!;
+    ws.serializeAttachment({ ...rest, ...(place ? { call: place } : {}) } satisfies Attachment);
+  }
+
+  /** Frees a socket's place and cancels its relay passwords; callers then `syncCall`. */
+  private leaveCall(ws: WebSocket, reason?: CallEndReason): string[] {
+    const place = attachmentOf(ws)?.call;
+    if (!place) return [];
+    this.setCall(ws, undefined);
+    if (reason) send(ws, { type: "callEnded", reason });
+    this.ctx.waitUntil(this.cancelRelay(place.id));
+    return [place.id];
+  }
+
+  /** Cancels relay passwords issued to one member. One that cannot be cancelled stays listed for the next try, until it expires. */
+  private async cancelRelay(id: string, except?: string): Promise<void> {
+    const issued = await this.ctx.storage.list<number>({ prefix: `${RELAY_PASSWORD}${id}:` });
+    await Promise.all([...issued].map(async ([key, expires]) => {
+      const username = key.slice(`${RELAY_PASSWORD}${id}:`.length);
+      if (username === except) return;
+      if (expires <= Date.now() || await revokeRelay(this.env, username)) await this.ctx.storage.delete(key);
+    }));
+  }
+
+  /**
+   * Brings the call in line with the seats: someone without a seat leaves it, everyone who may join gets the new
+   * roster, and the traffic count learns how many people are in it. Never touches the table's state or revision.
+   */
+  private async syncCall(left: string[] = []): Promise<void> {
+    const state = this.state;
+    if (!state) return;
+    for (const { ws, player } of this.callMembers()) if (!callSeat(state, player)) left = [...left, ...this.leaveCall(ws, "left-seat")];
+    const people = this.callRoster(state);
+    const roster = JSON.stringify(people);
+    if (left.length || roster !== (this.sentRoster ?? "[]")) {
+      for (const ws of this.openSockets()) {
+        const attachment = attachmentOf(ws);
+        if (!attachment?.calls || attachment.player === undefined) continue;
+        const you = attachment.call && !attachment.call.pending ? attachment.call.id : undefined;
+        send(ws, { type: "callRoster", ...(you ? { you } : {}), people, ...(left.length ? { left } : {}) });
+      }
+    }
+    this.sentRoster = roster;
+    if ((await this.ctx.storage.get<number>(CALL_PEOPLE) ?? 0) === people.length) return;
+    try {
+      await new CallUsageStore(this.env.DB).settle(state.id, people.length, Date.now());
+      await this.ctx.storage.put(CALL_PEOPLE, people.length);
+    } catch { console.warn("table: call traffic could not be counted; the next change tries again"); }
+  }
+
+  /** Ends this table's call for everyone. Cancelling the passwords also stops a page that ignores the message. */
+  async endCalls(reason: CallEndReason): Promise<void> {
+    if (!await this.load()) return;
+    for (const { ws } of this.callMembers()) this.leaveCall(ws, reason);
+    await this.syncCall();
+  }
+
+  private async callMessage(ws: WebSocket, message: CallClientMessage): Promise<void> {
+    if (message.type === "callJoin") return this.joinCall(ws, message);
+    const place = attachmentOf(ws)?.call;
+    if (!place || place.pending) return;
+    if (message.type === "callLeave") return this.syncCall(this.leaveCall(ws));
+    if (message.type === "callState") {
+      if (place.mic === message.mic) return;
+      this.setCall(ws, { ...place, mic: message.mic });
+      return this.syncCall();
+    }
+    if (message.type === "callSignal") {
+      if (!this.signals.allow(ws, Date.now())) return;
+      const to = this.callMembers().find((member) => member.place.id === message.to && !member.place.pending);
+      if (to && to.ws !== ws) send(to.ws, { type: "callSignal", from: place.id, data: message.data });
+      return;
+    }
+    // callRefresh: the old password is left to expire, as the connection still uses it until it has moved to the new one.
+    if (Date.now() - place.relayAt < RENEW_AFTER_MS) return;
+    this.setCall(ws, { ...place, relayAt: Date.now() });
+    const refused = await this.relayFor(ws, place.id, true);
+    if (refused === "limit" || refused === "paused") return this.syncCall(this.leaveCall(ws, refused));
+    // Not now: let the page ask again before its password expires.
+    const current = attachmentOf(ws)?.call;
+    if (refused && current?.id === place.id) this.setCall(ws, { ...current, relayAt: place.relayAt });
+  }
+
+  private async joinCall(ws: WebSocket, message: Extract<CallClientMessage, { type: "callJoin" }>): Promise<void> {
+    const account = attachmentOf(ws)?.account;
+    const id = account && await publicCallId(account.id, message.callId);
+    // Read after the wait above: from here to the reservation nothing else can run.
+    const attachment = attachmentOf(ws);
+    const state = this.state;
+    if (!id || !attachment?.calls || attachment.player === undefined || !state || !callSeat(state, attachment.player)) {
+      return send(ws, { type: "callRefused", reason: "not-allowed" });
+    }
+    if (attachment.call?.pending) return;
+    // One device per player, matched by the verified account. The same page coming back just takes its place again.
+    // A player holds one seat, so this also keeps the call to four people.
+    for (const other of this.callMembers()) {
+      if (other.ws !== ws && other.account === attachment.account!.id) this.leaveCall(other.ws, other.place.id === id ? undefined : "other-device");
+    }
+    this.setCall(ws, { id, mic: message.mic, relayAt: Date.now(), pending: true });
+    const refused = await this.relayFor(ws, id, false);
+    if (attachmentOf(ws)?.call?.id !== id) return this.syncCall();
+    if (refused) {
+      this.leaveCall(ws);
+      send(ws, { type: "callRefused", reason: refused });
+    } else this.setCall(ws, { id, mic: message.mic, relayAt: Date.now() });
+    await this.syncCall();
+  }
+
+  /** Sends a member a new relay password, or says why not. */
+  private async relayFor(ws: WebSocket, id: string, inCall: boolean): Promise<CallRefusal | undefined> {
+    const now = Date.now();
+    try {
+      const stop = await callStop(this.env, now, inCall);
+      if (stop) return stop;
+      const key = await hash(`call:${attachmentOf(ws)?.account?.id}`);
+      if (!inCall && !await new AuthStore(this.env.DB).admitAuthAttempt(key, now, HOUR_MS, CALL_JOINS_PER_HOUR)) return "too-many";
+    } catch { return "unavailable"; }
+    const relay = await issueRelay(this.env);
+    if (!relay) return "unavailable";
+    const issued = `${RELAY_PASSWORD}${id}:${relay.username}`;
+    await this.ctx.storage.put(issued, now + RELAY_TTL_MS);
+    // The player may have left, closed the page or lost the seat while Cloudflare answered.
+    if (ws.readyState !== WebSocket.READY_STATE_OPEN || attachmentOf(ws)?.call?.id !== id) {
+      // Only this one: the same page may already be back on another socket with a password of its own.
+      if (await revokeRelay(this.env, relay.username)) await this.ctx.storage.delete(issued);
+      return "unavailable";
+    }
+    if (!inCall) this.ctx.waitUntil(this.cancelRelay(id, relay.username));
+    send(ws, { type: "callIce", iceServers: relay.iceServers, renewMs: RELAY_RENEW_MS });
+    return undefined;
   }
 
   private lobby() {

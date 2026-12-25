@@ -86,7 +86,7 @@ export function isBootstrapAdmin(accountId: string, env: Env): boolean {
   return bootstrapAdmins(env).includes(accountId);
 }
 
-export async function isAdmin(account: Account, env: Env): Promise<boolean> {
+export async function isAdmin(account: Pick<Account, "id">, env: Env): Promise<boolean> {
   return isBootstrapAdmin(account.id, env) || new AuthStore(env.DB).isGrantedAdmin(account.id);
 }
 

@@ -1,7 +1,7 @@
 import type { Decision, WeightTally } from "./assistance.js";
 import type { Aggression, BotTraits, Deal, GameAction, GameState, HandRecord, Rubber, Seat, SkillLevel } from "@contractplay/core";
 import { SEATS } from "@contractplay/core";
-import type { AgreementRequest, ClientMessage, RefusalReason, TableMode, TableScoring, TableStyle } from "@contractplay/protocol";
+import type { AgreementRequest, CallClientMessage, ClientMessage, RefusalReason, TableMode, TableScoring, TableStyle } from "@contractplay/protocol";
 
 export type PlayerId = string;
 export type SeatState =
@@ -96,7 +96,7 @@ export type TableState = Readonly<{
 export type TableEvent =
   | { type: "connect"; player: PlayerId; name: string; at: number }
   | { type: "disconnect"; player: PlayerId; at: number }
-  | { type: "message"; player: PlayerId; message: Exclude<ClientMessage, { type: "hello" }>; at: number }
+  | { type: "message"; player: PlayerId; message: Exclude<ClientMessage, { type: "hello" } | CallClientMessage>; at: number }
   | { type: "bot"; revision: number; action: GameAction; at: number }
   | { type: "tick"; at: number };
 

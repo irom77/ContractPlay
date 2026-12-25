@@ -2,6 +2,9 @@ import { isRubberLimit, botCharacter, cleanName, isBotTraits, isOwnCharacterId, 
 export { cleanName } from "@contractplay/core";
 import type { Aggression, BotTraits, Card, Deal, GameAction, GameState, HandRecord, Rubber, Seat, SkillLevel, Suit, TravellerRow } from "@contractplay/core";
 
+import { MAX_SIGNAL_BYTES, parseCallMessage, type CallClientMessage, type CallServerMessage } from "./call.js";
+export * from "./call.js";
+
 export const PROTOCOL_VERSION = 14;
 export const MAX_MESSAGE_BYTES = 4096;
 export const MAX_PLAYER_NAME = 20;
@@ -93,6 +96,7 @@ export type TableView = TableSummary & {
 };
 
 export type ClientMessage =
+  | CallClientMessage
   // expectedPlayerId only guards a captured account against a changed cookie; the server verifies identity.
   | { type: "hello"; version: number; secret?: string; expectedPlayerId?: string; observer?: true; name: string }
   | { type: "sit"; seat: Seat } | { type: "leave" } | { type: "refresh" }
@@ -122,6 +126,7 @@ export type CustomBot = { id: string; name: string; skill: SkillLevel; traits: B
 export type RefusalReason = "bad-message" | "not-seated" | "seat-taken" | "already-seated" | "not-allowed" | "hand-in-progress" | "not-ready" | "stale" | "not-your-turn" | "illegal";
 
 export type ServerMessage =
+  | CallServerMessage
   | { type: "view"; view: TableView }
   | { type: "refused"; reason: RefusalReason; view?: TableView }
   | { type: "reload" }
@@ -162,10 +167,12 @@ function parseAction(v: unknown): GameAction | undefined {
 }
 
 export function parseClientMessage(raw: string): ClientMessage | undefined {
-  if (typeof raw !== "string" || new TextEncoder().encode(raw).length > MAX_MESSAGE_BYTES) return undefined;
+  if (typeof raw !== "string") return undefined;
+  const bytes = new TextEncoder().encode(raw).length;
+  if (bytes > MAX_SIGNAL_BYTES) return undefined;
   let data: unknown;
   try { data = JSON.parse(raw); } catch { return undefined; }
-  if (!isRecord(data)) return undefined;
+  if (!isRecord(data) || (bytes > MAX_MESSAGE_BYTES && data.type !== "callSignal")) return undefined;
   switch (data.type) {
     case "hello": {
       const name = cleanName(data.name, MAX_PLAYER_NAME);
@@ -233,6 +240,7 @@ export function parseClientMessage(raw: string): ClientMessage | undefined {
       const handNumber = count(data.handNumber), revision = count(data.revision), action = parseAction(data.action);
       return handNumber !== undefined && revision !== undefined && action ? { type: "act", handNumber, revision, action } : undefined;
     }
+    case "callJoin": case "callState": case "callSignal": case "callRefresh": case "callLeave": return parseCallMessage(data);
     default: return undefined;
   }
 }

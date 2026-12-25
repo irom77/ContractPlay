@@ -22,6 +22,14 @@ declare global {
       AUTH_EMAIL_PROVIDER?: "resend";
       /** Worker secret (or ignored local .dev.vars); never store in Wrangler vars. */
       RESEND_API_KEY?: string;
+      /** Cloudflare Realtime TURN key (Worker secrets, or ignored local .dev.vars). Without both, tables offer no calls. */
+      TURN_KEY_ID?: string;
+      TURN_KEY_API_TOKEN?: string;
+      /** "admins" offers calls to admins only, to try them on the live site; anything else offers them to every signed-in player. */
+      CALLS_FOR?: string;
+      /** Optional: Cloudflare's own count of relay traffic. The token (a Worker secret) needs Account Analytics: Read. */
+      REALTIME_ACCOUNT_ID?: string;
+      REALTIME_ANALYTICS_TOKEN?: string;
       TABLES: DurableObjectNamespace<TableObject>;
       BENCHMARKS: DurableObjectNamespace<BenchmarkObject>;
       LOBBY: DurableObjectNamespace<LobbyObject>;

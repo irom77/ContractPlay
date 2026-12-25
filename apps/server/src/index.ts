@@ -9,6 +9,8 @@ import { ID_ALPHABET, LISTED_ID_LENGTH, UNLISTED_ID_LENGTH, lobbyOf } from "./lo
 import { authenticatedAccount, authRequestAllowed, authRoute } from "./auth.js";
 import { AuthStore } from "./auth-store.js";
 import { adminPlayerRoute, isAdminPlayerPath, requireAdmin } from "./admin-routes.js";
+import { callAdminRoute } from "./call-admin.js";
+import { checkCallUsage } from "./call-usage.js";
 import { ADMIN_BENCHMARK_PATH, PUBLIC_BENCHMARK_PATH, benchmarkRoute } from "./benchmark-routes.js";
 import { dealRoute } from "./deal-routes.js";
 import { parseDeal, readLimited } from "./deal-input.js";
@@ -152,7 +154,10 @@ async function connectTable(request: Request, env: Env, id: string): Promise<Res
 
 export default {
   async scheduled(controller: ScheduledController, env: Env): Promise<void> {
-    await benchmarkOf(env).enqueueDue(controller.scheduledTime);
+    // Neither job may keep the other from running.
+    const [benchmark, calls] = await Promise.allSettled([benchmarkOf(env).enqueueDue(controller.scheduledTime), checkCallUsage(env, controller.scheduledTime)]);
+    if (calls.status === "rejected") console.error("calls: usage check failed", calls.reason);
+    if (benchmark.status === "rejected") throw benchmark.reason;
   },
   async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
@@ -195,6 +200,7 @@ export default {
     if (path === "/admin" && (request.method === "GET" || request.method === "HEAD")) {
       return env.ASSETS.fetch(new Request(new URL("/", url), { method: request.method, headers: request.headers }));
     }
+    if (path === "/api/admin/calls") return callAdminRoute(request, env);
     if (isAdminPlayerPath(path)) return adminPlayerRoute(request, env);
     if (path === "/api/admin/tables" || path.startsWith("/api/admin/tables/")) {
       const gate = await requireAdmin(request, env);

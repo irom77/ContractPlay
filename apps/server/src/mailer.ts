@@ -2,6 +2,8 @@ export interface Mailer {
   sendMagicLink(message: { to: string; url: string }): Promise<void>;
   /** Tells a new player an admin declined their request to join. */
   sendSignupDenied(message: { to: string }): Promise<void>;
+  /** Tells an admin that table calls have used `percent` of the month's relay traffic; at `ended` every call was stopped. */
+  sendCallUsage(message: { to: string; percent: number; usedGb: number; limitGb: number; ended: boolean; url: string }): Promise<void>;
 }
 
 export class MailDeliveryError extends Error {
@@ -35,6 +37,11 @@ export function configuredMailer(env: Env): Mailer {
     sendMagicLink: ({ to, url }) => send(to, "Sign in to ContractPlay",
       `Sign in to ContractPlay:\n${url}\n\nThis link expires in 15 minutes and can be used once. If you did not request it, ignore this email.`),
     sendSignupDenied: ({ to }) => send(to, "Your ContractPlay request",
-      "Thanks for your interest in ContractPlay. It is open to invited players for now, and your request to join was not approved.\n\nIf you did not ask to join, ignore this email.")
+      "Thanks for your interest in ContractPlay. It is open to invited players for now, and your request to join was not approved.\n\nIf you did not ask to join, ignore this email."),
+    sendCallUsage: ({ to, percent, usedGb, limitGb, ended, url }) => send(to,
+      ended ? "ContractPlay calls stopped: monthly limit reached" : `ContractPlay calls: ${percent}% of the monthly limit used`,
+      `Table calls have used ${usedGb} GB of this month's ${limitGb} GB limit.\n\n${ended
+        ? "All calls have ended and new ones are refused until next month. The card game is not affected."
+        : "New calls are refused at 95%, and all calls end at 98%."}\n\nSee usage or change the limit:\n${url}`)
   };
 }
