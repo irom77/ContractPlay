@@ -12,6 +12,7 @@ import { adminPlayerRoute, isAdminPlayerPath, requireAdmin } from "./admin-route
 import { callAdminRoute } from "./call-admin.js";
 import { checkCallUsage } from "./call-usage.js";
 import { ADMIN_BENCHMARK_PATH, PUBLIC_BENCHMARK_PATH, benchmarkRoute } from "./benchmark-routes.js";
+import { benRoute } from "./ben-routes.js";
 import { dealRoute } from "./deal-routes.js";
 import { parseDeal, readLimited } from "./deal-input.js";
 import { handHistoryRoute } from "./hand-history.js";
@@ -193,6 +194,7 @@ export default {
     }
     if (path === "/api/feedback" || path === "/api/admin/feedback" || path.startsWith("/api/admin/feedback/")) return feedbackRoute(request, env);
     if (path.startsWith("/api/deals/")) return dealRoute(request, env);
+    if (path === "/api/bots/ben" || path.startsWith("/api/bots/ben/")) return benRoute(request, env);
     if (path.startsWith("/api/auth/")) return authRoute(request, env, ctx);
     if (path === ADMIN_BENCHMARK_PATH || path.startsWith(`${ADMIN_BENCHMARK_PATH}/`)) return benchmarkRoute(request, env, true);
     if (path === PUBLIC_BENCHMARK_PATH || path.startsWith(`${PUBLIC_BENCHMARK_PATH}/`)) return benchmarkRoute(request, env, false);

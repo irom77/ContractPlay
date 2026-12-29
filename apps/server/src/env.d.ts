@@ -30,6 +30,9 @@ declare global {
       /** Cloudflare's own count of relay traffic, required before calls open to everyone. The token (a Worker secret) needs Account Analytics: Read. */
       REALTIME_ACCOUNT_ID?: string;
       REALTIME_ANALYTICS_TOKEN?: string;
+      /** The BEN bridge engine's service (Worker secrets, or ignored local .dev.vars): its base address without a trailing slash, and the key it expects. Without the address, solo offers no BEN bots. */
+      BEN_API_URL?: string;
+      BEN_API_KEY?: string;
       TABLES: DurableObjectNamespace<TableObject>;
       BENCHMARKS: DurableObjectNamespace<BenchmarkObject>;
       LOBBY: DurableObjectNamespace<LobbyObject>;
