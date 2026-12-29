@@ -133,9 +133,13 @@ export function EmailGate({ identity, onBack, initialEmail = "", initialSent = f
   return <main className="app-shell"><section className="empty-table lobby" aria-label="Email sign-in">
     <div className="start-bar"><ContractPlayBrand /></div>
     <form className="lobby-panel" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-      {sent ? <p role="status">Check your email for a sign-in link. New players get theirs once an admin approves them.</p> : <>
+      {sent ? <div className="sign-in-sent" role="status">
+        <p>Check your email for a sign-in link. It can take a few minutes, so look in your spam folder too.</p>
+        <p className="quiet-copy">New to ContractPlay? Your link comes once an admin approves you.</p>
+      </div> : <>
         <label>Email<input type="email" aria-label="Email" value={email} required autoFocus onChange={(event) => setEmail(event.target.value)} /></label>
         <button className="primary-button" type="submit" disabled={pending || !email.trim()}>Send sign-in link</button>
+        <p className="quiet-copy">No password needed. Played before? Use the same email address to get back to your account.</p>
         {error ? <p className="error-message" role="alert">Couldn't request a link. Try again.</p> : null}
       </>}
       {onBack ? <button className="secondary-button" type="button" onClick={onBack}>Back</button> : null}

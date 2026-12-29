@@ -666,6 +666,8 @@ button.dummy-card { cursor: pointer; transition: transform .12s ease; }
 .lobby-panel { display: grid; gap: 12px; width: min(560px, 100%); border-radius: 10px; padding: 14px 16px; background: rgba(8, 28, 24, .62); text-align: left; }
 .mission-panel { gap: 10px; padding: 16px 18px; }
 .mission-panel h2 { margin: 0; color: var(--gold); font-family: inherit; font-size: 18px; font-weight: 800; line-height: 1.25; }
+.sign-in-sent { display: grid; gap: 8px; }
+.sign-in-sent p { margin: 0; }
 .mission-panel .mission-lead { margin: 0; color: #e6ebe1; font-size: 14px; line-height: 1.45; }
 .mission-points { display: grid; gap: 10px; margin: 2px 0 0; padding: 0; list-style: none; }
 .mission-points li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; color: #cfdbd1; font-size: 13px; line-height: 1.45; }

@@ -371,13 +371,18 @@ const expectations: Record<string, () => Promise<void> | void> = {
     // Under the points, a crossfading tour of the table; each slide opens its preview.
     const tour = within(mission).getByRole("figure", { name: "A look at the table" });
     expect(tour.querySelector(".tour-slide.current")?.getAttribute("href")).toBe("#/mocks/18");
+    // Signing in again looks like signing up, so the form says a returning player keeps their account.
+    expect(screen.getByText(/^No password needed\. Played before\? Use the same email address to get back to your account\.$/)).toBeTruthy();
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Send sign-in link" }));
-    expect(await screen.findByText(/^Check your email for a sign-in link\. New players get theirs once an admin approves them\.$/)).toBeTruthy();
+    expect(await screen.findByText(/^Check your email for a sign-in link\./)).toBeTruthy();
   },
   "email-link-sent": () => {
     expect(screen.getByRole("region", { name: "Email sign-in" })).toBeTruthy();
-    expect(screen.getByText(/^Check your email for a sign-in link\./)).toBeTruthy();
+    const sent = screen.getByRole("status").textContent;
+    expect(sent).toMatch(/^Check your email for a sign-in link\./);
+    expect(sent).toMatch(/a few minutes.*spam folder/);
+    expect(sent).toMatch(/New to ContractPlay\? .*once an admin approves you/);
     expect(screen.queryByLabelText("Email")).toBeNull();
   },
   "result-waiting": () => {

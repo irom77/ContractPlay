@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.87 - 2026-12-29
+
+- Signing in again is clearer. The form now says that no password is needed, and that using the same email address brings back your account. After you ask for a link, it says the email can take a few minutes and may be in your spam folder.
+
 ## 0.1.86 - 2026-12-25
 
 - Voice calls at online tables are ready for testing, and are not switched on for players yet. When they are, signed-in players at a table with two or more people will see **Join call**. Taking a seat never turns on a microphone, and a call never affects the card game or ratings.
