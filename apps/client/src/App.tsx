@@ -460,6 +460,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     if (frozen || !game || temporaryTrick || game.phase === "complete" || game.phase === "passed-out") return;
     if (game.phase !== "contract-choice" && !botsFinishing && (!playAgainstBots || game.currentActor === userSeat || declaringSideIsHumanControlled)) return;
     let cancelled = false;
+    const turn = new AbortController();
     const turnState = game;
     const decide = async () => {
       await new Promise((resolve) => window.setTimeout(resolve, 0));
@@ -475,8 +476,10 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
           chooseCard: (context) => askBot("card", { online: onlineBots, config, context }) }
         : createBot(config);
       // BEN plays the custom bots only, and needs an auction, which MiniBridge has none of.
-      const bot = customEngine === "ben" && turnState.mode !== "minibridge" && !castCharacterAt(cast, actorSeat, userSeat, ownCharacters)
-        ? createBenBot(config, askBen, builtIn) : builtIn;
+      // Dummy's cards are declarer's to play, so whoever plays declarer's hand plays both.
+      const playingSeat = turnState.phase === "play" && turnState.contract && samePartnership(actorSeat, turnState.contract.declarer) ? turnState.contract.declarer : actorSeat;
+      const bot = customEngine === "ben" && turnState.mode !== "minibridge" && !castCharacterAt(cast, playingSeat, userSeat, ownCharacters)
+        ? createBenBot(config, askBen, builtIn, { signal: turn.signal }) : builtIn;
       const dummy = partnerOf(actorSeat);
       const action = turnState.phase === "contract-choice"
         ? { type: "chooseContract" as const, seat: actorSeat, ...chooseMiniBridgeContract(turnState.hands[actorSeat], turnState.hands[dummy], turnState.highCardPoints![actorSeat] + turnState.highCardPoints![dummy]) }
@@ -489,8 +492,9 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
           (action.type === "bid" || (action.type === "play" && !forcedCard(turnState)))) assistance.current.auto = true;
       if (result.ok) setGame((current) => current === turnState ? result.state : current);
     };
-    void decide();
-    return () => { cancelled = true; };
+    // A dropped turn ends with an error nobody needs to hear about.
+    decide().catch((error: unknown) => { if (!cancelled) throw error; });
+    return () => { cancelled = true; turn.abort(); };
   }, [frozen, game, playAgainstBots, botsFinishing, temporaryTrick, userSeat, biddingStyle, botSkill, botAggression, botEngine, customEngine, onlineBots, cast, ownCharacters]);
 
   const actor = game?.currentActor;

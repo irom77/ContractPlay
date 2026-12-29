@@ -48,7 +48,19 @@ describe("BEN transport", () => {
     expect(fetcher).toHaveBeenCalledTimes(3);
   });
 
-  it("counts a request the bot stopped waiting for as a failure", async () => {
+  it("counts a request that took too long as a failure", async () => {
+    const fetcher = vi.fn<typeof fetch>((_url, init) => new Promise((_resolve, reject) => { init!.signal!.addEventListener("abort", () => reject(new Error("aborted"))); }));
+    const ask = benTransport({ baseUrl: "https://app.example", fetcher, now: () => 0 });
+    for (let turn = 0; turn < 3; turn += 1) {
+      const waiting = new AbortController();
+      const answer = ask(request, waiting.signal).catch(() => "failed");
+      waiting.abort(new DOMException("Too slow", "TimeoutError"));
+      expect(await answer).toBe("failed");
+    }
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("doesn't hold a dropped turn against BEN", async () => {
     const fetcher = vi.fn<typeof fetch>((_url, init) => new Promise((_resolve, reject) => { init!.signal!.addEventListener("abort", () => reject(new Error("aborted"))); }));
     const ask = benTransport({ baseUrl: "https://app.example", fetcher, now: () => 0 });
     for (let turn = 0; turn < 3; turn += 1) {
@@ -57,7 +69,7 @@ describe("BEN transport", () => {
       waiting.abort();
       expect(await answer).toBe("failed");
     }
-    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher).toHaveBeenCalledTimes(3);
   });
 
   it("knows whether the site offers BEN", async () => {
@@ -74,7 +86,7 @@ describe("the custom bots' engine setting", () => {
     const onChange = vi.fn();
     const { rerender } = render(<CustomEngineField value="built-in" onChange={onChange} check={async () => true} />);
     const select = await screen.findByRole("combobox", { name: "Custom bots play with" }) as HTMLSelectElement;
-    expect([...select.options].map((option) => option.text)).toEqual(["Built-in", "BEN neural network (online, beta)"]);
+    expect([...select.options].map((option) => option.text)).toEqual(["Built-in", "BEN (beta)"]);
     expect(screen.queryByText(/over the internet/)).toBeNull();
     await userEvent.selectOptions(select, "ben");
     expect(onChange).toHaveBeenCalledWith("ben");

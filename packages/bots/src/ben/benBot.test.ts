@@ -80,6 +80,22 @@ describe("BEN bot", () => {
     await vi.advanceTimersByTimeAsync(1);
     expect(await answer).toBe("7notrump");
     expect(signal?.aborted).toBe(true);
+    expect(signal?.reason).toMatchObject({ name: "TimeoutError" });
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("drops a turn nobody wants any more, without asking the fallback", async () => {
+    vi.useFakeTimers();
+    const turn = new AbortController();
+    let given: AbortSignal | undefined;
+    const player = createBenBot(config, (_request, signal) => { given = signal; return new Promise(() => {}); }, fallback, { signal: turn.signal });
+    const dropped = [expect(player.chooseBid(hand, [], "north")).rejects.toBe("taken back"), expect(player.chooseCard(following)).rejects.toBe("taken back")];
+    turn.abort("taken back");
+    await Promise.all(dropped);
+    expect(given?.aborted).toBe(true);
+    expect(given?.reason).toBe("taken back");
+    expect(fallback.chooseBid).not.toHaveBeenCalled();
+    expect(fallback.chooseCard).not.toHaveBeenCalled();
     expect(vi.getTimerCount()).toBe(0);
   });
 });

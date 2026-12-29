@@ -19,6 +19,8 @@ export function benTransport({ baseUrl = serviceUrl(), fetcher = (...args) => fe
       failures = 0;
       return answer;
     } catch (error) {
+      // A turn the player dropped (by taking a card back, say) says nothing about BEN.
+      if (signal.aborted && (signal.reason as { name?: unknown } | undefined)?.name !== "TimeoutError") throw error;
       failures += 1;
       if (failures >= FAILURES) restUntil = now() + REST_MS;
       throw error;
@@ -52,8 +54,8 @@ export function CustomEngineField({ value, onChange, check = benAvailable }: { v
   if (!available) return null;
   return <>
     <label>Custom bots play with<select aria-label="Custom bots play with" value={value} onChange={(event) => onChange(event.target.value as CustomEngine)}>
-      <option value="built-in">Built-in</option><option value="ben">BEN neural network (online, beta)</option>
+      <option value="built-in">Built-in</option><option value="ben">BEN (beta)</option>
     </select></label>
-    {value === "ben" ? <p className="quiet-copy">BEN bids and plays for your custom bots over the internet. Call explanations and hints still come from the built-in bots, and so do the bots’ turns if BEN doesn’t answer.</p> : null}
+    {value === "ben" ? <p className="quiet-copy">BEN, a neural-network bridge engine, bids and plays for your custom bots over the internet. Call explanations and hints still come from the built-in bots, and so do the bots’ turns if BEN doesn’t answer.</p> : null}
   </>;
 }
