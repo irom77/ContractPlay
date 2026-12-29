@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status (2026-12-29): nothing is built in ContractPlay. A trial of BEN on the owner's PC is under way (Task 1). Tasks 2–6 wait for the owner's go-ahead after its result.** The plan was first written on 2026-11-27 and rewritten on 2026-12-29 against BEN 0.9.0.10 and ContractPlay 0.1.87.
+**Status (2026-12-29): nothing is built in ContractPlay. The trial of BEN on the owner's PC is finished and BEN clearly beat the solo Expert (Task 1). Tasks 2–6 wait for the owner's go-ahead.** The plan was first written on 2026-11-27 and rewritten on 2026-12-29 against BEN 0.9.0.10 and ContractPlay 0.1.87.
 
 **Goal:** Let solo players have BEN (the open-source neural-network bridge engine, `lorserker/ben`) play their custom bots, with the built-in bot taking over whenever BEN is slow, unreachable, or answers something illegal.
 
@@ -14,17 +14,32 @@
 
 ## What the trial has shown
 
-BEN 0.9.0.10 (commit `52ac053`) ran natively on the owner's PC (Core Ultra 7 155H, WSL2, no graphics card), limited to 4 processor threads. Measured on 2026-12-29:
+BEN 0.9.0.10 (commit `52ac053`) ran natively on the owner's PC (Core Ultra 7 155H, WSL2, no graphics card) on 2026-12-29.
+
+**Strength.** 160 boards, each at two tables with the sides swapped, BEN against the solo Expert on Simulation, both bidding SAYC:
 
 | | Result |
 |---|---|
-| Memory | 1.4 GB peak in the first two boards |
-| Disk | about 4.5 GB: 2.3 GB for BEN and its models, 2.0 GB of Python packages, plus .NET |
-| Start-up | 42 s the first time |
-| Time per bid | typically 0.7–1.4 s, slowest 4.0 s (19 bids) |
-| Time per card | typically under 0.4 s, slowest 2.4 s (95 cards) |
+| Match | BEN ahead by 2.32 IMPs a board, 95% interval 1.42 to 3.22 (371 IMPs in all) |
+| Boards | BEN won 85, lost 32, tied 43 |
+| Bidding alone, scored double dummy | BEN ahead by 1.03 IMPs a board (0.24 to 1.83) |
+| Tricks lost per hand as declarer | BEN 0.53, Expert 0.78 |
+| Tricks lost per hand in defence | BEN 0.72, Expert 0.85 (the intervals overlap) |
+| Illegal calls or cards from BEN | none |
 
-These times come from two boards. Replace them with the figures from the full match (Task 1). A rented VM is likely to be slower.
+BEN's opening leads were no better than the Expert's (0.28 and 0.24 tricks lost). Not tried: 2/1, BEN with a rule-bot or human partner, and part scores.
+
+**Cost.** Bidding and play each take one request at a time.
+
+| | 4 processor threads, one table | 8 threads, two tables at once |
+|---|---|---|
+| Bid: half within / 95% within / slowest | 0.3 s / 3.6 s / 20 s | 0.8 s / 4.1 s / 17 s |
+| Card: half within / 95% within / slowest | 0.3 s / 2.0 s / 14 s | 0.5 s / 2.0 s / 15 s |
+| Opening lead: half within / 95% within / slowest | 1.6 s / 6.0 s / 9 s | 1.4 s / 6.9 s / 14 s |
+| Over 8 s | 9 of 3,029 (0.3%) | 18 of 5,047 (0.4%) |
+| Peak memory | 2.0 GB | 2.4 GB |
+
+Start-up took 42 s the first time. Disk: about 4.5 GB. The PC's processor is fast, so a rented VM will probably be slower.
 
 ## Design decisions
 
@@ -91,9 +106,9 @@ BEN is installed in `~/ben-trial`, outside this repository. `match.mjs` there is
 
 - [x] Install BEN 0.9.0.10 without Docker and get a legal bid, lead and card from it.
 - [x] Play full boards against the built-in bots through the HTTP contract above.
-- [ ] Play 160 boards, each at two tables with the sides swapped: BEN against the solo Expert on Simulation, both bidding SAYC. Record IMPs per board with the 95% interval, the bidding and card-play losses of each side, peak memory, and the times per bid, lead and card.
-- [ ] Put the results in "What the trial has shown".
-- [ ] **Decide (owner):** go on to Task 2, or stop. Suggested bar: BEN is ahead with the whole 95% interval above zero, and 99% of its answers come within 8 s. If only its bidding or only its card play is better, consider using BEN for that part alone. BEN's authors publish a card-play-only image, `ben-cardbot`, that is about 150 MB instead of 2.1 GB; it was not tried.
+- [x] Play 160 boards, each at two tables with the sides swapped: BEN against the solo Expert on Simulation, both bidding SAYC. Record IMPs per board with the 95% interval, the bidding and card-play losses of each side, peak memory, and the times per bid, lead and card.
+- [x] Put the results in "What the trial has shown".
+- [ ] **Decide (owner):** go on to Task 2, or stop. Suggested bar: BEN is ahead with the whole 95% interval above zero, and 99% of its answers come within 8 s. Both were met. If only its bidding or only its card play is better, consider using BEN for that part alone. BEN's authors publish a card-play-only image, `ben-cardbot`, that is about 150 MB instead of 2.1 GB; it was not tried.
 - [ ] Measure the speed on the VM before paying for more than a month.
 - [ ] Remove `~/ben-trial` once the owner no longer needs it.
 
@@ -224,7 +239,7 @@ Earlier versions of this plan began by giving bots the dealer, vulnerability and
 
 ### Task 6: Hosting, runbook and docs
 
-**Hosting (proposed 2026-12-29, not ordered):** a small rented VM: 64-bit Intel/AMD, 2 or more processors, 4 GB of memory, 20 GB of disk. The full BEN image is Intel/AMD only. The Vektr64 box is not suitable: its 4 cores and 7.8 GB already serve the chess bot and other services, and it normally swaps.
+**Hosting (proposed 2026-12-29, not ordered):** a rented VM: 64-bit Intel/AMD, 4 processors, 20 GB of disk, and 8 GB of memory. 4 GB should also work for one BEN process, which peaked at 2.4 GB, but leaves little room. The full BEN image is Intel/AMD only. The Vektr64 box is not suitable: its 4 cores and 7.8 GB already serve the chess bot and other services, and it normally swaps.
 
 **Files:**
 - Create: `docs/ben-bot-service.md`
