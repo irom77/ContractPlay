@@ -1,7 +1,7 @@
 import { changeLimit, checkLimitVote } from "./rubber-limit.js";
 import { answerSwap, checkSwapProposal, proposeSwap } from "./partner-swap.js";
 import { cardId, explainableDefenders, SEATS, cleanName } from "@contractplay/core";
-import { BOT_AGREEMENTS } from "@contractplay/protocol";
+import { BEN_AGREEMENTS, BOT_AGREEMENTS } from "@contractplay/protocol";
 import { accept, refuse, seatOf, type Outcome, type TableEvent, type TableState } from "./state.js";
 import { answerClaim, claim, withdrawClaim } from "./claim.js";
 import { act, applyBotEvent, cancelHand, dealHand, deciderOf, invalidateHand, takeBack } from "./hand.js";
@@ -37,7 +37,7 @@ function applyEvent(state: TableState, event: TableEvent, random: () => number):
   switch (message.type) {
     case "sit": return sit(state, player, state.names[player] ?? "Player", message.seat, at);
     case "leave": return leave(state, player);
-    case "setBot": return setBot(state, player, message.seat, message.skill, message.character, message.custom);
+    case "setBot": return setBot(state, player, message.seat, message.skill, message.character, message.custom, message.ben);
     case "clearSeat": return clearSeat(state, player, message.seat);
     case "rename": return rename(state, player, message.name);
     case "deal": return dealHand(state, player, at, random);
@@ -79,7 +79,7 @@ function applyEvent(state: TableState, event: TableEvent, random: () => number):
       const responder = SEATS[(SEATS.indexOf(defender) + 2) % 4]!;
       const partner = state.seats[responder];
       const automated = partner.kind === "bot" || (partner.kind === "human" && partner.standIn);
-      return accept(state, { agreement: { asker: seat, defender, responder, ...(card && { card }), ...(automated ? { answer: BOT_AGREEMENTS } : {}) } });
+      return accept(state, { agreement: { asker: seat, defender, responder, ...(card && { card }), ...(automated ? { answer: partner.kind === "bot" && partner.ben ? BEN_AGREEMENTS : BOT_AGREEMENTS } : {}) } });
     }
     case "claim": return claim(state, player, message.tricks, at);
     case "answerClaim": return answerClaim(state, player, message.accept, message.claimId, at);

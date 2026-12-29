@@ -37,7 +37,7 @@ export function DealButton({ view, newRubber, className = "primary-button", send
 }
 
 /** Between hands, for anyone unseated, or opened from the game menu mid-hand (then read-only): the four seats with their controls, the totals, the last result, and Deal. */
-export function SeatingPanel({ view, own, totals, rubberSummary, rubberHand, scorecard, statusLine, backButton, copyNote, onCopy, onBackToTable, onOpenSettings, settingsDialog, callView, callControls, send }: {
+export function SeatingPanel({ view, own, totals, rubberSummary, rubberHand, scorecard, statusLine, backButton, copyNote, onCopy, onBackToTable, onOpenSettings, settingsDialog, callView, callControls, benOffered = false, send }: {
   view: TableViewData; totals: string;
   own: readonly OwnCharacter[];
   /** A rubber table's rubber, shown as its scoresheet, and the last hand's line on it. */
@@ -50,6 +50,8 @@ export function SeatingPanel({ view, own, totals, rubberSummary, rubberHand, sco
   settingsDialog: React.ReactNode;
   /** The table's voice call: who is in it, and the controls to join or leave. */
   callView: CallView; callControls: React.ReactNode;
+  /** The viewer may give a seat to the BEN engine. */
+  benOffered?: boolean;
   send(message: Outgoing): void;
 }) {
   // Each open seat's bot choice: a skill level for a table bot, or a named bot's id.
@@ -57,7 +59,7 @@ export function SeatingPanel({ view, own, totals, rubberSummary, rubberHand, sco
   const yourSeat = view.yourSeat;
   const betweenHands = !view.handInProgress;
   const botSelect = (value: string, onChange: (choice: string) => void, seated?: { value: string; name: string }) =>
-    <select aria-label="Bot" value={value} onChange={(event) => onChange(event.target.value)}>{onlineBotOptions(own, seated)}</select>;
+    <select aria-label="Bot" value={value} onChange={(event) => onChange(event.target.value)}>{onlineBotOptions(own, seated, benOffered || value === "ben")}</select>;
 
   const controls = (seat: Seat, info: SeatInfo): React.ReactNode => {
     if (!betweenHands) return null;
@@ -71,7 +73,7 @@ export function SeatingPanel({ view, own, totals, rubberSummary, rubberHand, sco
     if (info.kind === "bot") {
       if (!yourSeat) return null;
       const ownId = info.custom?.id && own.some((character) => !character.deleted && character.id === info.custom?.id) ? info.custom.id : undefined;
-      const choice = info.custom ? ownId ?? "seated" : botCharacter(info.character)?.id ?? info.skill;
+      const choice = info.ben ? "ben" : info.custom ? ownId ?? "seated" : botCharacter(info.character)?.id ?? info.skill;
       const seated = info.custom && !ownId ? { value: "seated", name: info.custom.name } : undefined;
       return <>
         {botSelect(choice, (selected) => send(setBotFor(seat, selected, own)), seated)}
@@ -128,6 +130,8 @@ export function SeatingPanel({ view, own, totals, rubberSummary, rubberHand, sco
               </div>;
             })}
           </div>
+          {seats.some((seat) => { const info = view.seats[seat]; return info.kind === "bot" && info.ben; })
+            ? <p className="quiet-copy">BEN is a neural-network bridge engine that plays over the internet. Call explanations and hints still come from the built-in bots, and an Expert takes BEN’s turn if it doesn’t answer.</p> : null}
           {view.handInProgress ? null : <DealButton view={view} newRubber={!!rubberSummary?.wonOn} className="primary-button online-deal" send={send} />}
         </div>
         {statusLine}
@@ -190,7 +194,8 @@ export function InvalidationControl({ state, onVote }: { state: NonNullable<Tabl
 }
 
 /** "Bot · Advanced" for a table bot; "Bold Bea · Advanced · Aggressive" for a named one. */
-function botOccupant(info: { skill: SkillLevel; character?: string | undefined; custom?: { name: string } | undefined }): string {
+function botOccupant(info: { skill: SkillLevel; character?: string | undefined; custom?: { name: string } | undefined; ben?: true | undefined }): string {
+  if (info.ben) return "BEN · Neural network (beta)";
   if (info.custom) return `${info.custom.name} · ${skillNames[info.skill]} · Player's character`;
   const character = botCharacter(info.character);
   return character ? `${character.name} · ${skillNames[character.skill]} · ${aggressionNames[character.aggression]}` : `${botName(info)} · ${skillNames[info.skill]}`;

@@ -1,5 +1,10 @@
 # Changes
 
+## 0.1.89 - 2026-12-29
+
+- Online tables are ready for BEN bots too. Once BEN is switched on, a signed-in player can give any bot seat to **BEN (beta)**, so you and a friend can play against two BEN bots, or each have one as partner. An Expert takes BEN's turn if it doesn't answer. MiniBridge tables, Auto play and stand-ins keep the built-in bots.
+- UI preview 65 shows a table with two BEN bots.
+
 ## 0.1.88 - 2026-12-29
 
 - Solo is ready for BEN, an open-source bridge engine that uses neural networks, to bid and play for your custom bots. It is not switched on yet: it needs a server of its own. Once it is, signed-in players will see **Custom bots play with** in solo **Settings** and the lobby's **Play** panel. Named characters keep their own bots, and the built-in bots take over any turn BEN doesn't answer.

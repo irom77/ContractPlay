@@ -1,10 +1,11 @@
 import { DurableObject } from "cloudflare:workers";
 import { MAX_MESSAGE_BYTES, MAX_SIGNAL_BYTES, PROTOCOL_VERSION, parseClientMessage } from "@contractplay/protocol";
 import type { CallClientMessage, CallEndReason, CallRefusal, ClientMessage, ServerMessage, TableMode, TableScoring, TableStyle, TableSummary } from "@contractplay/protocol";
-import { botCharacter, SEATS, summarizeRubber, type Aggression, type Seat } from "@contractplay/core";
+import { botCharacter, SEATS, summarizeRubber, type Aggression, type GameAction, type Seat } from "@contractplay/core";
 import { BENCHMARK_ENGINE_VERSION, type BenchmarkTableAssignment } from "@contractplay/benchmark";
 import { BenchmarkStore } from "./benchmark-store.js";
-import { activeTable, BOT_PAUSE_MS, botToAct, botWake, chooseBotAction, dealBotSessionHand, dealsNow, createTable, isReplayHand, nextWake, observerViewFor, reduce, replayVulnerability, seatSessionBots, sessionWeights, summaryOf, viewFor } from "@contractplay/table";
+import { benRest } from "@contractplay/bots";
+import { activeTable, benToAct, BOT_PAUSE_MS, botToAct, botWake, chooseBotAction, dealBotSessionHand, dealsNow, createTable, isReplayHand, nextWake, observerViewFor, reduce, replayVulnerability, seatSessionBots, sessionWeights, summaryOf, viewFor } from "@contractplay/table";
 import type { Outcome, PlayerId, TableEvent, TableState } from "@contractplay/table";
 import { lobbyOf } from "./lobby-object.js";
 import { AuthStore } from "./auth-store.js";
@@ -13,6 +14,7 @@ import type { Account } from "./auth-store.js";
 import { PlayerRatingStore } from "./player-rating-store.js";
 import type { PlayerSessionOutcome } from "./player-ratings.js";
 import { hash } from "./auth.js";
+import { askBen, BEN_REQUESTS_PER_HOUR } from "./ben.js";
 import { callsOpenTo, callStop, CallUsageStore, mayCall } from "./call-usage.js";
 import { CALL_JOINS_PER_HOUR, callSeat, publicCallId, RENEW_AFTER_MS, rosterOf, SIGNAL_WINDOW_MS, SIGNALS_PER_WINDOW, WindowLimit, type CallPlace } from "./table-call.js";
 import { issueRelay, RELAY_RENEW_MS, RELAY_TTL_MS, revokeRelay } from "./turn.js";
@@ -110,6 +112,9 @@ export class TableObject extends DurableObject<Env> {
   private joins = 0;
   /** When to try again to cancel leftover relay passwords; undefined while there are none. */
   private relayRetryAt: number | undefined;
+  /** The turn BEN is thinking about, so it can be dropped once the table has moved on. */
+  private benTurn: { revision: number; dropped: AbortController } | undefined;
+  private readonly benRest = benRest();
   private readonly signals = new WindowLimit(SIGNALS_PER_WINDOW, SIGNAL_WINDOW_MS);
 
   /** Creates the table; undefined when one already exists under this id. */
@@ -274,6 +279,7 @@ export class TableObject extends DurableObject<Env> {
       return send(ws, { type: "view", view: await this.view(state, me.player) });
     }
     if (state.benchmark) return send(ws, { type: "refused", reason: "not-allowed", view: await this.view(state, me.player) });
+    if (parsed.type === "setBot" && parsed.ben && !(this.env.BEN_API_URL && attachmentOf(ws)?.account)) return send(ws, { type: "refused", reason: "not-allowed", view: await this.view(state, me.player) });
     const out = await this.dispatch({ type: "message", player: me.player, message: parsed, at: Date.now() });
     if (out.refused) send(ws, { type: "refused", reason: out.refused, view: await this.view(out.state, me.player) });
   }
@@ -315,14 +321,40 @@ export class TableObject extends DurableObject<Env> {
         return;
       }
       if (active && botToAct(active) !== undefined && due !== undefined && Date.now() >= due) {
-        const action = await chooseBotAction(active);
-        if (action) await this.dispatch({ type: "bot", revision: active.revision, action, at: Date.now() });
+        const action = await this.botAction(active);
+        // The table may have gone while BEN was thinking.
+        if (action && await this.load()) await this.dispatch({ type: "bot", revision: active.revision, action, at: Date.now() });
       }
       if (await this.load()) await this.dispatch({ type: "tick", at: Date.now() });
     }
     // the only place the bot-pause floor applies: a wake still in the past here (a refused or
     // undecided bot action) must not fire the alarm again at once
     await this.arm(await this.load(), BOT_PAUSE_MS);
+  }
+
+  /**
+   * What the bot to act does. BEN answers over the network, so the table can change meanwhile: the action then no longer
+   * fits its revision and is ignored, and undefined means the turn was dropped.
+   */
+  private async botAction(state: TableState): Promise<GameAction | undefined> {
+    const owner = benToAct(state);
+    if (owner === undefined || !this.env.BEN_API_URL) return chooseBotAction(state);
+    const dropped = new AbortController();
+    this.benTurn = { revision: state.revision, dropped };
+    const ask = this.benRest(async ({ endpoint, params }, signal) => {
+      if (!await new AuthStore(this.env.DB).admitAuthAttempt(await hash(`ben-table:${owner}`), Date.now(), HOUR_MS, BEN_REQUESTS_PER_HOUR)) throw new Error("Too many BEN requests");
+      const answer = await askBen(this.env, endpoint, new URLSearchParams(params), signal);
+      if (!answer) throw new Error("BEN failed");
+      return answer;
+    });
+    try {
+      return await chooseBotAction(state, { ask, signal: dropped.signal });
+    } catch (error) {
+      if (dropped.signal.aborted) return undefined;
+      throw error;
+    } finally {
+      this.benTurn = undefined;
+    }
   }
 
   private openSockets(): WebSocket[] {
@@ -498,6 +530,7 @@ export class TableObject extends DurableObject<Env> {
     const completedRubber = event.type === "message" && event.message.type === "deal" && out.state.handNumber > state.handNumber
       ? this.completedRubberOutcomes(state) : [];
     await this.save(out.state, completedRubber);
+    if (this.benTurn && activeTable(out.state).revision !== this.benTurn.revision) this.benTurn.dropped.abort();
     if (completedRubber.length) await this.processPendingPlayerResults();
     await this.reportFinishedSessionHand(out.state);
     await this.broadcast(out.state);

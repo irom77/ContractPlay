@@ -1,11 +1,8 @@
 import { authenticatedAccount, authRequestAllowed, hash } from "./auth.js";
 import { AuthStore } from "./auth-store.js";
+import { askBen, BEN_REQUESTS_PER_HOUR } from "./ben.js";
 
 const HOUR = 3_600_000;
-/** About 30 solo hands with three BEN bots. */
-export const BEN_REQUESTS_PER_HOUR = 1500;
-/** Shorter than the bot's own wait (`BEN_TIMEOUT_MS`), so the page hears of the failure instead of giving up first. */
-const BEN_WAIT_MS = 7000;
 /** The longest real value, an auction, is well under this. */
 const MAX_VALUE = 400;
 const PATH = "/api/bots/ben";
@@ -14,7 +11,7 @@ const PARAMS = ["hand", "dummy", "seat", "dealer", "vul", "ctx", "played", "ourS
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
 /**
- * BEN, the neural-network engine a solo player can give their custom bots. It runs as a service of its own
+ * BEN, the neural-network engine a solo player can give their custom bots (online tables ask it themselves). It runs as a service of its own
  * (`docs/ben-bot-service.md`); this passes on what a bot can see, and never who is asking. `GET /api/bots/ben` says
  * whether it is set up, and `GET /api/bots/ben/{bid|lead|play}` asks it.
  */
@@ -35,21 +32,9 @@ export async function benRoute(request: Request, env: Env): Promise<Response> {
       if (values[0] !== undefined) query.set(name, values[0]);
     }
     if (!await new AuthStore(env.DB).admitAuthAttempt(await hash(`ben:${account.id}`), Date.now(), HOUR, BEN_REQUESTS_PER_HOUR)) return json({ error: "too-many-requests" }, 429);
-    const answer = await askBen(`${env.BEN_API_URL}/${endpoint}?${query}`, env.BEN_API_KEY);
+    const answer = await askBen(env, endpoint, query);
     return answer ? json(answer) : json({ error: "ben-failed" }, 502);
   } catch {
     return json({ error: "unavailable" }, 503);
   }
-}
-
-/** BEN's call, card or message, or undefined for anything else. */
-async function askBen(url: string, key = ""): Promise<Record<string, string> | undefined> {
-  try {
-    const response = await fetch(url, { headers: { "X-ContractPlay-Key": key }, redirect: "manual", signal: AbortSignal.timeout(BEN_WAIT_MS) });
-    if (!response.ok) return undefined;
-    const body = await response.json<Record<string, unknown> | null>();
-    if (!body || body.error !== undefined) return undefined;
-    for (const field of ["bid", "card", "message"]) if (typeof body[field] === "string") return { [field]: body[field] };
-  } catch { /* unreachable, too slow, or not JSON */ }
-  return undefined;
 }

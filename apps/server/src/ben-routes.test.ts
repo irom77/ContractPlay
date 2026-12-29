@@ -5,7 +5,7 @@ import limitsMigration from "../migrations/0002_auth_rate_limits.sql?raw";
 import worker from "./index.js";
 import { hash } from "./auth.js";
 import { AuthStore } from "./auth-store.js";
-import { BEN_REQUESTS_PER_HOUR } from "./ben-routes.js";
+import { BEN_REQUESTS_PER_HOUR } from "./ben.js";
 
 const origin = "https://bridge.example";
 const settings = { ...env, AUTH_PUBLIC_ORIGIN: origin, BEN_API_URL: "https://ben.example", BEN_API_KEY: "ben-key" };

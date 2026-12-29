@@ -6,17 +6,18 @@ import type { ReactElement } from "react";
 export const seatNames: Record<Seat, string> = { north: "North", east: "East", south: "South", west: "West" };
 export const aggressionNames: Record<Aggression, string> = { conservative: "Conservative", normal: "Normal", aggressive: "Aggressive" };
 export const skillNames: Record<SkillLevel, string> = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced", expert: "Expert" };
-/** A bot seat's name: its own character, named bot, or "Bot". */
-export const botName = (info: { character?: string | undefined; custom?: { name: string } | undefined }): string =>
-  info.custom?.name ?? botCharacter(info.character)?.name ?? "Bot";
+/** A bot seat's name: its own character, named bot, BEN, or "Bot". */
+export const botName = (info: { character?: string | undefined; custom?: { name: string } | undefined; ben?: true | undefined }): string =>
+  info.ben ? "BEN" : info.custom?.name ?? botCharacter(info.character)?.name ?? "Bot";
 /**
  * The choices for an online table's bot seat: a plain bot of each skill, playing at the table's aggressiveness, then the
- * named bots at their own. Values are skill levels and character ids, which never collide.
+ * named bots at their own, and the BEN engine where it can be had. Values are skill levels, character ids and "ben", which never collide.
  */
-export function onlineBotOptions(own: readonly OwnCharacter[], seated?: { value: string; name: string }) {
+export function onlineBotOptions(own: readonly OwnCharacter[], seated?: { value: string; name: string }, ben = false) {
   return <>
     {seated ? <option value={seated.value} disabled>{seated.name}</option> : null}
     <optgroup label="Table bot">{(Object.keys(skillNames) as SkillLevel[]).map((skill) => <option key={skill} value={skill}>{skillNames[skill]}</option>)}</optgroup>
+    {ben ? <optgroup label="Neural network"><option value="ben">BEN (beta)</option></optgroup> : null}
     <optgroup label="Named bots">{BOT_CHARACTERS.map((character) =>
       <option key={character.id} value={character.id}>{character.name} · {skillNames[character.skill]} · {aggressionNames[character.aggression]}</option>)}</optgroup>
     {own.length ? <optgroup label="Your characters">{own.filter((character) => !character.deleted).map((character) =>
@@ -24,7 +25,8 @@ export function onlineBotOptions(own: readonly OwnCharacter[], seated?: { value:
   </>;
 }
 /** The setBot message for a choice from the online bot picker. */
-export function setBotFor(seat: Seat, choice: string, own: readonly OwnCharacter[] = []): { type: "setBot"; seat: Seat; skill: SkillLevel; character?: string; custom?: CustomBot } {
+export function setBotFor(seat: Seat, choice: string, own: readonly OwnCharacter[] = []): { type: "setBot"; seat: Seat; skill: SkillLevel; character?: string; custom?: CustomBot; ben?: true } {
+  if (choice === "ben") return { type: "setBot", seat, skill: "expert", ben: true };
   const ownCharacter = own.find((character) => !character.deleted && character.id === choice);
   if (ownCharacter) return { type: "setBot", seat, skill: ownCharacter.skill,
     custom: { id: ownCharacter.id, name: ownCharacter.name, skill: ownCharacter.skill, traits: { ...ownCharacter.traits } } };

@@ -1,6 +1,6 @@
 # Running the BEN service
 
-BEN ([`lorserker/ben`](https://github.com/lorserker/ben)) is an open-source bridge engine that uses neural networks. Solo players can choose it for their custom bots once this service runs and ContractPlay knows its address. **It is not hosted yet.** The commands below have not been run on a rented server. On 2026-12-29 BEN ran without Docker on a PC, with ContractPlay on the same machine, and the Caddy configuration was tested there without a certificate: it refused requests without the right key. The Docker command has not been tested. Background, results and BEN's HTTP contract are in the [plan](superpowers/plans/2026-11-27-ben-bot-engine.md).
+BEN ([`lorserker/ben`](https://github.com/lorserker/ben)) is an open-source bridge engine that uses neural networks. Signed-in players can choose it for their custom bots in solo, and for bot seats at online tables, once this service runs and ContractPlay knows its address. **It is not hosted yet.** The commands below have not been run on a rented server. On 2026-12-29 BEN ran without Docker on a PC, with ContractPlay on the same machine, and the Caddy configuration was tested there without a certificate: it refused requests without the right key. The Docker command has not been tested. Background, results and BEN's HTTP contract are in the [plan](superpowers/plans/2026-11-27-ben-bot-engine.md).
 
 BEN is under GPL-3.0. Run it unmodified, as a separate service. ContractPlay does not include or distribute it.
 
@@ -64,9 +64,9 @@ pnpm --filter @contractplay/server exec wrangler secret put BEN_API_KEY
 pnpm --filter @contractplay/server exec wrangler secret put BEN_API_URL
 ```
 
-`BEN_API_URL` is `https://ben.example.com`, without a slash at the end. Set it last: it is what makes the setting appear. Then sign in, choose **BEN (beta)** under **Custom bots play with**, and play a hand.
+`BEN_API_URL` is `https://ben.example.com`, without a slash at the end. Set it last: it is what makes the setting appear. Then sign in, choose **BEN (beta)** under **Custom bots play with**, and play a hand. At an online table, choose **BEN (beta)** for a bot seat.
 
-If BEN is slow or down, the built-in bots play those turns, and after two failures in a row the page leaves BEN alone for a minute. Players see no error, so check the service itself now and then.
+If BEN is slow or down, the built-in bots play those turns, and after two failures in a row the page (or the online table) leaves BEN alone for a minute. Players see no error, so check the service itself now and then.
 
 For local development, put both values in the git-ignored `apps/server/.dev.vars`.
 

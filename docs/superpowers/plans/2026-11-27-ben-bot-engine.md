@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status (2026-12-29): built in 0.1.88 and hidden until a BEN server is connected. BEN clearly beat the solo Expert in the trial (Task 1). Next: the owner rents a server and follows [Running the BEN service](../../ben-bot-service.md).** The plan was first written on 2026-11-27 and rewritten on 2026-12-29 against BEN 0.9.0.10 and ContractPlay 0.1.87.
+**Status (2026-12-29): built in 0.1.88 for solo and 0.1.89 for online tables, and hidden until a BEN server is connected. BEN clearly beat the solo Expert in the trial (Task 1). Next: the owner rents a server and follows [Running the BEN service](../../ben-bot-service.md).** The plan was first written on 2026-11-27 and rewritten on 2026-12-29 against BEN 0.9.0.10 and ContractPlay 0.1.87.
 
 **Goal:** Let solo players have BEN (the open-source neural-network bridge engine, `lorserker/ben`) play their custom bots, with the built-in bot taking over whenever BEN is slow, unreachable, or answers something illegal.
 
@@ -263,12 +263,20 @@ Earlier versions of this plan began by giving bots the dealer, vulnerability and
 - [x] **Step 3: Run** `pnpm test`. Expected: PASS. README screenshots do not change: the bidding and play mocks don't show the setting.
 - [x] **Step 4: Commit**: `git commit -m "Document running the BEN engine service"`.
 
+## Online tables (0.1.89)
+
+- **A bot seat can be BEN.** The seat picker lists **BEN (beta)**; the seat is stored as an Expert bot with `ben: { owner }`, and views say only `ben: true`. An older page shows it as an Expert bot, so the protocol version stays.
+- **Only a signed-in player can seat BEN**, where `BEN_API_URL` is set, and not in MiniBridge. Anyone at the table then plays with it. Requests are counted for the player who seated it (`ben-table:<player>`), 1,500 an hour, apart from their solo allowance.
+- **The table's Durable Object asks BEN itself**, on the bot's own turn. The fetch lets other events in, so the answer is applied only if the table's revision is unchanged. A take-back or an abandoned hand drops the request at once.
+- **An Expert takes over** when BEN fails, answers something illegal or takes more than 8 seconds. After two failures in a row the table leaves BEN alone for a minute (`benRest`, shared with solo).
+- **Auto play, stand-ins and the bot that replaces a leaver stay built-in.** Dummy goes with declarer, as in solo. Benchmark tables cannot seat BEN.
+- Not tried: BEN as a person's partner, and several tables asking one BEN at once.
+
 ## Open questions
 
 - In a rubber, BEN bids as if each deal stood alone: the contract above has no way to tell it about a part score.
 
 ## Follow-ups (not in this plan)
 
-- BEN at online tables: `chooseBotAction` in `packages/table/src/hand.ts` runs in the Table Durable Object, which can call BEN directly with the secrets. The turn timer (`BOT_PAUSE_MS`) must allow BEN's latency.
 - A BEN benchmark profile: `packages/benchmark` profiles are tied to `BOT_CHARACTERS` and need an engine field and a new `engineVersion` (for example `ben-0.9.0.10`).
 - Showing BEN's own `explanation` of a bid in the call explanations.

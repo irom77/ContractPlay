@@ -642,6 +642,12 @@ const expectations: Record<string, () => Promise<void> | void> = {
     const dialog = screen.getByRole("dialog", { name: "Settings" });
     expect((await within(dialog).findByRole("combobox", { name: "Custom bots play with" }) as HTMLSelectElement).value).toBe("ben");
     expect(within(dialog).getByText(/^BEN, a neural-network bridge engine, bids and plays for your custom bots/)).toBeTruthy();
+  },
+  "seating-ben": async () => {
+    const west = within(screen.getByRole("group", { name: "West seat" }));
+    expect(west.getByText("BEN · Neural network (beta)")).toBeTruthy();
+    expect((west.getByLabelText("Bot") as HTMLSelectElement).value).toBe("ben");
+    expect((screen.getByRole("button", { name: "Deal" }) as HTMLButtonElement).disabled).toBe(false);
   }
 };
 

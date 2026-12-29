@@ -8,6 +8,28 @@ export type BenTransport = (request: BenRequest, signal: AbortSignal) => Promise
 /** The longest a bot waits for BEN before the fallback takes the turn. */
 export const BEN_TIMEOUT_MS = 8000;
 
+/** Failures in a row before BEN is left alone, and for how long: a dead service must not slow down every turn. */
+const FAILURES = 2, REST_MS = 60_000;
+
+/** Leaves BEN alone for a minute after two failures in a row. Every connection wrapped by one result shares its count. */
+export function benRest(now: () => number = Date.now): (ask: BenTransport) => BenTransport {
+  let failures = 0, restUntil = 0;
+  return (ask) => async (request, signal) => {
+    if (now() < restUntil) throw new Error("BEN is resting");
+    try {
+      const answer = await ask(request, signal);
+      failures = 0;
+      return answer;
+    } catch (error) {
+      // A dropped turn (a card taken back, say) says nothing about BEN.
+      if (signal.aborted && (signal.reason as { name?: unknown } | undefined)?.name !== "TimeoutError") throw error;
+      failures += 1;
+      if (failures >= FAILURES) restUntil = now() + REST_MS;
+      throw error;
+    }
+  };
+}
+
 /**
  * A bot whose calls and cards come from BEN. `fallback` takes any turn BEN doesn't answer in time, or answers with
  * something that isn't a legal call or card. Of `config`, BEN itself follows only the bidding style.

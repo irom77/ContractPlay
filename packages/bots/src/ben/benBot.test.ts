@@ -1,6 +1,6 @@
 import { type Card, type Hand, type PlayContext, type Suit } from "@contractplay/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { BEN_TIMEOUT_MS, createBenBot, type BenTransport } from "./benBot.js";
+import { BEN_TIMEOUT_MS, benRest, createBenBot, type BenTransport } from "./benBot.js";
 
 const suitNames: Readonly<Record<string, Suit>> = { S: "spades", H: "hearts", D: "diamonds", C: "clubs" };
 const cards = (text: string): Hand => text.split(" ").map((value) => ({ suit: suitNames[value[0]!]!, rank: value[1]! }) as Card);
@@ -97,5 +97,20 @@ describe("BEN bot", () => {
     expect(fallback.chooseBid).not.toHaveBeenCalled();
     expect(fallback.chooseCard).not.toHaveBeenCalled();
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("resting BEN after failures", () => {
+  const request = { endpoint: "bid", params: {} } as const;
+  it("shares one rest between every connection it wraps", async () => {
+    let now = 0;
+    const rest = benRest(() => now), failing = vi.fn<BenTransport>(async () => { throw new Error("offline"); }), working = vi.fn<BenTransport>(async () => ({ bid: "P" }));
+    const live = new AbortController().signal;
+    await expect(rest(failing)(request, live)).rejects.toThrow("offline");
+    await expect(rest(failing)(request, live)).rejects.toThrow("offline");
+    await expect(rest(working)(request, live)).rejects.toThrow("resting");
+    expect(working).not.toHaveBeenCalled();
+    now = 60_000;
+    expect(await rest(working)(request, live)).toEqual({ bid: "P" });
   });
 });

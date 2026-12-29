@@ -1,31 +1,17 @@
 import { useEffect, useState } from "react";
-import type { BenTransport } from "@contractplay/bots";
+import { benRest, type BenTransport } from "@contractplay/bots";
 import { serviceUrl } from "./online/connection.js";
 import type { CustomEngine } from "./soloSetup.js";
-
-/** Failures in a row before BEN is left alone, and for how long: a dead service must not slow down every turn. */
-const FAILURES = 2, REST_MS = 60_000;
 
 /** Asks BEN through this site's server. Keep one for the whole page: it remembers whether BEN has been failing. */
 export function benTransport({ baseUrl = serviceUrl(), fetcher = (...args) => fetch(...args), now = Date.now }: {
   baseUrl?: string | undefined; fetcher?: typeof fetch; now?: () => number } = {}): BenTransport {
-  let failures = 0, restUntil = 0;
-  return async ({ endpoint, params }, signal) => {
-    if (baseUrl === undefined || now() < restUntil) throw new Error("BEN is resting");
-    try {
-      const response = await fetcher(`${baseUrl}/api/bots/ben/${endpoint}?${new URLSearchParams(params)}`, { credentials: "same-origin", signal });
-      if (!response.ok) throw new Error(`BEN answered ${response.status}`);
-      const answer: unknown = await response.json();
-      failures = 0;
-      return answer;
-    } catch (error) {
-      // A turn the player dropped (by taking a card back, say) says nothing about BEN.
-      if (signal.aborted && (signal.reason as { name?: unknown } | undefined)?.name !== "TimeoutError") throw error;
-      failures += 1;
-      if (failures >= FAILURES) restUntil = now() + REST_MS;
-      throw error;
-    }
-  };
+  return benRest(now)(async ({ endpoint, params }, signal) => {
+    if (baseUrl === undefined) throw new Error("No server to ask BEN through");
+    const response = await fetcher(`${baseUrl}/api/bots/ben/${endpoint}?${new URLSearchParams(params)}`, { credentials: "same-origin", signal });
+    if (!response.ok) throw new Error(`BEN answered ${response.status}`);
+    return await response.json() as unknown;
+  });
 }
 
 /** The page's own connection to BEN. */

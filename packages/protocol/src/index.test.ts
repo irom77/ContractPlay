@@ -86,6 +86,9 @@ describe("parseClientMessage", () => {
     expect(parse({ type: "setBot", seat: "east", skill: "beginner", character: 7 })).toBeUndefined();
     // A named bot plays at its own skill, whatever skill was sent.
     expect(parse({ type: "setBot", seat: "east", skill: "beginner", character: "kim" })).toEqual({ type: "setBot", seat: "east", skill: "expert", character: "kim" });
+    // BEN is a choice of its own, always backed by an Expert.
+    expect(parse({ type: "setBot", seat: "east", skill: "beginner", ben: true })).toEqual({ type: "setBot", seat: "east", skill: "expert", ben: true });
+    for (const wrong of [{ ben: false }, { ben: "yes" }, { ben: true, character: "kim" }]) expect(parse({ type: "setBot", seat: "east", skill: "expert", ...wrong })).toBeUndefined();
     expect(parse({ type: "hello", version: "1", secret, name: "Ann" })).toBeUndefined();
     expect(parse({ type: "hello", version: 1, secret, name: 7 })).toBeUndefined();
     expect(parse({ type: "act", handNumber: "1", revision: 1, action: { type: "bid", seat: "north", bid: "pass" } })).toBeUndefined();

@@ -7,7 +7,9 @@ export type PlayerId = string;
 export type SeatState =
   | { kind: "empty" }
   /** `character`: a named bot, playing at its own skill and aggressiveness rather than the table's. */
-  | { kind: "bot"; skill: SkillLevel; character?: string; custom?: { id: string; name: string; traits: BotTraits; owner: PlayerId } }
+  | { kind: "bot"; skill: SkillLevel; character?: string; custom?: { id: string; name: string; traits: BotTraits; owner: PlayerId };
+      /** BEN plays this seat, asked for by `owner`, whose requests are counted. */
+      ben?: { owner: PlayerId } }
   | { kind: "human"; player: PlayerId; name: string; since: number; standIn?: SkillLevel;
       /** The stand-in was asked for by the player (Auto play) and lasts only until the hand ends. */
       autoPlay?: true; hints?: boolean };

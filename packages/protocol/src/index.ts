@@ -21,7 +21,9 @@ export const REPLAY_FREQUENCY = 4;
 export type SeatInfo =
   | { kind: "empty" }
   /** `character`: a named bot from the cast, playing at its own skill and aggressiveness rather than the table's. */
-  | { kind: "bot"; skill: SkillLevel; character?: string; custom?: { id?: string; name: string; traits: BotTraits } }
+  | { kind: "bot"; skill: SkillLevel; character?: string; custom?: { id?: string; name: string; traits: BotTraits };
+    /** BEN, the neural-network engine, plays this seat; `skill` is that of the built-in bot that takes over when BEN doesn't answer. */
+    ben?: true }
   | { kind: "human"; name: string; away: boolean; standIn?: SkillLevel;
     /** The player asked a bot to play their cards for the rest of this hand; they get the seat back when it ends. */
     autoPlay?: true; hints?: true };
@@ -36,6 +38,7 @@ export type LobbyTable = TableSummary & { youHost?: true };
 export type PublicGame = Pick<GameState, "phase" | "mode" | "highCardPoints" | "dealer" | "vulnerability" | "currentActor" | "auction" | "contract" | "hands" | "currentTrick" | "completedTricks" | "score" | "trickLeader" | "claim">;
 
 export const BOT_AGREEMENTS = "No fixed lead or signal agreements. Bots choose leads by hand and playing style. Their spots do not promise attitude, count or suit preference.";
+export const BEN_AGREEMENTS = "BEN is a neural network. It learned its leads and spot cards from examples, and has no agreements it can explain.";
 export type AgreementRequest = { asker: Seat; defender: Seat; responder: Seat; card?: Card; answer?: string };
 
 export type TableView = TableSummary & {
@@ -100,8 +103,8 @@ export type ClientMessage =
   // expectedPlayerId only guards a captured account against a changed cookie; the server verifies identity.
   | { type: "hello"; version: number; secret?: string; expectedPlayerId?: string; observer?: true; name: string }
   | { type: "sit"; seat: Seat } | { type: "leave" } | { type: "refresh" }
-  /** With `character` or `custom`, the seat gets that bot and its skill (the sent `skill` is ignored). */
-  | { type: "setBot"; seat: Seat; skill: SkillLevel; character?: string; custom?: CustomBot }
+  /** With `character` or `custom`, the seat gets that bot and its skill (the sent `skill` is ignored). `ben` seats the BEN engine instead. */
+  | { type: "setBot"; seat: Seat; skill: SkillLevel; character?: string; custom?: CustomBot; ben?: true }
   | { type: "clearSeat"; seat: Seat }
   | { type: "deal" }
   | { type: "act"; handNumber: number; revision: number; action: GameAction }
@@ -189,6 +192,7 @@ export function parseClientMessage(raw: string): ClientMessage | undefined {
     case "setBot": {
       const seat = seatOf(data.seat), skill = skillOf(data.skill);
       if (!seat || !skill) return undefined;
+      if (data.ben !== undefined) return data.ben === true && data.character === undefined && data.custom === undefined ? { type: "setBot", seat, skill: "expert", ben: true } : undefined;
       if (data.custom !== undefined) {
         if (data.character !== undefined || !isRecord(data.custom) || !isOwnCharacterId(data.custom.id)) return undefined;
         const name = cleanName(data.custom.name, MAX_CHARACTER_NAME), customSkill = skillOf(data.custom.skill);

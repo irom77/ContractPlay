@@ -42,15 +42,15 @@ export function seatSessionBots(state: TableState, characters: Readonly<Record<S
   return accept(state, { seats });
 }
 
-/** Seats a bot of this skill, or with `character` that named bot at its own skill. */
-export function setBot(state: TableState, player: PlayerId, seat: Seat, skill: SkillLevel, character?: string, custom?: CustomBot): Outcome {
+/** Seats a bot of this skill, or with `character` that named bot at its own skill, or with `ben` the BEN engine (which needs an auction, so not in MiniBridge). */
+export function setBot(state: TableState, player: PlayerId, seat: Seat, skill: SkillLevel, character?: string, custom?: CustomBot, ben?: true): Outcome {
   if (!seatOf(state, player)) return refuse(state, "not-seated");
   if (!betweenHands(state)) return refuse(state, "hand-in-progress");
   if (state.seats[seat].kind === "human") return refuse(state, "not-allowed");
   const named = character === undefined ? undefined : botCharacter(character);
   if (character !== undefined && !named) return refuse(state, "not-allowed");
-  if (custom && character) return refuse(state, "not-allowed");
-  const bot = custom
+  if ((custom && character) || (ben && (custom || character || state.mode === "minibridge"))) return refuse(state, "not-allowed");
+  const bot = ben ? { kind: "bot" as const, skill: "expert" as const, ben: { owner: player } } : custom
     ? { kind: "bot" as const, skill: custom.skill, custom: { id: custom.id, name: custom.name, traits: { ...custom.traits }, owner: player } }
     : named ? { kind: "bot" as const, skill: named.skill, character: named.id } : { kind: "bot" as const, skill };
   return accept(state, { seats: withSeat(state, seat, bot) });

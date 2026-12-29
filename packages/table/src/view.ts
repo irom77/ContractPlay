@@ -11,9 +11,10 @@ const seatInfo = (state: TableState, s: SeatState, viewer?: PlayerId): SeatInfo 
   if (s.kind === "human") return { kind: "human", name: s.name, away: state.awaySince[s.player] !== undefined,
     ...(viewer !== undefined && s.hints && !s.standIn ? { hints: true as const } : {}),
     ...(s.standIn ? { standIn: s.standIn } : {}), ...(s.autoPlay ? { autoPlay: true as const } : {}) };
-  if (s.kind === "bot" && s.custom) return { kind: "bot", skill: s.skill, custom: { name: s.custom.name, traits: s.custom.traits,
-    ...(s.custom.owner === viewer ? { id: s.custom.id } : {}) } };
-  return s;
+  if (s.kind === "empty") return s;
+  // Who chose a bot stays with the table: only the owner of a custom bot learns that it is theirs.
+  return { kind: "bot", skill: s.skill, ...(s.character ? { character: s.character } : {}), ...(s.ben ? { ben: true as const } : {}),
+    ...(s.custom ? { custom: { name: s.custom.name, traits: s.custom.traits, ...(s.custom.owner === viewer ? { id: s.custom.id } : {}) } } : {}) };
 };
 
 const seatsFor = (state: TableState, viewer?: PlayerId): Record<Seat, SeatInfo> =>

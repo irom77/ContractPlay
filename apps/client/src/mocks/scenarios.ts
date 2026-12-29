@@ -143,6 +143,8 @@ export type PreviewData =
       /** The remembered solo setup the Play panel shows, and whether every panel starts open. */
       soloSetup?: Partial<SoloSetup>; expanded?: true }
   | { kind: "table"; viewerName: string; view: TableView; previousView?: TableView; respond?: (message: Exclude<ClientMessage, { type: "hello" } | CallClientMessage>) => TableView; hints?: boolean; menuOpen?: boolean; settingsOpen?: boolean; rubberOpen?: boolean; initialQueued?: QueuedCard; selectedCall?: Bid; ownCharacters?: readonly OwnCharacter[]; observer?: true;
+      /** The site offers the BEN engine. */
+      benOffered?: true;
       /** The table's voice call as you find it, and whether its menu is open. */
       voice?: PreviewVoice; callMenuOpen?: true }
   | { kind: "auth"; sent: boolean }
@@ -693,6 +695,14 @@ const laterScreens: readonly PreviewScreen[] = [
   {
     id: "solo-settings-ben", title: "Solo: BEN bots", detail: "Settings where the site offers BEN, a neural-network bridge engine: Custom bots play with chooses it for every custom bot, while named characters keep their own bots. Nothing is asked of BEN here.",
     build: () => ({ ...solo(soloGame(8, moment(["north", "south"], 2)), { userSeat: "north", dialog: "settings", benOffered: true }), soloSetup: { botSkill: "expert", botEngine: "sim", customEngine: "ben" } })
+  },
+  {
+    id: "seating-ben", title: "Seating with BEN bots", detail: "Two friends, Alex at South and Maria at North, against two BEN bots, on a site that offers BEN. Each bot seat's picker lists BEN (beta) under Neural network. Nothing is asked of BEN here.",
+    build: () => {
+      const people: People = { south: "Alex", north: "Maria" };
+      const state = (["east", "west"] as const).reduce((next, seat) => run(next, { type: "message", player: player("south"), message: { type: "setBot", seat, skill: "expert", ben: true }, at: AT }), table("Friday club", people));
+      return { ...view(state, "south", people), benOffered: true };
+    }
   }
 ];
 
@@ -743,7 +753,7 @@ export const previewScreens: readonly PreviewScreen[] = [...onlineScreens, ...so
  * stay as they are. Every screen belongs to exactly one group.
  */
 export const previewCategories: readonly { name: string; ids: readonly string[] }[] = [
-  { name: "Lobby, seating & sign-in", ids: ["lobby", "release-notes", "update-available", "seating", "solo-setup", "solo-characters", "email-sign-in", "email-link-sent", "benchmark-lobby", "lobby-expert-play"] },
+  { name: "Lobby, seating & sign-in", ids: ["lobby", "release-notes", "update-available", "seating", "seating-ben", "solo-setup", "solo-characters", "email-sign-in", "email-link-sent", "benchmark-lobby", "lobby-expert-play"] },
   { name: "Bidding", ids: ["auction", "auction-hints", "solo-auction", "auction-confirm", "solo-minibridge"] },
   { name: "Card play", ids: ["declaring", "agreement-ask", "agreement-reply", "agreement-answered", "bot-declares", "defending-left", "defending-right", "queued", "solo-declaring", "solo-bot-declares", "solo-replayed-deal", "benchmark-watch", "replay-watch"] },
   { name: "Menus, claims & auto play", ids: ["game-menu", "auto-play", "claim-answer", "solo-auto-play", "solo-claim", "solo-menu", "solo-settings", "solo-settings-ben", "online-settings", "swap-propose", "swap-answer", "solo-hands"] },

@@ -1,7 +1,7 @@
 import { applyAction, botCharacter, createDeck, createGameState, deal as dealCards, emptyRubber, nextRubberDeal, playContextFor, recordRubberHand, rewindTo, SEATS, shuffle, summarizeRubber } from "@contractplay/core";
 import type { BotConfig, GameAction, GameState, Seat, SkillLevel, Vulnerability } from "@contractplay/core";
 import { decisionsAfter, handWeight, hintWeight } from "./assistance.js";
-import { highCardPoints, chooseMiniBridgeContract, createBot, ONLINE_BOT } from "@contractplay/bots";
+import { highCardPoints, chooseMiniBridgeContract, createBenBot, createBot, ONLINE_BOT, type BenTransport } from "@contractplay/bots";
 import { REPLAY_FREQUENCY } from "@contractplay/protocol";
 import {
   BOT_PAUSE_MS, TRICK_PAUSE_MS, accept, betweenHands, refuse, scoringOf, seatOf, withoutAutoPlay, withoutClaim, withoutGame, withoutKeys,
@@ -298,7 +298,18 @@ export function botToAct(state: TableState): Seat | undefined {
   return botSkill(state, game.currentActor) === undefined ? undefined : game.currentActor;
 }
 
-export async function chooseBotAction(state: TableState): Promise<GameAction | undefined> {
+/** The player who seated the BEN bot deciding this turn, or undefined when it isn't BEN's turn. */
+export function benToAct(state: TableState): PlayerId | undefined {
+  const seat = botToAct(state);
+  const s = seat && state.seats[deciderOf(state, seat)];
+  return s && s.kind === "bot" ? s.ben?.owner : undefined;
+}
+
+/**
+ * What the bot to act does. `ben` is how to ask the BEN engine on a BEN seat's turn; the seat's Expert plays without it,
+ * or when BEN fails. Rejects with the reason of `ben.signal` if that aborts first.
+ */
+export async function chooseBotAction(state: TableState, ben?: Readonly<{ ask: BenTransport; signal?: AbortSignal }>): Promise<GameAction | undefined> {
   const seat = botToAct(state);
   const game = state.game;
   if (seat === undefined || !game) return undefined;
@@ -312,7 +323,9 @@ export async function chooseBotAction(state: TableState): Promise<GameAction | u
   // Expert bots add the endgame solver, key-card Blackwood and forcing passes to their rules. Benchmark tables play
   // the same bots, so a noticeable change here needs a new ladder version (`BENCHMARK_ENGINE_VERSION` in `packages/benchmark`).
   const engine = skill === "expert" ? "sim" : "rules";
-  const bot = createBot({ skill, partnerSkill: botSkill(state, partner) ?? "expert", biddingStyle: state.style, ...botConfig(state, seat), engine }, ONLINE_BOT);
+  const config = { skill, partnerSkill: botSkill(state, partner) ?? "expert", biddingStyle: state.style, ...botConfig(state, seat), engine } as const;
+  const builtIn = createBot(config, ONLINE_BOT);
+  const bot = ben && benToAct(state) !== undefined ? createBenBot(config, ben.ask, builtIn, ben.signal ? { signal: ben.signal } : {}) : builtIn;
   if (game.phase === "auction") return { type: "bid", seat, bid: await bot.chooseBid(game.hands[seat], game.auction, seat, game.vulnerability) };
   return { type: "play", seat, card: await bot.chooseCard(playContextFor(game, seat)) };
 }

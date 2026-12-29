@@ -103,14 +103,14 @@ function frameNow(): Frame {
   };
 }
 
-function setup(options: { named?: boolean; storage?: StorageLike; account?: { playerId: string; displayName: string } } = {}) {
+function setup(options: { checkBen?: () => Promise<boolean>; named?: boolean; storage?: StorageLike; account?: { playerId: string; displayName: string } } = {}) {
   const storage = options.storage ?? memoryStorage();
   if (options.named !== false) saveIdentity(storage, "Bob");
   const service = fakeService();
   const onLeave = vi.fn();
   const frames: Frame[] = [];
   const utils = render(<Profiler id="table" onRender={() => frames.push(frameNow())}>
-    <OnlineTable account={options.account ?? null} baseUrl="https://x.test" tableId="ABC234" storage={storage} onLeave={onLeave} connect={service.connect} />
+    <OnlineTable account={options.account ?? null} baseUrl="https://x.test" tableId="ABC234" storage={storage} onLeave={onLeave} connect={service.connect} {...(options.checkBen ? { checkBen: options.checkBen } : {})} />
   </Profiler>);
   if (options.named !== false) service.status("open");
   return { ...service, storage, onLeave, frames, unmount: utils.unmount };
@@ -210,6 +210,31 @@ describe("OnlineTable seating", () => {
     await user.selectOptions(east.getByLabelText("Bot"), "bea");
     await user.click(east.getByRole("button", { name: "Add bot" }));
     expect(service.sent).toEqual([{ type: "setBot", seat: "west", skill: "expert" }, { type: "setBot", seat: "east", skill: "advanced", character: "bea" }]);
+  });
+
+  it("offers BEN for a seat where the site has it, but not in MiniBridge", async () => {
+    const user = userEvent.setup();
+    const service = setup({ checkBen: async () => true });
+    const seats = { north: human("Bob"), east: empty, south: empty, west: empty };
+    service.push(tableView({ yourSeat: "north", host: "north", seats }));
+    const south = within(screen.getByRole("group", { name: "South seat" }));
+    await user.selectOptions(south.getByLabelText("Bot"), await south.findByRole("option", { name: "BEN (beta)" }));
+    await user.click(south.getByRole("button", { name: "Add bot" }));
+    expect(service.sent).toEqual([{ type: "setBot", seat: "south", skill: "expert", ben: true }]);
+    service.push(tableView({ revision: 4, yourSeat: "north", host: "north", seats: { ...seats, south: { kind: "bot", skill: "expert", ben: true } } }));
+    expect(south.getByText("BEN · Neural network (beta)")).toBeTruthy();
+    expect((south.getByLabelText("Bot") as HTMLSelectElement).value).toBe("ben");
+    expect(screen.getByText(/an Expert takes BEN’s turn/)).toBeTruthy();
+    service.push(tableView({ revision: 5, mode: "minibridge", yourSeat: "north", host: "north", seats }));
+    expect(within(screen.getByRole("group", { name: "West seat" })).queryByRole("option", { name: "BEN (beta)" })).toBeNull();
+  });
+
+  it("doesn't offer BEN where the site hasn't it, but shows one already seated", async () => {
+    const service = setup({ checkBen: async () => false });
+    service.push(tableView({ yourSeat: "north", host: "north", seats: { north: human("Bob"), east: { kind: "bot", skill: "expert", ben: true }, south: empty, west: empty } }));
+    await act(async () => {});
+    expect(screen.getAllByRole("option", { name: "BEN (beta)" })).toHaveLength(1);
+    expect((within(screen.getByRole("group", { name: "East seat" })).getByLabelText("Bot") as HTMLSelectElement).value).toBe("ben");
   });
 
   it("names a named bot at its seat and lets it be swapped for another or for a table bot", async () => {

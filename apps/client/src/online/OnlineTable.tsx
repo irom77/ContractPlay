@@ -35,6 +35,7 @@ import { loadIdentity, type Identity } from "./identity.js";
 import { currentAccount, type AccountSession } from "./auth.js";
 import { syncOnlineHands, uploadOnlineHand } from "./handHistory.js";
 import { syncBotResults, uploadBotResult } from "./botResultsSync.js";
+import { benAvailable } from "../benBots.js";
 import { syncCharacters } from "./charactersSync.js";
 import { charactersFor, loadOwnCharacters } from "../ownCharacters.js";
 import { loadPartnerResults, onlineCast, partnerResultOf, recordPartnerResult, type PartnerResult } from "../partnerResults.js";
@@ -82,6 +83,8 @@ export type OnlineTableProps = {
   initialSelectedCall?: Bid;
   /** Replaces the table's voice call, with its menu open or not (the UI previews never use a real one). */
   previewCall?: { call: VoiceCall; menuOpen: boolean };
+  /** Whether this player may give seats to the BEN engine; asks the server by default (the UI previews answer themselves). */
+  checkBen?: () => Promise<boolean>;
 };
 
 function refusalText(reason: RefusalReason): string | undefined {
@@ -339,7 +342,7 @@ export function OnlineTable({ storage, onLeave, ...props }: OnlineTableProps) {
   return <ConnectedTable {...props} storage={storage} onLeave={onLeave} {...(props.observer ? {} : { identity: account ?? identity! })} observer={props.observer === true} />;
 }
 
-function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer = false, benchmarkAdmin = benchmarkAdminApi, connect = defaultConnect, menuOpen = false, initialSettingsOpen = false, rubberOpen = false, initialReviewAt, initialQueued, initialSelectedCall, previewCall }: Omit<OnlineTableProps, "observer"> & { identity?: Identity | AccountSession; observer?: boolean }) {
+function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer = false, benchmarkAdmin = benchmarkAdminApi, connect = defaultConnect, menuOpen = false, initialSettingsOpen = false, rubberOpen = false, initialReviewAt, initialQueued, initialSelectedCall, previewCall, checkBen }: Omit<OnlineTableProps, "observer"> & { identity?: Identity | AccountSession; observer?: boolean }) {
   const accountIdentity = identity && "playerId" in identity ? identity : undefined;
   const playerId = accountIdentity?.playerId;
   const [ownCharacters, setOwnCharacters] = useState<readonly OwnCharacter[]>(() => charactersFor(loadOwnCharacters(storage), playerId));
@@ -355,6 +358,13 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
     }
     return () => { active = false; };
   }, [storage, accountIdentity]);
+  const [benOffered, setBenOffered] = useState(false);
+  useEffect(() => {
+    if (!playerId && !checkBen) return;
+    let active = true;
+    void (checkBen ?? (() => benAvailable(baseUrl)))().then((found) => { if (active) setBenOffered(found); });
+    return () => { active = false; };
+  }, [baseUrl, playerId, checkBen]);
   const charactersReady = playerId === undefined || charactersSyncedFor === playerId;
   const [reviewAt, setReviewAt] = useState(initialReviewAt);
   const [{ view, hold, lastResult }, setReceived] = useState<Received>({});
@@ -1036,7 +1046,7 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
   }
 
   return <SeatingPanel view={view} own={ownCharacters} totals={totals} rubberSummary={rubberSummary} rubberHand={rubberHand} scorecard={scorecard()} statusLine={statusLine} backButton={backButton} copyNote={copyNote}
-    onOpenSettings={() => setSettingsOpen(true)} settingsDialog={<>{callCheck}{settingsDialog}</>} callView={callView} callControls={callControls}
+    onOpenSettings={() => setSettingsOpen(true)} settingsDialog={<>{callCheck}{settingsDialog}</>} callView={callView} callControls={callControls} benOffered={benOffered && view.mode !== "minibridge"}
     onBackToTable={seatingOpen && game && (view.revealed ? !view.handInProgress : !!yourSeat && (isLive(game) || holding)) ? () => setSeatingAt(undefined) : undefined}
     onCopy={() => {
       const link = `${location.origin}${location.pathname}#/table/${view.id}`;

@@ -111,7 +111,7 @@ For local calls, put the relay values in the git-ignored `apps/server/.dev.vars`
 
 ### BEN bots
 
-Solo players can have the BEN engine play their custom bots once the Worker secrets `BEN_API_URL` and `BEN_API_KEY` are set. Without `BEN_API_URL` the setting is hidden, and nothing else changes. Setting up the service, checking it and removing it: [Running the BEN service](ben-bot-service.md). `GET /api/bots/ben` tells a signed-in player whether it is available, and `GET /api/bots/ben/{bid|lead|play}` passes one request on, up to 1,500 an hour for each account.
+Signed-in players can have the BEN engine play their custom bots in solo, and bot seats at online tables, once the Worker secrets `BEN_API_URL` and `BEN_API_KEY` are set. Without `BEN_API_URL` the choices are hidden, and nothing else changes. Setting up the service, checking it and removing it: [Running the BEN service](ben-bot-service.md). `GET /api/bots/ben` tells a signed-in player whether it is available, and `GET /api/bots/ben/{bid|lead|play}` passes one request on, up to 1,500 an hour for each account.
 
 ### Human player leaderboard
 
