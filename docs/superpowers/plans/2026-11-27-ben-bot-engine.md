@@ -35,6 +35,7 @@ These times come from two boards. Replace them with the figures from the full ma
 - **BEN ignores skill, aggressiveness and dials.** They still decide how the built-in bot plays when it takes over.
 - **The fallback is the bot the player would have had:** the simulating Expert in the browser's worker when "Expert bots" is Simulation and the skill is Expert, otherwise the rules.
 - **Bots see only their own view.** Each request carries only the acting seat's hand, plus dummy once it is visible, plus public information. `playContextFor` already enforces this.
+- **Results against BEN are not kept apart** (owner, 2026-12-29). They are recorded and shared like results against any custom bot, with no mark for the engine.
 - **Forced cards are not sent.** With one legal card there is nothing to ask.
 - **A failing BEN is left alone for a while.** Without this, a dead server would cost 8 s on every turn. After two failures in a row the client skips BEN for 60 s.
 - **Cost control:** the proxy requires a signed-in account, allows 1,500 BEN requests per account per hour, and answers 503 when `BEN_API_URL` is unset, which is the default in development and tests. Three BEN bots need roughly 50 requests a hand, so the earlier limit of 600 would have run out after about 12 hands.
@@ -243,7 +244,6 @@ Earlier versions of this plan began by giving bots the dealer, vulnerability and
 
 ## Open questions
 
-- Should results against BEN be kept apart from results against the built-in custom bots, wherever solo results are compared or shared? Check what `App.tsx` records and uploads before Task 5.
 - In a rubber, BEN bids as if each deal stood alone: the contract above has no way to tell it about a part score.
 
 ## Follow-ups (not in this plan)
