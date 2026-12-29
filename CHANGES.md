@@ -1,5 +1,10 @@
 # Changes
 
+## 0.1.88 - 2026-12-29
+
+- Solo is ready for BEN, an open-source bridge engine that uses neural networks, to bid and play for your custom bots. It is not switched on yet: it needs a server of its own. Once it is, signed-in players will see **Custom bots play with** in solo **Settings** and the lobby's **Play** panel. Named characters keep their own bots, and the built-in bots take over any turn BEN doesn't answer.
+- UI preview 64 shows the new setting.
+
 ## 0.1.87 - 2026-12-29
 
 - Signing in again is clearer. The form now says that no password is needed, and that using the same email address brings back your account. After you ask for a link, it says the email can take a few minutes and may be in your spam folder.

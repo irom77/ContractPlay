@@ -109,6 +109,10 @@ Tables offer voice calls only when both relay secrets are set. Sound passes thro
 
 For local calls, put the relay values in the git-ignored `apps/server/.dev.vars`.
 
+### BEN bots
+
+Solo players can have the BEN engine play their custom bots once the Worker secrets `BEN_API_URL` and `BEN_API_KEY` are set. Without `BEN_API_URL` the setting is hidden, and nothing else changes. Setting up the service, checking it and removing it: [Running the BEN service](ben-bot-service.md). `GET /api/bots/ben` tells a signed-in player whether it is available, and `GET /api/bots/ben/{bid|lead|play}` passes one request on, up to 1,500 an hour for each account.
+
 ### Human player leaderboard
 
 Apply migrations `0012_human_player_ratings.sql` and `0013_public_player_rating_ids.sql` before the Worker serves the human leaderboard. The deploy workflow applies pending remote migrations before publishing; for a manual deploy, use the remote migration command above. The public page is `#/players` and reads `/api/players/leaderboard`; clicking a player loads `/api/players/{publicId}/history`. The table submits completed authenticated rubbers. Session evidence may include an individual assistance weight, which defaults to full weight for older rows, and a separate loss weight when AutoPlay lowered it. Rows without a loss weight use the same weight for gains and losses, so earlier results keep their ratings. Existing sessions are not backfilled, and partial rubbers already in progress at rollout are excluded. Players appear under their public account display name. The endpoints expose only names and rating facts, not account IDs, player IDs, emails, session IDs, or hand data. History is limited to the latest 100 rated sessions per player.

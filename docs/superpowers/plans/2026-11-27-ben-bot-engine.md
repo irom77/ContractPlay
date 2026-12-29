@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status (2026-12-29): nothing is built in ContractPlay. The trial of BEN on the owner's PC is finished and BEN clearly beat the solo Expert (Task 1). Tasks 2–6 wait for the owner's go-ahead.** The plan was first written on 2026-11-27 and rewritten on 2026-12-29 against BEN 0.9.0.10 and ContractPlay 0.1.87.
+**Status (2026-12-29): built in 0.1.88 and hidden until a BEN server is connected. BEN clearly beat the solo Expert in the trial (Task 1). Next: the owner rents a server and follows [Running the BEN service](../../ben-bot-service.md).** The plan was first written on 2026-11-27 and rewritten on 2026-12-29 against BEN 0.9.0.10 and ContractPlay 0.1.87.
 
 **Goal:** Let solo players have BEN (the open-source neural-network bridge engine, `lorserker/ben`) play their custom bots, with the built-in bot taking over whenever BEN is slow, unreachable, or answers something illegal.
 
@@ -44,7 +44,9 @@ Start-up took 42 s the first time. Disk: about 4.5 GB. The PC's processor is fas
 ## Design decisions
 
 - **BEN only, as a network service.** BEN is GPL-3.0, not AGPL. Calling an unmodified BEN over HTTP does not put ContractPlay under the GPL. Do not vendor, bundle, or patch BEN in this repository.
-- **Solo play only, and only seats played by the custom bot**, including auto play for the user's seat. Characters keep their own bots and personalities. MiniBridge stays with the built-in bots: it has no auction, and BEN needs one. So does benchmark practice (`onlineBots`), which must reproduce a chosen profile. Online tables and benchmark profiles are follow-ups.
+- **Solo play only, and only seats played by the custom bot**, including auto play for the user's seat. Characters keep their own bots and personalities. Dummy goes with declarer: BEN plays both hands when declarer is its own, and neither when declarer is a character.
+- **A dropped turn stops waiting for BEN.** Taking a card back or changing a setting aborts the request without asking the fallback, and doesn't count as a BEN failure.
+- **MiniBridge and benchmark practice are left out.** MiniBridge stays with the built-in bots: it has no auction, and BEN needs one. So does benchmark practice (`onlineBots`), which must reproduce a chosen profile. Online tables and benchmark profiles are follow-ups.
 - **BEN is a setting of its own, not a third "Expert bots" choice.** `BotEngine` (`"rules" | "sim"`) also decides how Expert characters play, key-card Blackwood and Hints, so it stays as it is. The new setting is "Custom bots play with": Built-in or BEN.
 - **BEN bids the table's system.** BEN takes the system by name in each request: SAYC is `SAYC`, and 2/1 is `BEN-21GF`. BEN does not know ContractPlay's own agreements, so its calls can still differ from the explanations and Hints, which stay with the built-in system.
 - **BEN ignores skill, aggressiveness and dials.** They still decide how the built-in bot plays when it takes over.
@@ -80,6 +82,10 @@ Read from `src/gameapi.py` and `src/api_parse.py` at 0.9.0.10. Entries marked �
 - BEN limits requests per visitor address (100 a minute on `/play`). All of ContractPlay's come from the Worker, so run it with `--nolimit True` behind the key check. The Worker's own limit applies instead.
 - `--record False` keeps BEN from logging the hands it is asked about.
 
+## Tried end to end
+
+On 2026-12-29 a local copy of the site, connected to BEN 0.9.0.10 through a proxy that checks the key, played whole solo hands in a browser with auto play, in SAYC and in 2/1: 146 requests, none refused, half within 0.2 s and the slowest 3.3 s. With BEN not answering, the built-in bots finished the hands. Not tried: a rented server, HTTPS, or a real iPad.
+
 ## Global Constraints
 
 - `packages/core` and `packages/bots` stay platform-neutral: no `fetch`, `window`, or Worker APIs. The transport is injected.
@@ -108,7 +114,7 @@ BEN is installed in `~/ben-trial`, outside this repository. `match.mjs` there is
 - [x] Play full boards against the built-in bots through the HTTP contract above.
 - [x] Play 160 boards, each at two tables with the sides swapped: BEN against the solo Expert on Simulation, both bidding SAYC. Record IMPs per board with the 95% interval, the bidding and card-play losses of each side, peak memory, and the times per bid, lead and card.
 - [x] Put the results in "What the trial has shown".
-- [ ] **Decide (owner):** go on to Task 2, or stop. Suggested bar: BEN is ahead with the whole 95% interval above zero, and 99% of its answers come within 8 s. Both were met. If only its bidding or only its card play is better, consider using BEN for that part alone. BEN's authors publish a card-play-only image, `ben-cardbot`, that is about 150 MB instead of 2.1 GB; it was not tried.
+- [x] **Decide (owner):** go on to Task 2, or stop. The owner chose to go on (2026-12-29). Suggested bar: BEN is ahead with the whole 95% interval above zero, and 99% of its answers come within 8 s. Both were met. If only its bidding or only its card play is better, consider using BEN for that part alone. BEN's authors publish a card-play-only image, `ben-cardbot`, that is about 150 MB instead of 2.1 GB; it was not tried.
 - [ ] Measure the speed on the VM before paying for more than a month.
 - [ ] Remove `~/ben-trial` once the owner no longer needs it.
 
@@ -133,7 +139,7 @@ Earlier versions of this plan began by giving bots the dealer, vulnerability and
   - `export function parseBenBid(value: unknown): Bid | undefined`
   - `export function parseBenCard(value: unknown): Card | undefined`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - `benHand` of a hand holding ♠AKQ ♥T98 ♦765 ♣432, in any input order, gives `"AKQ.T98.765.432"`. A void gives an empty segment: `"AKQJT98765432..."`.
   - `benAuction([pass, 1♠, double, redouble, 1NT])` gives `"P-1S-Db-Rd-1N"`, `[pass, pass]` gives `"P-P"`, and `[]` gives `""`.
   - `benSystems("SAYC")` gives `SAYC` for both sides. `benSystems("2/1")` gives `BEN-21GF` for ours and `BBA-21GF` for theirs.
@@ -144,10 +150,10 @@ Earlier versions of this plan began by giving bots the dealer, vulnerability and
   - "encodes dummy's turn as declarer": declarer `south`, acting seat `north` (dummy), `hand` = dummy's cards, `visibleHand` = declarer's cards. Params: `seat:"S"`, `hand` = declarer's full hand, `dummy` = dummy's full hand.
   - `parseBenBid`: `"PASS"`, `"P"` and `"--"` give `pass`; `"X"` and `"Db"` give `double`; `"XX"` and `"Rd"` give `redouble`; `"3N"` gives `3notrump`; `"8S"`, `""` and `42` give `undefined`.
   - `parseBenCard`: `"S3"` gives ♠3, `"HT"` gives ♥T, and `"S1"` or `"Z3"` give `undefined`.
-- [ ] **Step 2: Run** `pnpm test`. Expected: FAIL (module missing).
-- [ ] **Step 3: Implement** the functions in `encoding.ts`. A seat's full hand is the cards it still holds plus its own cards from `context.tricks` and `context.currentTrick`. Dealer is `context.dealer ?? auction[0]?.seat ?? seat`. Do not export the module from the package index yet; Task 3 does that.
-- [ ] **Step 4: Run** `pnpm test`. Expected: PASS.
-- [ ] **Step 5: Commit**: `git commit -m "Encode a seat's view for the BEN bridge engine"`.
+- [x] **Step 2: Run** `pnpm test`. Expected: FAIL (module missing).
+- [x] **Step 3: Implement** the functions in `encoding.ts`. A seat's full hand is the cards it still holds plus its own cards from `context.tricks` and `context.currentTrick`. Dealer is `context.dealer ?? auction[0]?.seat ?? seat`. Do not export the module from the package index yet; Task 3 does that.
+- [x] **Step 4: Run** `pnpm test`. Expected: PASS.
+- [x] **Step 5: Commit**: `git commit -m "Encode a seat's view for the BEN bridge engine"`.
 
 ### Task 3: BEN bot with a built-in fallback
 
@@ -163,7 +169,7 @@ Earlier versions of this plan began by giving bots the dealer, vulnerability and
   - `export const BEN_TIMEOUT_MS = 8000`
   - `export function createBenBot(config: BotConfig, transport: BenTransport, fallback: Pick<BotPlayer, "chooseBid" | "chooseCard">, options?: Readonly<{ timeoutMs?: number }>): BotPlayer`
 
-- [ ] **Step 1: Write failing tests.** Use a stub transport and a stub fallback.
+- [x] **Step 1: Write failing tests.** Use a stub transport and a stub fallback.
   - "plays BEN's legal bid": the transport returns `{bid:"1S"}`, so the bid is `1spades`, and the transport saw endpoint `"bid"` and the config's system.
   - "rejects an insufficient bid": after `1notrump` the transport returns `{bid:"1S"}`, so the fallback answers.
   - "rejects a revoke": with ♥ led and ♥ held, the transport returns a ♠ the bot holds, so the fallback answers.
@@ -171,10 +177,10 @@ Earlier versions of this plan began by giving bots the dealer, vulnerability and
   - "plays a forced card without asking": one legal card, and neither the transport nor the fallback is called.
   - "falls back on transport error": the transport rejects, and so does `{error:"x"}` and `{message:"Bidding is over"}`.
   - "falls back on timeout": the transport never resolves; use `vi.useFakeTimers()` and advance by `BEN_TIMEOUT_MS`.
-- [ ] **Step 2: Run** `pnpm test`. Expected: FAIL.
-- [ ] **Step 3: Implement.** Race the transport against a timer (`options.timeoutMs ?? BEN_TIMEOUT_MS`) and clear the timer afterwards. A bid is accepted only if `isLegalCall(bid, auction, seat)`. A card is accepted only if `validatePlay(context.hand, card, context.ledSuit).legal`. Anything else, including any thrown error, returns the fallback's answer.
-- [ ] **Step 4: Run** `pnpm test && pnpm typecheck`. Expected: PASS.
-- [ ] **Step 5: Commit**: `git commit -m "Add a BEN bot that falls back to the built-in bot"`.
+- [x] **Step 2: Run** `pnpm test`. Expected: FAIL.
+- [x] **Step 3: Implement.** Race the transport against a timer (`options.timeoutMs ?? BEN_TIMEOUT_MS`) and clear the timer afterwards. A bid is accepted only if `isLegalCall(bid, auction, seat)`. A card is accepted only if `validatePlay(context.hand, card, context.ledSuit).legal`. Anything else, including any thrown error, returns the fallback's answer.
+- [x] **Step 4: Run** `pnpm test && pnpm typecheck`. Expected: PASS.
+- [x] **Step 5: Commit**: `git commit -m "Add a BEN bot that falls back to the built-in bot"`.
 
 ### Task 4: Worker proxy `/api/bots/ben`
 
@@ -190,7 +196,7 @@ Earlier versions of this plan began by giving bots the dealer, vulnerability and
   - `GET /api/bots/ben` answers `200 {available: boolean}`; `available` is true when `BEN_API_URL` is set.
   - `GET /api/bots/ben/{bid|lead|play}?…` answers `200 {bid?: string, card?: string, message?: string}`. Errors: `401 {error:"unauthenticated"}`, `404` for an unknown endpoint, `405` for a method other than GET, `429 {error:"too-many-requests"}`, `503 {error:"ben-unavailable"}`, `502 {error:"ben-failed"}`.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - "reports availability" with and without `BEN_API_URL`.
   - "requires sign-in" (401) and "answers 503 without BEN_API_URL".
   - "forwards only allowed params": the upstream URL is `${BEN_API_URL}/play`; its query holds exactly the allowlist `hand, dummy, seat, dealer, vul, ctx, played, ourSystem, theirSystem`, and an extra `user=x` is dropped. The header `X-ContractPlay-Key` equals `BEN_API_KEY`.
@@ -198,20 +204,20 @@ Earlier versions of this plan began by giving bots the dealer, vulnerability and
   - "returns only bid/card/message": upstream `{card:"S3",who:"x",samples:[…]}` gives `{card:"S3"}`.
   - "maps upstream failure to 502": upstream 400, a 200 with `{error}`, a thrown error, or a non-JSON body.
   - "rate-limits per account": the request after `BEN_REQUESTS_PER_HOUR` (exported, 1,500) gets 429. Seed the count in the database instead of looping.
-- [ ] **Step 2: Run** `pnpm --filter @contractplay/server test`. Expected: FAIL.
-- [ ] **Step 3: Implement.** Use `authenticatedAccount` from `auth.ts`. For the rate limit, call `new AuthStore(env.DB).admitAuthAttempt(await hash(\`ben:${account.id}\`), Date.now(), HOUR, BEN_REQUESTS_PER_HOUR)`, as `rateAllowed` in `deal-routes.ts` does. Make the upstream call with `redirect: "manual"`, the key header and `AbortSignal.timeout(7000)`.
-- [ ] **Step 4: Run** `pnpm --filter @contractplay/server test`. Expected: PASS.
-- [ ] **Step 5: Commit**: `git commit -m "Proxy BEN engine requests for signed-in players"`.
+- [x] **Step 2: Run** `pnpm --filter @contractplay/server test`. Expected: FAIL.
+- [x] **Step 3: Implement.** Use `authenticatedAccount` from `auth.ts`. For the rate limit, call `new AuthStore(env.DB).admitAuthAttempt(await hash(\`ben:${account.id}\`), Date.now(), HOUR, BEN_REQUESTS_PER_HOUR)`, as `rateAllowed` in `deal-routes.ts` does. Make the upstream call with `redirect: "manual"`, the key header and `AbortSignal.timeout(7000)`.
+- [x] **Step 4: Run** `pnpm --filter @contractplay/server test`. Expected: PASS.
+- [x] **Step 5: Commit**: `git commit -m "Proxy BEN engine requests for signed-in players"`.
 
 ### Task 5: Solo "Custom bots play with" setting
 
 **Files:**
-- Create: `apps/client/src/benTransport.ts`
+- Create: `apps/client/src/benBots.tsx` (built as one file with the transport and the setting's control)
 - Modify: `apps/client/src/soloSetup.ts` (`SoloSetup.customEngine: "built-in" | "ben"`, default `"built-in"`, read with `pick`)
 - Modify: `apps/client/src/App.tsx` (state and save effect; the select beside "Bot skill", inside the `castHasCustom` fields; the bot turn in `decide`) and `apps/client/src/online/Lobby.tsx` (the same select in the **Me and bots** fields)
 - Modify: `apps/client/src/table/labels.tsx` (`customEngineOptions`, beside `botEngineOptions`)
 - Modify: `apps/client/src/mocks/scenarios.ts` (new screen `solo-settings-ben` beside `solo-settings`), `apps/client/src/mocks/Previews.test.tsx`, and the README's preview table and count
-- Test: `apps/client/src/soloSetup.test.ts`, `apps/client/src/benTransport.test.ts`, `apps/client/src/App.test.tsx`, `apps/client/src/online/Lobby.test.tsx`
+- Test: `apps/client/src/soloSetup.test.ts`, `apps/client/src/benBots.test.tsx`, `apps/client/src/App.ben.test.tsx`, `apps/client/src/online/Lobby.test.tsx`
 
 **Interfaces:**
 - Consumes: `createBenBot`, `BenTransport` (Task 3); the proxy (Task 4).
@@ -220,10 +226,10 @@ Earlier versions of this plan began by giving bots the dealer, vulnerability and
   - `export async function benAvailable(baseUrl?: string, fetcher?: typeof fetch): Promise<boolean>`. It returns false on any error.
 - UI copy:
   - select label "Custom bots play with"
-  - options "Built-in" and "BEN neural network (online, beta)"
-  - helper text when BEN is chosen: "BEN bids and plays for your custom bots over the internet. Call explanations and hints still come from the built-in bots, and so do the bots' turns if BEN doesn't answer."
+  - options "Built-in" and "BEN (beta)" (a longer name is cut off on iPad)
+  - helper text when BEN is chosen: "BEN, a neural-network bridge engine, bids and plays for your custom bots over the internet. Call explanations and hints still come from the built-in bots, and so do the bots' turns if BEN doesn't answer."
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - `soloSetup`: `customEngine:"ben"` survives saving and loading, and a missing or garbage value loads as `"built-in"`.
   - `benTransport`: it builds `/api/bots/ben/play?hand=…`, rejects on a 503, and "rests after two failures": the third call within 60 s rejects without fetching, and the first one after that fetches again. A request the bot has stopped waiting for counts as a failure.
   - `App.test.tsx`:
@@ -232,10 +238,10 @@ Earlier versions of this plan began by giving bots the dealer, vulnerability and
     - With BEN chosen and a transport that rejects, the bots still finish the auction.
   - `Lobby.test.tsx`: the select is shown and hidden the same way.
   - `Previews.test.tsx`: `solo-settings-ben` shows the select with BEN chosen and the helper text.
-- [ ] **Step 2: Run** `pnpm test`. Expected: FAIL.
-- [ ] **Step 3: Implement** the transport, the setup field, the availability check (once, alongside `currentAccount()`), the bot selection and the preview screen. In `decide`, the fallback is the call the turn makes today: `askBot` when `settings.engine === "sim"`, otherwise `createBot(config)`.
-- [ ] **Step 4: Run** `pnpm test && pnpm typecheck && pnpm lint`. Expected: PASS. Then look at the new preview at iPad and phone sizes with `pnpm web:dev`.
-- [ ] **Step 5: Commit**: `git commit -m "Let solo players choose the BEN engine for custom bots"`.
+- [x] **Step 2: Run** `pnpm test`. Expected: FAIL.
+- [x] **Step 3: Implement** the transport, the setup field, the availability check (once, alongside `currentAccount()`), the bot selection and the preview screen. In `decide`, the fallback is the call the turn makes today: `askBot` when `settings.engine === "sim"`, otherwise `createBot(config)`.
+- [x] **Step 4: Run** `pnpm test && pnpm typecheck && pnpm lint`. Expected: PASS. Then look at the new preview at iPad and phone sizes with `pnpm web:dev`.
+- [x] **Step 5: Commit**: `git commit -m "Let solo players choose the BEN engine for custom bots"`.
 
 ### Task 6: Hosting, runbook and docs
 
@@ -245,7 +251,7 @@ Earlier versions of this plan began by giving bots the dealer, vulnerability and
 - Create: `docs/ben-bot-service.md`
 - Modify: `README.md` (the bots section, and credits next to the `bridge-dds` license line), `CHANGES.md` with a version bump, `TODO.md`, `docs/platform-delivery.md` (secrets list)
 
-- [ ] **Step 1: Write `docs/ben-bot-service.md`.** It covers:
+- [x] **Step 1: Write `docs/ben-bot-service.md`.** It covers:
   1. The pinned BEN version and the GPL-3.0 note: it runs unmodified as a separate service and is not distributed with ContractPlay.
   2. Running it: the image `ghcr.io/lorserker/ben-play:0.9.0.10` (2.1 GB to download, API only) or `gameapi.py` in Python 3.12 on Ubuntu 22.04 or newer. Listen on `127.0.0.1:8085` only, with `--allowed-hosts <public host> --nolimit True --record False`, and restart it automatically. Set a memory limit, and allow it a minute to start.
   3. An HTTPS reverse proxy with its own hostname (for example Caddy) that refuses requests without the right `X-ContractPlay-Key`, and a health check on `/`. Only HTTPS and SSH are open on the VM.
@@ -253,9 +259,9 @@ Earlier versions of this plan began by giving bots the dealer, vulnerability and
   5. How to verify: `curl` a sample `/bid` with and without the key, then play a solo hand with BEN chosen while signed in.
   6. Updating BEN: read its release notes, repeat the contract checks above, then change the pinned version.
   7. Removing BEN: delete `BEN_API_URL`, and the setting disappears.
-- [ ] **Step 2: Update** the README, `CHANGES.md`, `docs/platform-delivery.md` and `TODO.md` (keep the follow-ups open).
-- [ ] **Step 3: Run** `pnpm test`. Expected: PASS. README screenshots do not change: the bidding and play mocks don't show the setting.
-- [ ] **Step 4: Commit**: `git commit -m "Document running the BEN engine service"`.
+- [x] **Step 2: Update** the README, `CHANGES.md`, `docs/platform-delivery.md` and `TODO.md` (keep the follow-ups open).
+- [x] **Step 3: Run** `pnpm test`. Expected: PASS. README screenshots do not change: the bidding and play mocks don't show the setting.
+- [x] **Step 4: Commit**: `git commit -m "Document running the BEN engine service"`.
 
 ## Open questions
 
