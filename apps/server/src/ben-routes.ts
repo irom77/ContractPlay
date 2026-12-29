@@ -1,8 +1,6 @@
-import { authenticatedAccount, authRequestAllowed, hash } from "./auth.js";
-import { AuthStore } from "./auth-store.js";
-import { askBen, BEN_REQUESTS_PER_HOUR } from "./ben.js";
+import { authenticatedAccount, authRequestAllowed } from "./auth.js";
+import { admitBen, askBen } from "./ben.js";
 
-const HOUR = 3_600_000;
 /** The longest real value, an auction, is well under this. */
 const MAX_VALUE = 400;
 const PATH = "/api/bots/ben";
@@ -31,7 +29,7 @@ export async function benRoute(request: Request, env: Env): Promise<Response> {
       if (values.length > 1 || (values[0]?.length ?? 0) > MAX_VALUE) return json({ error: "bad-request" }, 400);
       if (values[0] !== undefined) query.set(name, values[0]);
     }
-    if (!await new AuthStore(env.DB).admitAuthAttempt(await hash(`ben:${account.id}`), Date.now(), HOUR, BEN_REQUESTS_PER_HOUR)) return json({ error: "too-many-requests" }, 429);
+    if (!await admitBen(env, account.id)) return json({ error: "too-many-requests" }, 429);
     const answer = await askBen(env, endpoint, query);
     return answer ? json(answer) : json({ error: "ben-failed" }, 502);
   } catch {

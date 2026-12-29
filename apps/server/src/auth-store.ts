@@ -50,6 +50,12 @@ export class AuthStore {
     await this.db.prepare("UPDATE accounts SET display_name = ? WHERE id = ?").bind(displayName, accountId).run();
   }
 
+  /** The account a player id belongs to, if any. */
+  accountIdOf(playerId: string): Promise<string | undefined> {
+    return this.db.prepare("SELECT account_id FROM account_player_identities WHERE player_id = ?")
+      .bind(playerId).first<{ account_id: string }>().then((row) => row?.account_id);
+  }
+
   playerIdsForAccount(accountId: string): Promise<string[]> {
     return this.db.prepare("SELECT player_id FROM account_player_identities WHERE account_id = ? ORDER BY player_id")
       .bind(accountId).all<{ player_id: string }>().then(({ results }) => results.map((row) => row.player_id));

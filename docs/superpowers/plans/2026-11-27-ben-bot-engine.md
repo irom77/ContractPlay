@@ -266,9 +266,9 @@ Earlier versions of this plan began by giving bots the dealer, vulnerability and
 ## Online tables (0.1.89)
 
 - **A bot seat can be BEN.** The seat picker lists **BEN (beta)**; the seat is stored as an Expert bot with `ben: { owner }`, and views say only `ben: true`. An older page shows it as an Expert bot, so the protocol version stays.
-- **Only a signed-in player can seat BEN**, where `BEN_API_URL` is set, and not in MiniBridge. Anyone at the table then plays with it. Requests are counted for the player who seated it (`ben-table:<player>`), 1,500 an hour, apart from their solo allowance.
-- **The table's Durable Object asks BEN itself**, on the bot's own turn. The fetch lets other events in, so the answer is applied only if the table's revision is unchanged. A take-back or an abandoned hand drops the request at once.
-- **An Expert takes over** when BEN fails, answers something illegal or takes more than 8 seconds. After two failures in a row the table leaves BEN alone for a minute (`benRest`, shared with solo).
+- **Only a signed-in player can seat BEN**, where `BEN_API_URL` is set, and not in MiniBridge. Anyone at the table then plays with it. Requests count for the account of the player who seated it, within the same 1,500 an hour as solo.
+- **The table's Durable Object asks BEN itself**, on the bot's own turn. The fetch lets other events in, so the answer is applied only if it is still the same turn (`sameTurn`). A take-back or an abandoned hand drops the request at once; a mere change of setting doesn't.
+- **An Expert takes over** when BEN fails, answers something illegal or takes more than 8 seconds. After two failures in a row the table leaves BEN alone for a minute (`benRest`, shared with solo; the table stores the count, so it survives hibernation).
 - **Auto play, stand-ins and the bot that replaces a leaver stay built-in.** Dummy goes with declarer, as in solo. Benchmark tables cannot seat BEN.
 - Not tried: BEN as a person's partner, and several tables asking one BEN at once.
 

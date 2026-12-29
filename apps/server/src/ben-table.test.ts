@@ -1,4 +1,4 @@
-import { abortAllDurableObjects, env, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
+import { abortAllDurableObjects, env, evictDurableObject, runDurableObjectAlarm, runInDurableObject } from "cloudflare:test";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { PROTOCOL_VERSION } from "@contractplay/protocol";
 import type { ServerMessage, TableView } from "@contractplay/protocol";
@@ -65,14 +65,14 @@ async function join(id: string, seat: string, signedIn = true) {
   await vi.waitFor(() => expect(views.at(-1)!.yourSeat).toBe(seat));
   return { send, views, refusals };
 }
-/** A dealt hand with BEN at north, first to call, and built-in bots east and west. The table's clock is only moved by the test. */
-async function dealt() {
+/** A dealt hand with BEN at north, first to call, and built-in bots east and west unless `alsoBen` names them. The table's clock is only moved by the test. */
+async function dealt(alsoBen: readonly string[] = []) {
   vi.useFakeTimers({ toFake: ["Date"] });
   // The runtime fires alarms by the real clock; an hour ahead, none comes due by itself.
   vi.setSystemTime(Date.now() + 3_600_000);
   const id = await newTable(), ann = await join(id, "south");
   ann.send({ type: "setBot", seat: "north", skill: "expert", ben: true });
-  for (const seat of ["east", "west"]) ann.send({ type: "setBot", seat, skill: "beginner" });
+  for (const seat of ["east", "west"]) ann.send({ type: "setBot", seat, skill: "beginner", ...(alsoBen.includes(seat) ? { ben: true } : {}) });
   await vi.waitFor(() => expect(ann.views.at(-1)!.canDeal).toBe(true));
   ann.send({ type: "deal" });
   await vi.waitFor(() => expect(ann.views.at(-1)!.game?.currentActor).toBe("north"));
@@ -110,8 +110,10 @@ describe("BEN at an online table", () => {
     config.BEN_API_URL = "https://ben.example";
     vi.useRealTimers();
     const limited = await dealt();
+    // The account's allowance, shared with solo, though it sits here under a linked id of its own.
     const owner = await stored(limited.id).then((state) => state!.seats.north.kind === "bot" ? state!.seats.north.ben!.owner : "");
-    await env.DB.prepare("INSERT INTO auth_rate_limits (key_hash, attempts, expires_at, last_at) VALUES (?, 1500, ?, ?)").bind(await hash(`ben-table:${owner}`), Date.now() + 3_600_000, Date.now()).run();
+    const account = (await env.DB.prepare("SELECT account_id AS id FROM account_player_identities WHERE player_id = ?").bind(owner).first<{ id: string }>())!.id;
+    await env.DB.prepare("INSERT INTO auth_rate_limits (key_hash, attempts, expires_at, last_at) VALUES (?, 1500, ?, ?)").bind(await hash(`ben:${account}`), Date.now() + 3_600_000, Date.now()).run();
     await limited.botTurn();
     expect(await limited.auction()).toHaveLength(1);
     expect(asked).toHaveLength(1);
@@ -138,6 +140,41 @@ describe("BEN at an online table", () => {
     const state = (await stored(id))!;
     expect(state.game).toBeUndefined();
     expect(state.seats.north).toMatchObject({ kind: "bot" });
+  });
+
+  it("keeps thinking when only a setting changes, and its call then counts", async () => {
+    let calm = false;
+    answer = async () => { while (!calm) await new Promise((resolve) => setTimeout(resolve, 5)); return Response.json({ bid: "7N" }); };
+    const { id, ann, botTurn, auction } = await dealt();
+    const turn = botTurn(), before = (await stored(id))!.revision;
+    await vi.waitFor(() => expect(asked).toHaveLength(1));
+    ann.send({ type: "autoPlay" });
+    await vi.waitFor(async () => expect((await stored(id))!.revision).toBeGreaterThan(before));
+    expect(asked[0]!.init.signal!.aborted).toBe(false);
+    calm = true;
+    await turn;
+    expect(await auction()).toEqual(["north 7notrump"]);
+    expect(asked).toHaveLength(1);
+  });
+
+  it("goes on leaving a failing BEN alone after the table was put to sleep", async () => {
+    answer = () => new Response("down", { status: 500 });
+    const { id, ann, botTurn, auction } = await dealt(["east", "west"]);
+    for (const requests of [1, 2]) {
+      await botTurn();
+      expect(asked).toHaveLength(requests);
+      await evictDurableObject(tableOf(id));
+    }
+    // A call nobody can pass out, so the auction comes back to North.
+    const { handNumber, revision } = (await stored(id))!;
+    ann.send({ type: "act", handNumber, revision, action: { type: "bid", seat: "south", bid: "7notrump" } });
+    await vi.waitFor(async () => expect(await auction()).toHaveLength(3));
+    await botTurn();
+    expect(await auction()).toHaveLength(4);
+    expect(asked).toHaveLength(2);
+    vi.setSystemTime(Date.now() + 60_000);
+    await botTurn();
+    expect(asked).toHaveLength(3);
   });
 
   it("survives the table being deleted while BEN thinks", async () => {

@@ -77,9 +77,9 @@ function applyEvent(state: TableState, event: TableEvent, random: () => number):
       if (!explainableDefenders(game).includes(defender) || deciderOf(state, game.currentActor) !== seat ||
           (request && !request.answer) || repeated) return refuse(state, "not-allowed");
       const responder = SEATS[(SEATS.indexOf(defender) + 2) % 4]!;
-      const partner = state.seats[responder];
+      const partner = state.seats[responder], asked = state.seats[defender];
       const automated = partner.kind === "bot" || (partner.kind === "human" && partner.standIn);
-      return accept(state, { agreement: { asker: seat, defender, responder, ...(card && { card }), ...(automated ? { answer: partner.kind === "bot" && partner.ben ? BEN_AGREEMENTS : BOT_AGREEMENTS } : {}) } });
+      return accept(state, { agreement: { asker: seat, defender, responder, ...(card && { card }), ...(automated ? { answer: asked.kind === "bot" && asked.ben ? BEN_AGREEMENTS : BOT_AGREEMENTS } : {}) } });
     }
     case "claim": return claim(state, player, message.tricks, at);
     case "answerClaim": return answerClaim(state, player, message.accept, message.claimId, at);

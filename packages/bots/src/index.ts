@@ -16,5 +16,5 @@ export { forcedToBid, meaningOf, readCall, type BidMeaning, type Forcing } from 
 export { CONTESTED_DEFAULTS, contestedBid, weighContested, type ContestedChoice, type ContestedOptions, type ContestedSettings, type ContestedVerdict } from "./contested.js";
 export type { RuleBidder } from "./replay.js";
 export { SIM_BID_DEFAULTS, simulatedBid, weighGame, type SimBidChoice, type SimBidOptions, type SimBidSettings, type SimBidVerdict } from "./simBid.js";
-export { BEN_TIMEOUT_MS, benRest, createBenBot, type BenTransport } from "./ben/benBot.js";
+export { BEN_TIMEOUT_MS, benRest, createBenBot, type BenHealth, type BenTransport } from "./ben/benBot.js";
 export type { BenEndpoint, BenRequest } from "./ben/encoding.js";

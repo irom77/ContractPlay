@@ -1,6 +1,6 @@
 import { SEATS, applyAction, type Card, type GameAction, type Seat } from "@contractplay/core";
 import type { BenTransport } from "@contractplay/bots";
-import { BEN_AGREEMENTS } from "@contractplay/protocol";
+import { BEN_AGREEMENTS, BOT_AGREEMENTS } from "@contractplay/protocol";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { benToAct, chooseBotAction } from "./hand.js";
 import { reduce } from "./reduce.js";
@@ -101,5 +101,10 @@ describe("BEN at an online table", () => {
     expect(state.game!.currentTrick[0]!.seat).toBe("west");
     const out = reduce(state, { type: "message", player: "alice", message: { type: "askAgreement", revision: state.revision, defender: "west" }, at: 5 }, seededRandom(1));
     expect(out.state.agreement?.answer).toBe(BEN_AGREEMENTS);
+    // In a mixed pair, the bot whose card it is decides the answer.
+    for (const [ben, answer] of [["west", BEN_AGREEMENTS], ["east", BOT_AGREEMENTS]] as const) {
+      const mixed = declared(tableWith([ben]), "south");
+      expect(reduce(mixed, { type: "message", player: "alice", message: { type: "askAgreement", revision: mixed.revision, defender: "west" }, at: 5 }, seededRandom(1)).state.agreement?.answer).toBe(answer);
+    }
   });
 });

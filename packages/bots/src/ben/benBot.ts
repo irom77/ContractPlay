@@ -11,20 +11,22 @@ export const BEN_TIMEOUT_MS = 8000;
 /** Failures in a row before BEN is left alone, and for how long: a dead service must not slow down every turn. */
 const FAILURES = 2, REST_MS = 60_000;
 
-/** Leaves BEN alone for a minute after two failures in a row. Every connection wrapped by one result shares its count. */
-export function benRest(now: () => number = Date.now): (ask: BenTransport) => BenTransport {
-  let failures = 0, restUntil = 0;
+/** Failures in a row so far, and until when BEN is left alone. */
+export type BenHealth = { failures: number; restUntil: number };
+
+/** Leaves BEN alone for a minute after two failures in a row. The count is kept in `health`, which a host may store and share. */
+export function benRest(now: () => number = Date.now, health: BenHealth = { failures: 0, restUntil: 0 }): (ask: BenTransport) => BenTransport {
   return (ask) => async (request, signal) => {
-    if (now() < restUntil) throw new Error("BEN is resting");
+    if (now() < health.restUntil) throw new Error("BEN is resting");
     try {
       const answer = await ask(request, signal);
-      failures = 0;
+      health.failures = 0;
       return answer;
     } catch (error) {
       // A dropped turn (a card taken back, say) says nothing about BEN.
       if (signal.aborted && (signal.reason as { name?: unknown } | undefined)?.name !== "TimeoutError") throw error;
-      failures += 1;
-      if (failures >= FAILURES) restUntil = now() + REST_MS;
+      health.failures += 1;
+      if (health.failures >= FAILURES) health.restUntil = now() + REST_MS;
       throw error;
     }
   };

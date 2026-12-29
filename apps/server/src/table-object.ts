@@ -4,7 +4,7 @@ import type { CallClientMessage, CallEndReason, CallRefusal, ClientMessage, Serv
 import { botCharacter, SEATS, summarizeRubber, type Aggression, type GameAction, type Seat } from "@contractplay/core";
 import { BENCHMARK_ENGINE_VERSION, type BenchmarkTableAssignment } from "@contractplay/benchmark";
 import { BenchmarkStore } from "./benchmark-store.js";
-import { benRest } from "@contractplay/bots";
+import { benRest, type BenHealth } from "@contractplay/bots";
 import { activeTable, benToAct, BOT_PAUSE_MS, botToAct, botWake, chooseBotAction, dealBotSessionHand, dealsNow, createTable, isReplayHand, nextWake, observerViewFor, reduce, replayVulnerability, seatSessionBots, sessionWeights, summaryOf, viewFor } from "@contractplay/table";
 import type { Outcome, PlayerId, TableEvent, TableState } from "@contractplay/table";
 import { lobbyOf } from "./lobby-object.js";
@@ -14,7 +14,7 @@ import type { Account } from "./auth-store.js";
 import { PlayerRatingStore } from "./player-rating-store.js";
 import type { PlayerSessionOutcome } from "./player-ratings.js";
 import { hash } from "./auth.js";
-import { askBen, BEN_REQUESTS_PER_HOUR } from "./ben.js";
+import { admitBen, askBen } from "./ben.js";
 import { callsOpenTo, callStop, CallUsageStore, mayCall } from "./call-usage.js";
 import { CALL_JOINS_PER_HOUR, callSeat, publicCallId, RENEW_AFTER_MS, rosterOf, SIGNAL_WINDOW_MS, SIGNALS_PER_WINDOW, WindowLimit, type CallPlace } from "./table-call.js";
 import { issueRelay, RELAY_RENEW_MS, RELAY_TTL_MS, revokeRelay } from "./turn.js";
@@ -28,6 +28,8 @@ const REPORTED_HAND = "benchmarkReportedHand";
 const PENDING_PLAYER_RESULT = "pendingPlayerRatingResult:";
 /** Each relay password issued, until it is cancelled or expires: `relay:<call id>:<username>` → when it expires. */
 const RELAY_PASSWORD = "relay:";
+/** BEN's recent failures, stored so that a table put to sleep still leaves a failing BEN alone. */
+const BEN_HEALTH = "benHealth";
 /** How many people this table last reported in its call. */
 const CALL_PEOPLE = "callPeople";
 const HOUR_MS = 3_600_000;
@@ -81,6 +83,9 @@ function identityOf(ws: WebSocket): Identity | undefined {
   return attachment?.role === "observer" || attachment?.player === undefined ? undefined : { player: attachment.player, name: attachment.name ?? "" };
 }
 
+/** Whether BEN is still to act in the same position. Every call, card, take-back and deal makes a new game. */
+const sameTurn = (before: TableState, now: TableState): boolean => now.game === before.game && botToAct(now) === botToAct(before) && benToAct(now) === benToAct(before);
+
 /** Established observers consume socket limits but never count as table players. */
 const observerOf = (ws: WebSocket): boolean => attachmentOf(ws)?.role === "observer";
 const isCallMessage = (message: ClientMessage): message is CallClientMessage => message.type.startsWith("call");
@@ -113,8 +118,7 @@ export class TableObject extends DurableObject<Env> {
   /** When to try again to cancel leftover relay passwords; undefined while there are none. */
   private relayRetryAt: number | undefined;
   /** The turn BEN is thinking about, so it can be dropped once the table has moved on. */
-  private benTurn: { revision: number; dropped: AbortController } | undefined;
-  private readonly benRest = benRest();
+  private benTurn: { state: TableState; dropped: AbortController } | undefined;
   private readonly signals = new WindowLimit(SIGNALS_PER_WINDOW, SIGNAL_WINDOW_MS);
 
   /** Creates the table; undefined when one already exists under this id. */
@@ -322,8 +326,9 @@ export class TableObject extends DurableObject<Env> {
       }
       if (active && botToAct(active) !== undefined && due !== undefined && Date.now() >= due) {
         const action = await this.botAction(active);
-        // The table may have gone while BEN was thinking.
-        if (action && await this.load()) await this.dispatch({ type: "bot", revision: active.revision, action, at: Date.now() });
+        // While BEN was thinking the table may have gone, or moved on; a mere change of setting leaves the turn as it was.
+        const latest = await this.load();
+        if (action && latest && sameTurn(active, activeTable(latest))) await this.dispatch({ type: "bot", revision: activeTable(latest).revision, action, at: Date.now() });
       }
       if (await this.load()) await this.dispatch({ type: "tick", at: Date.now() });
     }
@@ -333,16 +338,18 @@ export class TableObject extends DurableObject<Env> {
   }
 
   /**
-   * What the bot to act does. BEN answers over the network, so the table can change meanwhile: the action then no longer
-   * fits its revision and is ignored, and undefined means the turn was dropped.
+   * What the bot to act does. BEN answers over the network, so the table can change meanwhile: the caller checks that it
+   * is still the same turn. Undefined means the turn was dropped.
    */
   private async botAction(state: TableState): Promise<GameAction | undefined> {
     const owner = benToAct(state);
     if (owner === undefined || !this.env.BEN_API_URL) return chooseBotAction(state);
     const dropped = new AbortController();
-    this.benTurn = { revision: state.revision, dropped };
-    const ask = this.benRest(async ({ endpoint, params }, signal) => {
-      if (!await new AuthStore(this.env.DB).admitAuthAttempt(await hash(`ben-table:${owner}`), Date.now(), HOUR_MS, BEN_REQUESTS_PER_HOUR)) throw new Error("Too many BEN requests");
+    this.benTurn = { state, dropped };
+    const health = await this.ctx.storage.get<BenHealth>(BEN_HEALTH) ?? { failures: 0, restUntil: 0 }, before = { ...health };
+    const ask = benRest(Date.now, health)(async ({ endpoint, params }, signal) => {
+      const account = await new AuthStore(this.env.DB).accountIdOf(owner);
+      if (!account || !await admitBen(this.env, account)) throw new Error("No BEN requests left");
       const answer = await askBen(this.env, endpoint, new URLSearchParams(params), signal);
       if (!answer) throw new Error("BEN failed");
       return answer;
@@ -354,6 +361,7 @@ export class TableObject extends DurableObject<Env> {
       throw error;
     } finally {
       this.benTurn = undefined;
+      if ((health.failures !== before.failures || health.restUntil !== before.restUntil) && await this.load()) await this.ctx.storage.put(BEN_HEALTH, health);
     }
   }
 
@@ -530,7 +538,7 @@ export class TableObject extends DurableObject<Env> {
     const completedRubber = event.type === "message" && event.message.type === "deal" && out.state.handNumber > state.handNumber
       ? this.completedRubberOutcomes(state) : [];
     await this.save(out.state, completedRubber);
-    if (this.benTurn && activeTable(out.state).revision !== this.benTurn.revision) this.benTurn.dropped.abort();
+    if (this.benTurn && !sameTurn(this.benTurn.state, activeTable(out.state))) this.benTurn.dropped.abort();
     if (completedRubber.length) await this.processPendingPlayerResults();
     await this.reportFinishedSessionHand(out.state);
     await this.broadcast(out.state);
