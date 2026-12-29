@@ -1,6 +1,6 @@
 # Voice and video at the table
 
-**Status (2026-12-25): voice (Phase 1) is live for admins. The owner played with it on the live site and the sound was perfect. The iPad interruption tests listed in `TODO.md` remain before release. Video is not started.**
+**Status (2026-12-25): voice (Phase 1) is live for admins. The owner played with it on the live site and the sound was perfect. The iPad interruption tests listed in `TODO.md` remain before release. Video is not started and is on hold (owner, 2026-12-29).**
 
 Roadmap item: "Add basic optional voice and video chat for players at a table" (`TODO.md`).
 

@@ -36,7 +36,7 @@ Online tables show each human player’s Hints status to the other players. Sugg
 
 - [ ] Let external bots play ContractPlay through a documented API and/or MCP server. Start with a protocol-neutral, authenticated bot identity and explicit table/seat permissions; expose table discovery or creation, joining a seat, receiving only that seat's legal view, submitting validated calls/cards/claims, and observing table updates. Keep action validation and hidden-hand rules in the server/core boundary, with rate limits, disconnect/reconnect behavior, and clear ownership of bot credentials. Define whether MCP wraps the same API or is a separate adapter, then ship a minimal end-to-end bot example and integration guidance.
 - [ ] Repeat the two-window check on the deployed address and confirm the Workers free-plan CPU limit holds for bot decisions (live on 2026-12-22 with 0.1.66: mostly 0–7 ms a turn, 12–32 ms for a table's first bid and first last-trick decisions, none failed; many busy tables untested; see `docs/bot-strength-baseline.md`, Phase 6. If it does not hold, the paid Workers plan is the owner's decision).
-- [ ] Add basic optional voice and video chat for players at a table. Voice is live for admins, with usage warnings and a cap at Cloudflare's free allowance. The owner played with it on the live site on 2026-12-25 and the sound was perfect. Next: finish the tests below, then open voice to everyone. Video comes after. Plan and mockups: [`docs/superpowers/plans/2026-12-25-table-voice-video.md`](docs/superpowers/plans/2026-12-25-table-voice-video.md).
+- [ ] Finish voice chat for players at a table. Voice is live for admins, with usage warnings and a cap at Cloudflare's free allowance. The owner played with it on the live site on 2026-12-25 and the sound was perfect. Next: finish the tests below, then open voice to everyone. Plan and mockups: [`docs/superpowers/plans/2026-12-25-table-voice-video.md`](docs/superpowers/plans/2026-12-25-table-voice-video.md).
   - After each iPad test, check that both players can hear each other, whether the call came back by itself or needed a tap, and that the card game carried on.
   - [ ] iPad: switch to another app for 10 seconds, then for over a minute.
   - [ ] iPad: rotate the screen.
@@ -46,6 +46,7 @@ Online tables show each human player’s Hints status to the other players. Sugg
   - [ ] Check that a usage warning email reaches the admins.
   - [x] Compare ContractPlay's usage estimate with Cloudflare's count (2026-12-25): 24.8 MB estimated, 18.7 MB counted. The estimate is about a third too high, which is the safe side.
   - [ ] When the tests pass, open voice to everyone: delete the live `CALLS_FOR` secret, which limits calls to admins.
+- [ ] On hold (owner, 2026-12-29): add optional video chat at the seats. Start with a call on four devices to see whether an iPad copes with four videos. Phases 2 and 3 of the [voice and video plan](docs/superpowers/plans/2026-12-25-table-voice-video.md).
 
 ## Production readiness
 
