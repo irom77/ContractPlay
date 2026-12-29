@@ -637,6 +637,11 @@ const expectations: Record<string, () => Promise<void> | void> = {
     expect(screen.getByText("912 GB of 2,000 GB")).toBeTruthy();
     expect(banner()).toBeUndefined();
     vi.unstubAllGlobals();
+  },
+  "solo-settings-ben": async () => {
+    const dialog = screen.getByRole("dialog", { name: "Settings" });
+    expect((await within(dialog).findByRole("combobox", { name: "Custom bots play with" }) as HTMLSelectElement).value).toBe("ben");
+    expect(within(dialog).getByText(/^BEN bids and plays for your custom bots over the internet\./)).toBeTruthy();
   }
 };
 

@@ -689,6 +689,10 @@ const laterScreens: readonly PreviewScreen[] = [
       month: "2026-11", limitGb: 1000, standingLimitGb: 1000, raisedGb: null, paused: false, usedBytes: 912e9, forecastBytes: 1018e9,
       measuredAt: Date.UTC(2026, 10, 27, 21), checkedAt: Date.UTC(2026, 10, 27, 21), level: 90, calls: 3, people: 9,
       configured: true, adminsOnly: false, measuring: "ok" } })
+  },
+  {
+    id: "solo-settings-ben", title: "Solo: BEN bots", detail: "Settings where the site offers BEN, a neural-network bridge engine: Custom bots play with chooses it for every custom bot, while named characters keep their own bots. Nothing is asked of BEN here.",
+    build: () => ({ ...solo(soloGame(8, moment(["north", "south"], 2)), { userSeat: "north", dialog: "settings", benOffered: true }), soloSetup: { botSkill: "expert", botEngine: "sim", customEngine: "ben" } })
   }
 ];
 
@@ -742,7 +746,7 @@ export const previewCategories: readonly { name: string; ids: readonly string[] 
   { name: "Lobby, seating & sign-in", ids: ["lobby", "release-notes", "update-available", "seating", "solo-setup", "solo-characters", "email-sign-in", "email-link-sent", "benchmark-lobby", "lobby-expert-play"] },
   { name: "Bidding", ids: ["auction", "auction-hints", "solo-auction", "auction-confirm", "solo-minibridge"] },
   { name: "Card play", ids: ["declaring", "agreement-ask", "agreement-reply", "agreement-answered", "bot-declares", "defending-left", "defending-right", "queued", "solo-declaring", "solo-bot-declares", "solo-replayed-deal", "benchmark-watch", "replay-watch"] },
-  { name: "Menus, claims & auto play", ids: ["game-menu", "auto-play", "claim-answer", "solo-auto-play", "solo-claim", "solo-menu", "solo-settings", "online-settings", "swap-propose", "swap-answer", "solo-hands"] },
+  { name: "Menus, claims & auto play", ids: ["game-menu", "auto-play", "claim-answer", "solo-auto-play", "solo-claim", "solo-menu", "solo-settings", "solo-settings-ben", "online-settings", "swap-propose", "swap-answer", "solo-hands"] },
   { name: "Results & scoring", ids: ["result", "rubber-score", "solo-scores", "rubber-won", "duplicate-session", "solo-result", "solo-rubber-won", "solo-field-result", "solo-replay-result", "online-replay-result", "result-waiting", "previous-result", "expert-choice", "expert-auction"] },
   { name: "Reviewing hands", ids: ["solo-review", "solo-original-play"] },
   { name: "Voice calls", ids: ["call-check", "call-playing", "call-menu", "call-problems", "call-result", "call-paused", "call-limit", "admin-calls"] }

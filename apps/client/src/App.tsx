@@ -27,6 +27,7 @@ import {
   undoAction,
   type Aggression,
   type BotEngine,
+  type BotPlayer,
   type Bid,
   type GameMode,
   type GameState,
@@ -43,7 +44,7 @@ import { groupByDay } from "./handDays.js";
 import { newestHands, retainHandHistory } from "./handHistoryRetention.js";
 import sampleBoardSetUrl from "./fixtures/bridge-training-ruffing-short-hand-level-1.pbn?url&no-inline";
 import { deleteSavedHand, isSyncableSoloHand, loadSoloData, parseBoardSetBackup, saveSoloData, serializeBoardSetBackup, upsertBoardSetLibrary, type BoardSet, type BoardSetLibraryEntry, type OwnCharacter, type PbnMetadata, type SavedHand, type SoloData, type StorageLike } from "@contractplay/persistence";
-import { checkClaim, chooseMiniBridgeContract, createBot, explainBid, highCardPoints, suggestBid, suggestPlay } from "@contractplay/bots";
+import { checkClaim, chooseMiniBridgeContract, createBenBot, createBot, explainBid, highCardPoints, suggestBid, suggestPlay } from "@contractplay/bots";
 import { boardLabel, boardSetFromLin, boardSetFromPbn, boardSetFromPbnAndUsebio, createBoardSetId, isBoardSetFile } from "./boardSet.js";
 import { createClientPersistenceAdapter } from "./platformPersistence.js";
 import { isNativeClient, openHandFiles, savePbnFile } from "./nativeFiles.js";
@@ -71,8 +72,9 @@ import { loadBiddingHistoryOrder, saveBiddingHistoryOrder, type BiddingHistoryOr
 import { UserPreferences } from "./table/UserPreferences.js";
 import { FieldResult } from "./table/FieldResult.js";
 import { fetchReplay, replayNotice, useSoloResultPost } from "./replays.js";
+import { askBen, CustomEngineField } from "./benBots.js";
 import { askBot } from "./botWorker.js";
-import { botSettingsAt, castCharacterAt, castHasCustom, loadSoloSetup, saveSoloSetup, soloSetupStored, type BotCast, type SoloScoring } from "./soloSetup.js";
+import { botSettingsAt, castCharacterAt, castHasCustom, loadSoloSetup, saveSoloSetup, soloSetupStored, type BotCast, type CustomEngine, type SoloScoring } from "./soloSetup.js";
 import { BotCastFields } from "./table/BotCastFields.js";
 import { castMemberName, editedNote, loadPartnerResults, opponentStats, opponentSummary, partnerResultOf, partnerStats, partnerSummary, recordPartnerResult, type PartnerResult } from "./partnerResults.js";
 import { compassSideNames, handsOnCard, Scorecard, weTheySideNames } from "./table/Scorecard.js";
@@ -138,6 +140,8 @@ export type SoloPreview = Readonly<{
   menuOpen?: boolean;
   /** The named bots around the player; without it the preview keeps the stored (default) cast. */
   cast?: BotCast;
+  /** This site offers BEN for the custom bots. */
+  benOffered?: boolean;
   /** One of the game menu's dialogs is open. */
   dialog?: MenuDialog;
   /** The editor is open on this own character. */
@@ -183,7 +187,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     // A hand left unfinished before setups were remembered was at a manual table, solo's old default: keep it there.
     : benchmarkPractice ? { ...loadSoloSetup(persistence.storage), opponents: "bots" as const, seat: benchmarkPractice.userSeat,
       botSkill: benchmarkPractice.botSkill, biddingStyle: benchmarkPractice.biddingStyle, botAggression: benchmarkPractice.botAggression,
-      cast: benchmarkPractice.cast, scoring: "single" as const, botEngine: benchmarkPractice.onlineBots ? "sim" as const : "rules" as const }
+      cast: benchmarkPractice.cast, scoring: "single" as const, botEngine: benchmarkPractice.onlineBots ? "sim" as const : "rules" as const, customEngine: "built-in" as const }
     : !soloSetupStored(persistence.storage) && (soloData.currentGame?.phase === "auction" || soloData.currentGame?.phase === "contract-choice" || soloData.currentGame?.phase === "play")
       ? { ...loadSoloSetup(persistence.storage), opponents: "manual" as const, gameMode: soloData.currentGame.mode ?? "auction" }
       : loadSoloSetup(persistence.storage));
@@ -196,6 +200,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   const [gameMode] = useState<GameMode>(initialSetup.gameMode);
   const [botAggression, setBotAggression] = useState<Aggression>(initialSetup.botAggression);
   const [botEngine, setBotEngine] = useState<BotEngine>(initialSetup.botEngine);
+  const [customEngine, setCustomEngine] = useState<CustomEngine>(initialSetup.customEngine);
   const [cast, setCast] = useState<BotCast>(initialSetup.cast);
   const [partnerResults, setPartnerResults] = useState<readonly PartnerResult[]>(() => loadPartnerResults(persistence.storage));
   // Every character stored on this device; the player sees and plays only their own (see `charactersFor`).
@@ -227,8 +232,8 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
   const [maxHands, setMaxHands] = useState(initialSetup.maxHands);
   const [scoring, setScoring] = useState<ScoringFormat>(initialSetup.scoring);
   useEffect(() => {
-    if (!frozen) saveSoloSetup(persistence.storage, { opponents: playAgainstBots ? "bots" : "manual", seat: userSeat, botSkill, biddingStyle, gameMode, botAggression, cast, scoring, maxHands, botEngine });
-  }, [frozen, persistence, playAgainstBots, userSeat, botSkill, biddingStyle, gameMode, botAggression, cast, scoring, maxHands, botEngine]);
+    if (!frozen) saveSoloSetup(persistence.storage, { opponents: playAgainstBots ? "bots" : "manual", seat: userSeat, botSkill, biddingStyle, gameMode, botAggression, cast, scoring, maxHands, botEngine, customEngine });
+  }, [frozen, persistence, playAgainstBots, userSeat, botSkill, biddingStyle, gameMode, botAggression, cast, scoring, maxHands, botEngine, customEngine]);
   const [rubber, setRubber] = useState<Rubber>(() => soloData.rubber ?? emptyRubber());
   const [boardSet, setBoardSet] = useState<BoardSet | undefined>(() => soloData.boardSet);
   const [boardSetLibrary, setBoardSetLibrary] = useState<readonly BoardSetLibraryEntry[]>(() => soloData.boardSetLibrary ?? []);
@@ -465,14 +470,19 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       const config = { skill: settings.skill, partnerSkill: biddingSkill(partnerOf(actorSeat)), biddingStyle, aggression: settings.aggression,
         ...(settings.traits ? { traits: settings.traits } : {}), engine: settings.engine };
       // A simulating bot thinks in a worker, so the table stays responsive.
-      const simulates = settings.engine === "sim";
-      const hand = turnState.hands[actorSeat], { auction, vulnerability } = turnState;
+      const builtIn: Pick<BotPlayer, "chooseBid" | "chooseCard"> = settings.engine === "sim"
+        ? { chooseBid: (hand, auction, seat, vulnerability = turnState.vulnerability) => askBot("bid", { online: onlineBots, config, hand, auction, seat, vulnerability }),
+          chooseCard: (context) => askBot("card", { online: onlineBots, config, context }) }
+        : createBot(config);
+      // BEN plays the custom bots only, and needs an auction, which MiniBridge has none of.
+      const bot = customEngine === "ben" && turnState.mode !== "minibridge" && !castCharacterAt(cast, actorSeat, userSeat, ownCharacters)
+        ? createBenBot(config, askBen, builtIn) : builtIn;
       const dummy = partnerOf(actorSeat);
       const action = turnState.phase === "contract-choice"
         ? { type: "chooseContract" as const, seat: actorSeat, ...chooseMiniBridgeContract(turnState.hands[actorSeat], turnState.hands[dummy], turnState.highCardPoints![actorSeat] + turnState.highCardPoints![dummy]) }
         : turnState.phase === "auction"
-        ? { type: "bid" as const, seat: actorSeat, bid: await (simulates ? askBot("bid", { online: onlineBots, config, hand, auction, seat: actorSeat, vulnerability }) : createBot(config).chooseBid(hand, auction, actorSeat, vulnerability)) }
-        : { type: "play" as const, seat: actorSeat, card: await (simulates ? askBot("card", { online: onlineBots, config, context: playContextFor(turnState, actorSeat) }) : createBot(config).chooseCard(playContextFor(turnState, actorSeat))) };
+        ? { type: "bid" as const, seat: actorSeat, bid: await bot.chooseBid(turnState.hands[actorSeat], turnState.auction, actorSeat, turnState.vulnerability) }
+        : { type: "play" as const, seat: actorSeat, card: await bot.chooseCard(playContextFor(turnState, actorSeat)) };
       if (cancelled) return;
       const result = applyAction(turnState, action);
       if (result.ok && botsFinishing && (actorSeat === userSeat || declaringSideIsHumanControlled) &&
@@ -481,7 +491,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     };
     void decide();
     return () => { cancelled = true; };
-  }, [frozen, game, playAgainstBots, botsFinishing, temporaryTrick, userSeat, biddingStyle, botSkill, botAggression, botEngine, onlineBots, cast, ownCharacters]);
+  }, [frozen, game, playAgainstBots, botsFinishing, temporaryTrick, userSeat, biddingStyle, botSkill, botAggression, botEngine, customEngine, onlineBots, cast, ownCharacters]);
 
   const actor = game?.currentActor;
   const selectedHand = reviewHandId ? newestHands(soloData.completedHands).find((hand) => hand.id === reviewHandId) : undefined;
@@ -1096,7 +1106,7 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
     {scoring === "single" || !rubberUnderway ? <label>{scoring === "rubber" ? "First dealer" : "Dealer"}<select aria-label="Dealer" value={dealer} onChange={(event) => setDealer(event.target.value as Seat)}>{seats.map((seat) => <option key={seat} value={seat}>{seatNames[seat]}</option>)}</select></label> : null}
     {scoring === "single" ? <label>Vulnerability<select aria-label="Vulnerability" value={vulnerability} onChange={(event) => setVulnerability(event.target.value as Vulnerability)}>{vulnerabilities.map((value) => <option key={value} value={value}>{value === "None" ? "None" : value === "Both" ? "Both" : `${value} vulnerable`}</option>)}</select></label> : null}
     <label>Opponents<select aria-label="Opponents" value={playAgainstBots ? "bots" : "manual"} onChange={(event) => setPlayAgainstBots(event.target.value === "bots")}><option value="manual">Manual table</option><option value="bots">Bots</option></select></label>
-    {playAgainstBots ? <><label>Your seat<select aria-label="Your seat" value={userSeat} onChange={(event) => setUserSeat(event.target.value as Seat)}>{seats.map((seat) => <option key={seat} value={seat}>{seatNames[seat]}</option>)}</select></label><BotCastFields cast={cast} onChange={setCast} records={castRecords} own={ownCharacters} onOwnChange={saveOwn} initialEditing={preview?.editingCharacter} />{castHasCustom(cast, ownCharacters) ? <><label>Bot skill<select aria-label="Bot skill" value={botSkill} onChange={(event) => setBotSkill(event.target.value as SkillLevel)}><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option><option value="expert">Expert</option></select></label><label>Bot aggressiveness<select aria-label="Bot aggressiveness" value={botAggression} onChange={(event) => setBotAggression(event.target.value as Aggression)}>{aggressionOptions}</select></label></> : null}<label>Bot bidding style<select aria-label="Bot bidding style" value={biddingStyle} onChange={(event) => setBiddingStyle(event.target.value as "SAYC" | "2/1")}><option value="SAYC">Basic SAYC</option><option value="2/1">Basic 2/1</option></select></label><label>Expert bots<select aria-label="Expert bots" value={botEngine} onChange={(event) => setBotEngine(event.target.value as BotEngine)}>{botEngineOptions}</select></label></> : null}
+    {playAgainstBots ? <><label>Your seat<select aria-label="Your seat" value={userSeat} onChange={(event) => setUserSeat(event.target.value as Seat)}>{seats.map((seat) => <option key={seat} value={seat}>{seatNames[seat]}</option>)}</select></label><BotCastFields cast={cast} onChange={setCast} records={castRecords} own={ownCharacters} onOwnChange={saveOwn} initialEditing={preview?.editingCharacter} />{castHasCustom(cast, ownCharacters) ? <><label>Bot skill<select aria-label="Bot skill" value={botSkill} onChange={(event) => setBotSkill(event.target.value as SkillLevel)}><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option><option value="expert">Expert</option></select></label><label>Bot aggressiveness<select aria-label="Bot aggressiveness" value={botAggression} onChange={(event) => setBotAggression(event.target.value as Aggression)}>{aggressionOptions}</select></label>{benchmarkPractice || gameMode === "minibridge" ? null : <CustomEngineField value={customEngine} onChange={setCustomEngine} {...(preview ? { check: async () => !!preview.benOffered } : {})} />}</> : null}<label>Bot bidding style<select aria-label="Bot bidding style" value={biddingStyle} onChange={(event) => setBiddingStyle(event.target.value as "SAYC" | "2/1")}><option value="SAYC">Basic SAYC</option><option value="2/1">Basic 2/1</option></select></label><label>Expert bots<select aria-label="Expert bots" value={botEngine} onChange={(event) => setBotEngine(event.target.value as BotEngine)}>{botEngineOptions}</select></label></> : null}
     <UserPreferences handLayout={handLayout} onHandLayout={chooseHandLayout} oneTap={!confirmCallsOn}
       onOneTap={(oneTap) => { const next = !oneTap; setConfirmCallsOn(next); saveConfirmCalls(persistence.storage, next); }}
       biddingHistoryOrder={biddingHistoryOrder} onBiddingHistoryOrder={(next: BiddingHistoryOrder) => { setBiddingHistoryOrder(next); saveBiddingHistoryOrder(persistence.storage, next); }} />

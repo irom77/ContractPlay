@@ -30,7 +30,7 @@ const summaries: TableSummary[] = [
 const signedIn = { currentAccount: async () => ({ playerId: "account-1", displayName: "Bob" }), requestMagicLink: async () => {}, signOut: async () => {} };
 
 /** Renders the lobby; its Open tables and Play panels start open unless `collapsed` keeps the real default. */
-function setup(options: { benchmarkAdmin?: LobbyApi["benchmarkAdmin"]; list?: () => Promise<TableSummary[]>; create?: () => Promise<{ id: string } | { error: string }>; named?: boolean; auth?: LobbyProps["auth"]; storage?: StorageLike; collapsed?: boolean } = {}) {
+function setup(options: { benAvailable?: () => Promise<boolean>; benchmarkAdmin?: LobbyApi["benchmarkAdmin"]; list?: () => Promise<TableSummary[]>; create?: () => Promise<{ id: string } | { error: string }>; named?: boolean; auth?: LobbyProps["auth"]; storage?: StorageLike; collapsed?: boolean } = {}) {
   const storage = options.storage ?? memoryStorage();
   if (options.named !== false) saveIdentity(storage, "Bob");
   const listTables = vi.fn(options.list ?? (() => Promise.resolve(summaries)));
@@ -43,7 +43,7 @@ function setup(options: { benchmarkAdmin?: LobbyApi["benchmarkAdmin"]; list?: ()
     void input;
     return { sessionId: "SESSION1", tableIds: ["NEW123", "NEW456"] };
   });
-  render(<Lobby baseUrl="https://x.test" storage={storage} onOpenTable={onOpenTable} onPlaySolo={onPlaySolo} onRecentHands={onRecentHands} api={{ listTables, createTable, createSession, ...(options.benchmarkAdmin ? { benchmarkAdmin: options.benchmarkAdmin } : {}) }} auth={options.auth ?? signedIn} expandedPanels={!options.collapsed} />);
+  render(<Lobby baseUrl="https://x.test" storage={storage} onOpenTable={onOpenTable} onPlaySolo={onPlaySolo} onRecentHands={onRecentHands} api={{ listTables, createTable, createSession, ...(options.benAvailable ? { benAvailable: options.benAvailable } : {}), ...(options.benchmarkAdmin ? { benchmarkAdmin: options.benchmarkAdmin } : {}) }} auth={options.auth ?? signedIn} expandedPanels={!options.collapsed} />);
   return { storage, listTables, createTable, createSession, onOpenTable, onPlaySolo, onRecentHands };
 }
 
@@ -482,7 +482,19 @@ describe("Lobby", () => {
     await user.click(screen.getByRole("button", { name: "Play" }));
     expect(onPlaySolo).toHaveBeenCalledTimes(1);
     expect(createTable).not.toHaveBeenCalled();
-    expect(loadSoloSetup(storage)).toEqual({ opponents: "bots", seat: "west", botSkill: "expert", biddingStyle: "2/1", gameMode: "auction", botAggression: "aggressive", cast: { partner: "custom", left: "custom", right: "custom" }, scoring: "single", botEngine: "rules" });
+    expect(loadSoloSetup(storage)).toEqual({ opponents: "bots", seat: "west", botSkill: "expert", biddingStyle: "2/1", gameMode: "auction", botAggression: "aggressive", cast: { partner: "custom", left: "custom", right: "custom" }, scoring: "single", botEngine: "rules", customEngine: "built-in" });
+  });
+
+  it("offers BEN for custom bots where it is available, but not for MiniBridge", async () => {
+    const user = userEvent.setup();
+    const { storage } = setup({ list: () => Promise.resolve([]), benAvailable: async () => true });
+    await user.selectOptions(await screen.findByLabelText("Custom bots play with"), "ben");
+    await user.selectOptions(screen.getByLabelText("Game mode"), "minibridge");
+    expect(screen.queryByLabelText("Custom bots play with")).toBeNull();
+    await user.selectOptions(screen.getByLabelText("Game mode"), "auction");
+    expect((await screen.findByLabelText("Custom bots play with") as HTMLSelectElement).value).toBe("ben");
+    await user.click(screen.getByRole("button", { name: "Play" }));
+    expect(loadSoloSetup(storage).customEngine).toBe("ben");
   });
 
   it("seats named bots and hides the custom bot settings once no seat is custom", async () => {

@@ -6,6 +6,7 @@ import type { Aggression } from "@contractplay/core";
 import { MAX_PLAYER_NAME, MAX_TABLE_NAME, type LobbyTable, type SeatInfo, type TableMode, type TableScoring, type TableStyle } from "@contractplay/protocol";
 import { aggressionNames, aggressionOptions, botEngineOptions, botName, seatNames, seats } from "../table/labels.js";
 import { boardSetFromPbn } from "../boardSet.js";
+import { benAvailable, CustomEngineField } from "../benBots.js";
 import { castHasCustom, loadSoloSetup, saveSoloSetup, type SoloSetup } from "../soloSetup.js";
 import { BotCastFields } from "../table/BotCastFields.js";
 import { loadPartnerResults, opponentStats, partnerStats } from "../partnerResults.js";
@@ -45,6 +46,8 @@ export type LobbyApi = {
   renameTable?(baseUrl: string, id: string, name: string): Promise<{ name: string } | { error: string }>;
   createTable: typeof defaultCreateTable;
   createSession: typeof defaultCreateSession;
+  /** Whether this player can have BEN play their custom bots; without it the lobby does not offer it. */
+  benAvailable?(): Promise<boolean>;
   /** The bot leaderboard panel's ratings; without it the panel shows that no bots are rated yet. */
   listLeaderboard?(baseUrl: string): Promise<LeaderboardRating[]>;
   /** Human ratings shown above the bot leaderboard in the lobby. */
@@ -67,7 +70,7 @@ export type LobbyProps = {
   expandedPanels?: boolean;
 };
 
-const defaultApi: LobbyApi = { listTables: defaultListTables, createTable: defaultCreateTable, createSession: defaultCreateSession, listLeaderboard: defaultListLeaderboard, listPlayerLeaderboard: defaultListPlayerLeaderboard, renameTable: defaultRenameTable, benchmarkAdmin: benchmarkAdminApi };
+const defaultApi: LobbyApi = { listTables: defaultListTables, createTable: defaultCreateTable, createSession: defaultCreateSession, listLeaderboard: defaultListLeaderboard, listPlayerLeaderboard: defaultListPlayerLeaderboard, renameTable: defaultRenameTable, benchmarkAdmin: benchmarkAdminApi, benAvailable: () => benAvailable() };
 
 function createErrorText(error: string): string {
   if (error === "too-many-tables") return "There are too many open tables right now. Try again later.";
@@ -562,6 +565,7 @@ function LobbyTables({ resultsSynced, expandedPanels, identity, baseUrl, storage
             {castHasCustom(soloSetup.cast, ownCharacters) ? <>
               <label>Bot skill<select aria-label="Bot skill" value={soloSetup.botSkill} onChange={(event) => chooseSolo({ botSkill: event.target.value as SoloSetup["botSkill"] })}><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option><option value="expert">Expert</option></select></label>
               <label>Bot aggressiveness<select aria-label="Bot aggressiveness" value={soloSetup.botAggression} onChange={(event) => chooseSolo({ botAggression: event.target.value as Aggression })}>{aggressionOptions}</select></label>
+              {soloSetup.gameMode === "minibridge" || !api.benAvailable ? null : <CustomEngineField value={soloSetup.customEngine} onChange={(customEngine) => chooseSolo({ customEngine })} check={api.benAvailable} />}
             </> : null}
             <label>Bidding style<select aria-label="Bidding style" value={soloSetup.biddingStyle} onChange={(event) => chooseSolo({ biddingStyle: event.target.value as SoloSetup["biddingStyle"] })}><option value="SAYC">SAYC</option><option value="2/1">2/1</option></select></label>
             <label>Expert bots<select aria-label="Expert bots" value={soloSetup.botEngine} onChange={(event) => chooseSolo({ botEngine: event.target.value as SoloSetup["botEngine"] })}>{botEngineOptions}</select></label>

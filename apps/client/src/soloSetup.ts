@@ -12,13 +12,16 @@ export type CastChoice = string;
 export type BotCast = Readonly<{ partner: CastChoice; left: CastChoice; right: CastChoice }>;
 export const CAST_ROLES = ["partner", "left", "right"] as const;
 export type CastRole = typeof CAST_ROLES[number];
+export type CustomEngine = "built-in" | "ben";
 /** How the next solo hand is set up; the lobby's Play panel writes it and solo reads it. */
 export type SoloSetup = Readonly<{ opponents: SoloOpponents; seat: Seat; botSkill: SkillLevel; biddingStyle: "SAYC" | "2/1"; gameMode: GameMode; botAggression: Aggression; cast: BotCast; scoring: SoloScoring; maxHands?: number | undefined;
   /** How bots at Expert skill choose their cards: by rules, or by simulating likely layouts (`sim`). */
-  botEngine: BotEngine }>;
+  botEngine: BotEngine;
+  /** Who plays the custom bots' seats: the bots built in, or the BEN engine over the internet (see `benBots.tsx`). */
+  customEngine: CustomEngine }>;
 
 export const customCast: BotCast = { partner: "custom", left: "custom", right: "custom" };
-export const defaultSoloSetup: SoloSetup = { opponents: "bots", seat: "north", botSkill: "beginner", biddingStyle: "SAYC", gameMode: "auction", botAggression: "normal", cast: customCast, scoring: "rubber", botEngine: "sim" };
+export const defaultSoloSetup: SoloSetup = { opponents: "bots", seat: "north", botSkill: "beginner", biddingStyle: "SAYC", gameMode: "auction", botAggression: "normal", cast: customCast, scoring: "rubber", botEngine: "sim", customEngine: "built-in" };
 
 const setupKey = "contractplay.soloSetup";
 /** Scoring keeps the key it had before the rest of the setup was remembered. */
@@ -89,7 +92,8 @@ export function loadSoloSetup(storage: Pick<Storage, "getItem">): SoloSetup {
     scoring: read(storage, scoringKey) === "single" ? "single" : "rubber",
     // Stored as `expertPlay`: setups saved in 0.1.52 carry `botEngine: "rules"` from when Rules was the default, and
     // ignoring that field lets them start on Simulation, the default since 0.1.53.
-    botEngine: pick<BotEngine>(stored.expertPlay, ["rules", "sim"], defaultSoloSetup.botEngine)
+    botEngine: pick<BotEngine>(stored.expertPlay, ["rules", "sim"], defaultSoloSetup.botEngine),
+    customEngine: pick<CustomEngine>(stored.customEngine, ["built-in", "ben"], defaultSoloSetup.customEngine)
   };
 }
 
