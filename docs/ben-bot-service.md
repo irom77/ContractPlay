@@ -42,7 +42,7 @@ Measured on 2026-12-31 by repeating 28 real requests from online hands:
 | 2 | 1.9 s | 4.8 s |
 | 3 | 2.7 s | 5.9 s |
 
-ContractPlay waits 7 seconds, so three busy tables are about the limit. The public address adds a few tenths of a second.
+The public address adds a few tenths of a second. These requests came from short auctions. **Long auctions are slower:** in a slam auction (1♦–1♠–3♦–3♠–4♦–4NT–5♠–6♦) the later bids took 3 to 5 seconds and the last one 8, every time. The machine's performance power setting made no difference. ContractPlay waits 12 seconds (`BEN_WAIT_MS`; 7 before 0.1.91), so one table has room to spare, but two tables bidding slams at the same moment could still pass the limit.
 
 ## A rented server
 

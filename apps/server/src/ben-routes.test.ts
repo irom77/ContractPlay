@@ -5,7 +5,8 @@ import limitsMigration from "../migrations/0002_auth_rate_limits.sql?raw";
 import worker from "./index.js";
 import { hash } from "./auth.js";
 import { AuthStore } from "./auth-store.js";
-import { BEN_REQUESTS_PER_HOUR } from "./ben.js";
+import { askBen, BEN_REQUESTS_PER_HOUR, BEN_WAIT_MS } from "./ben.js";
+import { BEN_TIMEOUT_MS } from "@contractplay/bots";
 
 const origin = "https://bridge.example";
 const settings = { ...env, AUTH_PUBLIC_ORIGIN: origin, BEN_API_URL: "https://ben.example", BEN_API_KEY: "ben-key" };
@@ -87,5 +88,27 @@ describe("BEN proxy", () => {
     expect((await call(play)).status).toBe(429);
     await env.DB.prepare("UPDATE auth_rate_limits SET expires_at = 0").run();
     expect((await call(play)).status).toBe(200);
+  });
+
+  it("waits long enough for BEN's hardest bids, and still gives up before the bot does", () => {
+    // A slam auction took BEN 8 seconds on its own server (2026-12-31).
+    expect(BEN_WAIT_MS).toBeGreaterThanOrEqual(12_000);
+    expect(BEN_WAIT_MS).toBeLessThan(BEN_TIMEOUT_MS);
+  });
+
+  it("stops waiting for a BEN that never answers", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      let dropped = false;
+      vi.spyOn(globalThis, "fetch").mockImplementation((_url, init) => new Promise((_resolve, reject) => {
+        init!.signal!.addEventListener("abort", () => { dropped = true; reject(new Error("aborted")); });
+      }));
+      const answer = askBen(settings, "bid", new URLSearchParams());
+      await vi.advanceTimersByTimeAsync(BEN_WAIT_MS - 1);
+      expect(dropped).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(dropped).toBe(true);
+      expect(await answer).toBeUndefined();
+    } finally { vi.useRealTimers(); }
   });
 });

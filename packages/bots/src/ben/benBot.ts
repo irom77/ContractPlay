@@ -5,8 +5,8 @@ import { benBidRequest, benPlayRequest, parseBenBid, parseBenCard, type BenReque
 /** Sends one request to BEN and resolves to its JSON answer; the host supplies it.
  * `signal` aborts once the bot stops waiting: with a `TimeoutError` if BEN took too long, or with the turn's own reason if the turn was dropped. */
 export type BenTransport = (request: BenRequest, signal: AbortSignal) => Promise<unknown>;
-/** The longest a bot waits for BEN before the fallback takes the turn. */
-export const BEN_TIMEOUT_MS = 8000;
+/** The longest a bot waits for BEN before the fallback takes the turn. Long slam auctions can take BEN 8 seconds a bid. */
+export const BEN_TIMEOUT_MS = 13_000;
 
 /** Failures in a row before BEN is left alone, and for how long: a dead service must not slow down every turn. */
 const FAILURES = 2, REST_MS = 60_000;

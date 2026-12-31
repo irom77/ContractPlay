@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.91 - 2026-12-31
+
+- BEN gets up to 12 seconds for a call or card, instead of 7. In long slam auctions its hardest bids can take about 8 seconds, and a built-in bot was taking over. Most turns are as quick as before.
+
 ## 0.1.90 - 2026-12-31
 
 - BEN is switched on. Signed-in players can now choose **BEN (beta)**, an open-source bridge engine that uses neural networks: in solo under **Custom bots play with**, and for any bot seat at an online table. BEN usually takes about a second or two for a call or card. The built-in bots take over any turn it doesn't answer.

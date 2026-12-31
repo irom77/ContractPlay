@@ -1,6 +1,6 @@
 {
   "name": "contractplay",
-  "version": "0.1.90",
+  "version": "0.1.91",
   "private": true,
   "packageManager": "pnpm@10.5.2",
   "engines": {

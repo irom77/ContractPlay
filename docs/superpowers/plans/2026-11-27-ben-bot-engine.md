@@ -54,7 +54,7 @@ Start-up took 42 s the first time. Disk: about 4.5 GB. The PC's processor is fas
 - **Bots see only their own view.** Each request carries only the acting seat's hand, plus dummy once it is visible, plus public information. `playContextFor` already enforces this.
 - **Results against BEN are not kept apart** (owner, 2026-12-29). They are recorded and shared like results against any custom bot, with no mark for the engine.
 - **Forced cards are not sent.** With one legal card there is nothing to ask.
-- **A failing BEN is left alone for a while.** Without this, a dead server would cost 8 s on every turn. After two failures in a row the client skips BEN for 60 s.
+- **A failing BEN is left alone for a while.** Without this, a dead server would cost 13 s on every turn. After two failures in a row the client skips BEN for 60 s.
 - **Cost control:** the proxy requires a signed-in account, allows 1,500 BEN requests per account per hour, and answers 503 when `BEN_API_URL` is unset, which is the default in development and tests. Three BEN bots need roughly 50 requests a hand, so the earlier limit of 600 would have run out after about 12 hands.
 - **BEN answers one bid and one card at a time** (it holds one lock for each), so several players at once wait for each other. That is fine for a few solo players. More would need a second BEN process, each with its own memory.
 
@@ -90,7 +90,7 @@ On 2026-12-29 a local copy of the site, connected to BEN 0.9.0.10 through a prox
 
 - `packages/core` and `packages/bots` stay platform-neutral: no `fetch`, `window`, or Worker APIs. The transport is injected.
 - Every BEN answer is validated before it becomes an action, and an invalid answer never reaches `applyAction`.
-- A bot turn must never stall. The proxy gives BEN 7 s (`AbortSignal.timeout(7000)`), and the bot gives the whole request 8 s (`BEN_TIMEOUT_MS = 8000`), then falls back. The proxy gives up first, so the client normally sees a clean error.
+- A bot turn must never stall. The proxy gives BEN 12 s (`BEN_WAIT_MS`), and the bot gives the whole request 13 s (`BEN_TIMEOUT_MS`), then falls back. (7 s and 8 s before 0.1.91: on the owner's machine a slam auction needed 8 s.) The proxy gives up first, so the client normally sees a clean error.
 - Worker secrets: `BEN_API_URL` (base URL, no trailing slash) and `BEN_API_KEY`, sent upstream as header `X-ContractPlay-Key`. Never put them in Wrangler `vars`. Blank both in `apps/server/vitest.config.ts`, as for the relay key.
 - Players' names, emails and account ids never go to BEN.
 - Run checks with workspace commands: `pnpm test`, `pnpm typecheck`, `pnpm lint`.
@@ -268,7 +268,7 @@ Earlier versions of this plan began by giving bots the dealer, vulnerability and
 - **A bot seat can be BEN.** The seat picker lists **BEN (beta)**; the seat is stored as an Expert bot with `ben: { owner }`, and views say only `ben: true`. An older page shows it as an Expert bot, so the protocol version stays.
 - **Only a signed-in player can seat BEN**, where `BEN_API_URL` is set, and not in MiniBridge. Anyone at the table then plays with it. Requests count for the account of the player who seated it, within the same 1,500 an hour as solo.
 - **The table's Durable Object asks BEN itself**, on the bot's own turn. The fetch lets other events in, so the answer is applied only if it is still the same turn (`sameTurn`). A take-back or an abandoned hand drops the request at once; a mere change of setting doesn't.
-- **An Expert takes over** when BEN fails, answers something illegal or takes more than 8 seconds. After two failures in a row the table leaves BEN alone for a minute (`benRest`, shared with solo; the table stores the count, so it survives hibernation).
+- **An Expert takes over** when BEN fails, answers something illegal or takes more than 12 seconds. After two failures in a row the table leaves BEN alone for a minute (`benRest`, shared with solo; the table stores the count, so it survives hibernation).
 - **Auto play, stand-ins and the bot that replaces a leaver stay built-in.** Dummy goes with declarer, as in solo. Benchmark tables cannot seat BEN.
 - Not tried: BEN as a person's partner, and several tables asking one BEN at once.
 
