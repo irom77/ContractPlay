@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.93 - 2026-12-31
+
+- **Auto play** at online tables now plays as an Expert bot instead of an Intermediate one, in both the bidding and the play. The Intermediate bot could give away a contract you had beaten, for example by playing low on partner's lead when its queen would have won the trick. A bot that takes over for a player who is away is now an Expert too.
+
 ## 0.1.92 - 2026-12-31
 
 - BEN can play in the bot benchmarks. Admins can add a **BEN (neural network)** profile and use it in cohorts, and there is a ready-made **BEN** cohort with Sharp Kim, Bold Bea and Steady Sam. Its rating appears on the bot leaderboard. No other bot ever takes BEN's turn there, and the benchmark waits while people are playing with BEN.

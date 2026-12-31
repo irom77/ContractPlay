@@ -1,4 +1,4 @@
-import type { Seat } from "@contractplay/core";
+import type { Seat, SkillLevel } from "@contractplay/core";
 import { SEATS } from "@contractplay/core";
 import { settleClaim } from "./claim.js";
 import { botWake, deciderOf } from "./hand.js";
@@ -62,6 +62,12 @@ function onTurn(state: TableState, seat: Seat): boolean {
 }
 
 /**
+ * How well a bot plays for a person, on Auto play or while they are away. Weaker bots play third hand low on purpose,
+ * which can give away a contract the person's side had beaten.
+ */
+const STAND_IN_SKILL: SkillLevel = "expert";
+
+/**
  * Puts a bot in for an away player (any other seated human), or for an idle player on turn (host only).
  * A pending claim is kept only when that seat was still to answer it, and the stand-in then answers at once;
  * otherwise the claim is cleared.
@@ -75,7 +81,7 @@ export function handToBot(state: TableState, player: PlayerId, seat: Seat, at: n
   if (!away && !idle) return refuse(state, "not-allowed");
   const pending = state.pendingClaim;
   const answers = pending !== undefined && pending.responders.includes(seat) && !pending.accepted.includes(seat);
-  const handed = accept(pending && !answers ? withoutClaim(state) : state, { seats: { ...state.seats, [seat]: { ...target, standIn: "intermediate" } } });
+  const handed = accept(pending && !answers ? withoutClaim(state) : state, { seats: { ...state.seats, [seat]: { ...target, standIn: STAND_IN_SKILL } } });
   return answers ? settleClaim(handed.state, at) : handed;
 }
 
@@ -90,7 +96,7 @@ export function autoPlay(state: TableState, player: PlayerId): Outcome {
   const held = state.seats[seat] as Human;
   const phase = state.game?.phase;
   if ((phase !== "auction" && phase !== "play") || held.standIn !== undefined) return refuse(state, "not-allowed");
-  return accept(withoutClaim(state), { seats: { ...state.seats, [seat]: { ...held, standIn: "intermediate", autoPlay: true } } });
+  return accept(withoutClaim(state), { seats: { ...state.seats, [seat]: { ...held, standIn: STAND_IN_SKILL, autoPlay: true } } });
 }
 
 /** The sender takes their seat back from a stand-in. */

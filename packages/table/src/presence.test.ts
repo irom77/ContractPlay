@@ -1,4 +1,4 @@
-import type { GameAction, Seat } from "@contractplay/core";
+import { applyAction, createGameState, type Bid, type Card, type Deal, type GameAction, type Seat } from "@contractplay/core";
 import { describe, expect, it } from "vitest";
 import { botToAct, chooseBotAction } from "./hand.js";
 import { nextWake } from "./presence.js";
@@ -83,7 +83,7 @@ describe("stand-ins", () => {
     t = disconnect(t, "p0", 50);
     const out = send(t, "p1", { type: "handToBot", seat: "north" }, 60);
     expect(out.refused).toBeUndefined();
-    expect(out.state.seats.north).toMatchObject({ kind: "human", player: "p0", standIn: "intermediate" });
+    expect(out.state.seats.north).toMatchObject({ kind: "human", player: "p0", standIn: "expert" });
     expect(out.state.revision).toBe(t.revision + 1);
     expect(botToAct(out.state)).toBe("north");
   });
@@ -108,7 +108,7 @@ describe("stand-ins", () => {
     expect(send(t, "p0", { type: "handToBot", seat: "south" }, 1000 + IDLE_MS).refused).toBe("not-allowed");
     const ok = send(t, "p0", { type: "handToBot", seat: "east" }, 1000 + IDLE_MS);
     expect(ok.refused).toBeUndefined();
-    expect(ok.state.seats.east).toMatchObject({ standIn: "intermediate" });
+    expect(ok.state.seats.east).toMatchObject({ standIn: "expert" });
     expect(send(ok.state, "p0", { type: "handToBot", seat: "east" }, 1000 + IDLE_MS).refused).toBe("not-allowed");
   });
 
@@ -185,23 +185,45 @@ describe("stand-ins", () => {
     expect(send(connectedFour(), "p0", { type: "autoPlay" }).refused).toBe("not-allowed");
     const auction = sendOk(connectedFour(), "p0", { type: "deal" }, 1, seededRandom(5));
     const bidding = sendOk(auction, "p0", { type: "autoPlay" });
-    expect(bidding.seats.north).toMatchObject({ standIn: "intermediate", autoPlay: true });
+    expect(bidding.seats.north).toMatchObject({ standIn: "expert", autoPlay: true });
     expect(botToAct(bidding)).toBe(bidding.game!.currentActor === "north" ? "north" : undefined);
     const t = northDeclares(connectedFour());
     expect(send(t, "zed", { type: "autoPlay" }).refused).toBe("not-seated");
     const auto = sendOk(t, "p1", { type: "autoPlay" });
-    expect(auto.seats.east).toMatchObject({ kind: "human", standIn: "intermediate", autoPlay: true });
+    expect(auto.seats.east).toMatchObject({ kind: "human", standIn: "expert", autoPlay: true });
     expect(auto.revision).toBe(t.revision + 1);
     expect(botToAct(auto)).toBe("east");
     expect(send(auto, "p1", act(auto, { type: "play", seat: "east", card: auto.game!.hands.east[0]! })).refused).toBe("not-your-turn");
     expect(send(auto, "p1", { type: "autoPlay" }).refused).toBe("not-allowed");
-    expect(viewFor(auto, "p2").seats.east).toMatchObject({ standIn: "intermediate", autoPlay: true });
+    expect(viewFor(auto, "p2").seats.east).toMatchObject({ standIn: "expert", autoPlay: true });
+  });
+
+  it("auto play wins partner's lead with the queen to beat 3NT (online hand PM96TC-127)", async () => {
+    const suits = ["spades", "hearts", "diamonds", "clubs"] as const;
+    const hand = (text: string): Card[] => text.split(" ").flatMap((ranks, i) => [...ranks].map((rank) => ({ suit: suits[i]!, rank }) as Card));
+    const initialDeal: Deal = { north: hand("KJ873 AK92 853 4"), east: hand("T62 6 KQ2 AKQ876"), south: hand("954 QT875 94 952"), west: hand("AQ J43 AJT76 JT3") };
+    let game = createGameState({ dealer: "west", vulnerability: "None", deal: initialDeal });
+    const step = (action: GameAction) => {
+      const result = applyAction(game, action);
+      if (!result.ok) throw new Error(result.error.message);
+      game = result.state;
+    };
+    const calls: Bid[] = ["1diamonds", "1spades", "2spades", "pass", "3notrump", "pass", "pass", "pass"];
+    for (const bid of calls) step({ type: "bid", seat: game.currentActor, bid });
+    // North cashes the ace and king of hearts and leads the nine; dummy, out of hearts, discards.
+    for (const text of ["HA", "H6", "H5", "H3", "HK", "S2", "H7", "H4", "H9", "S6"]) {
+      const card = { suit: suits.find((suit) => suit[0]!.toUpperCase() === text[0])!, rank: text[1] } as Card;
+      step({ type: "play", seat: game.currentActor, card });
+    }
+    const dealt = sendOk(connectedFour(), "p0", { type: "deal" }, 1, seededRandom(5));
+    const auto = sendOk({ ...dealt, game }, "p2", { type: "autoPlay" });
+    expect(await chooseBotAction(auto)).toEqual({ type: "play", seat: "south", card: { suit: "hearts", rank: "Q" } });
   });
 
   it("gives an auto-played seat back when the hand ends, but keeps it through a reconnect", async () => {
     let t = sendOk(northDeclares(connectedFour()), "p1", { type: "autoPlay" });
     t = connect(disconnect(t, "p1", 5), "p1", 6);
-    expect(t.seats.east).toMatchObject({ standIn: "intermediate", autoPlay: true });
+    expect(t.seats.east).toMatchObject({ standIn: "expert", autoPlay: true });
     const done = await playOut(t);
     expect(done.game!.phase).toBe("complete");
     expect(done.seats.east).toEqual({ kind: "human", player: "p1", name: "P1", since: 1 });
