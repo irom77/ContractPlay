@@ -30,10 +30,11 @@ MiniBridge hands carry a separate `[MiniBridge "Yes"]` tag in PBN exports, inclu
   - [x] Tailscale key expiry turned off for that machine, and BEN came back by itself after a restart (2026-12-31).
   - [x] Play an online hand with BEN on a real iPad (2026-12-31: BEN answered all 13 requests, each within 2.2 seconds on its server).
   - [x] Play a solo hand with BEN on a real iPad and on a PC (2026-12-31).
-  - [ ] See how BEN does as a person's partner over more hands. The first five online hands with two BEN partners (2026-12-31) ran without a missed turn.
+  - [ ] See how BEN does as a person's partner over more hands. The first ten online hands with two BEN partners (2026-12-31) ran without a missed turn. One questionable call: it passed partner's 1NT with ♠J952 ♥9732 ♦T9875 and no clubs, where Stayman was likely better.
   - [x] BEN benchmark profile and a cohort with BEN, Kim, Bea and Sam (0.1.92).
   - [ ] Owner: run the BEN cohort for 36 sessions (three full partner rotations), then compare the ratings.
   - Follow-ups: BEN's call explanations. WBridge5 (closed-source, Windows-only, needs the author's permission) and GIB (proprietary to BBO) were ruled out on 2026-11-27.
+- [ ] AutoPlay's third-hand play in defence let a notrump game through (online hand PM96TC-127, 2026-12-31, 3NT by West). North cashed ♥A and ♥K and led the ♥9 (dummy, East, was out of hearts); South, left with ♥Q-T-8, played the ♥8, so declarer's bare ♥J won and 3NT made 11 tricks. The ♥Q, then ♥T and ♥8, was one down. Reproduce it in a test, then fix it.
 - [ ] Decide whether to version the benchmark score transform for close cohorts. Live session margins are about a third of the calibration fixture's (75th percentile 2.4 against 5 cross-IMPs a board), so `cross-imp-per-board-10.5-v1` compresses the rating spread and deviations shrink slowly. Refitting to the live cohort would give a scale of 5.0, but it needs a new transform version, and old ratings would not compare with new ones. Also run a 2/1 cohort, which has not run live yet. Evidence: "Live review" in `docs/benchmark-rating-calibration.md`.
 - [ ] Low priority: with Simulation off in 2/1, opener can pass the forcing 1NT response (1♥ or 1♠ – 1NT) with 18 points, in bots and hints. The Simulation engine already bids on.
 - [ ] Low priority: opener can pass partner's forcing cue bid after a contested 1NT. Seen once in about 15,000 deals per setting, with 1NT (2♠) 2NT – 3♣ – 3♠, where opener passed 3♠ holding ♠763 ♥AKQ6 ♦QJ52 ♣A5.
