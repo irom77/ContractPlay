@@ -64,6 +64,10 @@ function table(name: string, people: People, bots: readonly Seat[] = [], named: 
   return state;
 }
 
+/** Gives `seats` to BEN bots, added by the person at `host`. */
+const withBen = (state: TableState, host: Seat, seats: readonly Seat[]) => seats.reduce((next, seat) =>
+  run(next, { type: "message", player: player(host), message: { type: "setBot", seat, skill: "expert", ben: true }, at: AT }), state);
+
 /**
  * Starts hand 1 on the fixed deal; dealing itself is random, so the game is placed the way a deal would place it,
  * as the first hand of a new rubber. `earlier` puts hands already scored on that rubber.
@@ -143,8 +147,6 @@ export type PreviewData =
       /** The remembered solo setup the Play panel shows, and whether every panel starts open. */
       soloSetup?: Partial<SoloSetup>; expanded?: true }
   | { kind: "table"; viewerName: string; view: TableView; previousView?: TableView; respond?: (message: Exclude<ClientMessage, { type: "hello" } | CallClientMessage>) => TableView; hints?: boolean; menuOpen?: boolean; settingsOpen?: boolean; rubberOpen?: boolean; initialQueued?: QueuedCard; selectedCall?: Bid; ownCharacters?: readonly OwnCharacter[]; observer?: true;
-      /** The site offers the BEN engine. */
-      benOffered?: true;
       /** The table's voice call as you find it, and whether its menu is open. */
       voice?: PreviewVoice; callMenuOpen?: true }
   | { kind: "auth"; sent: boolean }
@@ -693,15 +695,25 @@ const laterScreens: readonly PreviewScreen[] = [
       configured: true, adminsOnly: false, measuring: "ok" } })
   },
   {
-    id: "solo-settings-ben", title: "Solo: BEN bots", detail: "Settings where the site offers BEN, a neural-network bridge engine: Custom bots play with chooses it for every custom bot, while named characters keep their own bots. Nothing is asked of BEN here.",
-    build: () => ({ ...solo(soloGame(8, moment(["north", "south"], 2)), { userSeat: "north", dialog: "settings", benOffered: true }), soloSetup: { botSkill: "expert", botEngine: "sim", customEngine: "ben" } })
+    id: "solo-settings-ben", title: "Solo: BEN bots", detail: "Settings with BEN, a neural-network bridge engine: Custom bots play with chooses it for every custom bot, while named characters keep their own bots. Nothing is asked of BEN here.",
+    build: () => ({ ...solo(soloGame(8, moment(["north", "south"], 2)), { userSeat: "north", dialog: "settings" }), soloSetup: { botSkill: "expert", botEngine: "sim", customEngine: "ben" } })
   },
   {
-    id: "seating-ben", title: "Seating with BEN bots", detail: "Two friends, Alex at South and Maria at North, against two BEN bots, on a site that offers BEN. Each bot seat's picker lists BEN (beta) under Neural network. Nothing is asked of BEN here.",
+    id: "seating-ben", title: "Seating with BEN bots", detail: "Two friends, Alex at South and Maria at North, against two BEN bots. Each bot seat's picker lists BEN (beta) under Neural network. Nothing is asked of BEN here.",
     build: () => {
       const people: People = { south: "Alex", north: "Maria" };
-      const state = (["east", "west"] as const).reduce((next, seat) => run(next, { type: "message", player: player("south"), message: { type: "setBot", seat, skill: "expert", ben: true }, at: AT }), table("Friday club", people));
-      return { ...view(state, "south", people), benOffered: true };
+      return view(withBen(table("Friday club", people), "south", ["east", "west"]), "south", people);
+    }
+  },
+  {
+    id: "lobby-ben", title: "Lobby: BEN bots", detail: "The Play panel open for Me and bots, with Custom bots play with set to BEN (beta). It is offered to signed-in players, and only when at least one of the bots is a custom one. Nothing is asked of BEN here.",
+    build: () => ({ ...lobbyPreview(), expanded: true, soloSetup: { customEngine: "ben" } })
+  },
+  {
+    id: "playing-ben", title: "Playing with BEN partners", detail: "Two friends on opposite sides, each with BEN as partner. You are Alex, declaring 4♠ from North with BEN's hand as dummy; Maria at East defends with the other BEN. Nothing is asked of BEN here.",
+    build: () => {
+      const people: People = { north: "Alex", east: "Maria" };
+      return view(playUntil(bid(dealt(withBen(table("Friday club", people), "north", ["south", "west"])), 8), moment(["north"], 2)), "north", people);
     }
   }
 ];
@@ -753,9 +765,9 @@ export const previewScreens: readonly PreviewScreen[] = [...onlineScreens, ...so
  * stay as they are. Every screen belongs to exactly one group.
  */
 export const previewCategories: readonly { name: string; ids: readonly string[] }[] = [
-  { name: "Lobby, seating & sign-in", ids: ["lobby", "release-notes", "update-available", "seating", "seating-ben", "solo-setup", "solo-characters", "email-sign-in", "email-link-sent", "benchmark-lobby", "lobby-expert-play"] },
+  { name: "Lobby, seating & sign-in", ids: ["lobby", "release-notes", "update-available", "seating", "seating-ben", "solo-setup", "solo-characters", "email-sign-in", "email-link-sent", "benchmark-lobby", "lobby-expert-play", "lobby-ben"] },
   { name: "Bidding", ids: ["auction", "auction-hints", "solo-auction", "auction-confirm", "solo-minibridge"] },
-  { name: "Card play", ids: ["declaring", "agreement-ask", "agreement-reply", "agreement-answered", "bot-declares", "defending-left", "defending-right", "queued", "solo-declaring", "solo-bot-declares", "solo-replayed-deal", "benchmark-watch", "replay-watch"] },
+  { name: "Card play", ids: ["declaring", "agreement-ask", "agreement-reply", "agreement-answered", "bot-declares", "defending-left", "defending-right", "queued", "solo-declaring", "solo-bot-declares", "solo-replayed-deal", "benchmark-watch", "replay-watch", "playing-ben"] },
   { name: "Menus, claims & auto play", ids: ["game-menu", "auto-play", "claim-answer", "solo-auto-play", "solo-claim", "solo-menu", "solo-settings", "solo-settings-ben", "online-settings", "swap-propose", "swap-answer", "solo-hands"] },
   { name: "Results & scoring", ids: ["result", "rubber-score", "solo-scores", "rubber-won", "duplicate-session", "solo-result", "solo-rubber-won", "solo-field-result", "solo-replay-result", "online-replay-result", "result-waiting", "previous-result", "expert-choice", "expert-auction"] },
   { name: "Reviewing hands", ids: ["solo-review", "solo-original-play"] },

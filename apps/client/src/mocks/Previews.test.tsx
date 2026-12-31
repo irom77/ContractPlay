@@ -40,12 +40,15 @@ const expectations: Record<string, () => Promise<void> | void> = {
     await user.click(playToggle);
     const play = screen.getByRole("form", { name: "Play" });
     expect(within(play).getByLabelText("Bot aggressiveness")).toBeTruthy();
+    expect((await within(play).findByLabelText("Custom bots play with") as HTMLSelectElement).value).toBe("built-in");
     expect(within(play).getByRole("radio", { name: "Me and bots" })).toBeTruthy();
     expect(within(play).getByRole("radio", { name: "With other people" })).toBeTruthy();
     expect(within(play).getByRole("button", { name: "Play" })).toBeTruthy();
   },
-  seating: () => {
-    expect(within(screen.getByRole("group", { name: "West seat" })).getByRole("button", { name: "Add bot" })).toBeTruthy();
+  seating: async () => {
+    const west = within(screen.getByRole("group", { name: "West seat" }));
+    expect(west.getByRole("button", { name: "Add bot" })).toBeTruthy();
+    expect(await west.findByRole("option", { name: "BEN (beta)" })).toBeTruthy();
     const north = within(screen.getByRole("group", { name: "North seat" }));
     expect(north.getByText("Gentle Gina · Advanced · Player's character", { selector: "strong" })).toBeTruthy();
     expect(north.getByText("Openings: Sound · Competing: Sells out · Preempts: Sound · Penalty doubles: Rarely · Second hand: Low")).toBeTruthy();
@@ -256,8 +259,9 @@ const expectations: Record<string, () => Promise<void> | void> = {
     expect(screen.getByRole("button", { name: "Ask about leads and carding" }).closest(".table-tools")).toBeTruthy();
     expect(document.querySelector(".history-controls")).toBeNull();
   },
-  "solo-settings": () => {
+  "solo-settings": async () => {
     const dialog = screen.getByRole("dialog", { name: "Settings" });
+    expect((await within(dialog).findByRole("combobox", { name: "Custom bots play with" }) as HTMLSelectElement).value).toBe("built-in");
     expect((within(dialog).getByRole("combobox", { name: "Opponents" }) as HTMLSelectElement).value).toBe("bots");
     expect(within(dialog).getByRole("checkbox", { name: "Play forced cards automatically" })).toBeTruthy();
     expect((within(dialog).getByRole("combobox", { name: "Cards" }) as HTMLSelectElement).value).toBe("fan");
@@ -648,6 +652,19 @@ const expectations: Record<string, () => Promise<void> | void> = {
     expect(west.getByText("BEN · Neural network (beta)")).toBeTruthy();
     expect((west.getByLabelText("Bot") as HTMLSelectElement).value).toBe("ben");
     expect((screen.getByRole("button", { name: "Deal" }) as HTMLButtonElement).disabled).toBe(false);
+  },
+  "lobby-ben": async () => {
+    const play = await screen.findByRole("form", { name: "Play" });
+    expect((await within(play).findByLabelText("Custom bots play with") as HTMLSelectElement).value).toBe("ben");
+    expect(within(play).getByText(/^BEN, a neural-network bridge engine, bids and plays for your custom bots/)).toBeTruthy();
+  },
+  "playing-ben": () => {
+    // Alex declares with BEN as dummy; Maria defends with the other BEN.
+    expect(within(document.querySelector<HTMLElement>(".seat-south")!).getByText("BEN")).toBeTruthy();
+    expect(within(document.querySelector<HTMLElement>(".seat-west")!).getByText("BEN")).toBeTruthy();
+    expect(within(document.querySelector<HTMLElement>(".seat-east")!).getByText("Maria")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "South's dummy hand" })).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /^Play / }).some((card) => !(card as HTMLButtonElement).disabled)).toBe(true);
   }
 };
 
