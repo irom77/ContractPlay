@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status (2026-12-29): built in 0.1.88 for solo and 0.1.89 for online tables, and hidden until a BEN server is connected. BEN clearly beat the solo Expert in the trial (Task 1). Next: the owner rents a server and follows [Running the BEN service](../../ben-bot-service.md).** The plan was first written on 2026-11-27 and rewritten on 2026-12-29 against BEN 0.9.0.10 and ContractPlay 0.1.87.
+**Status (2026-12-31): built in 0.1.88 for solo and 0.1.89 for online tables, and switched on in 0.1.90. BEN clearly beat the solo Expert in the trial (Task 1). It runs on the owner's own machine: see [Running the BEN service](../../ben-bot-service.md). Next: hands on a real iPad.** The plan was first written on 2026-11-27 and rewritten on 2026-12-29 against BEN 0.9.0.10 and ContractPlay 0.1.87.
 
 **Goal:** Let solo players have BEN (the open-source neural-network bridge engine, `lorserker/ben`) play their custom bots, with the built-in bot taking over whenever BEN is slow, unreachable, or answers something illegal.
 
@@ -245,7 +245,7 @@ Earlier versions of this plan began by giving bots the dealer, vulnerability and
 
 ### Task 6: Hosting, runbook and docs
 
-**Hosting (proposed 2026-12-29, not ordered):** a rented VM: 64-bit Intel/AMD, 4 processors, 20 GB of disk, and 8 GB of memory. 4 GB should also work for one BEN process, which peaked at 2.4 GB, but leaves little room. The full BEN image is Intel/AMD only. The Vektr64 box is not suitable: its 4 cores and 7.8 GB already serve the chess bot and other services, and it normally swaps.
+**Hosting (2026-12-31): the owner chose their own Ubuntu machine over a rented server.** How it is set up, and its measured speed, are in [Running the BEN service](../../ben-bot-service.md). The earlier proposal: a rented VM: 64-bit Intel/AMD, 4 processors, 20 GB of disk, and 8 GB of memory. 4 GB should also work for one BEN process, which peaked at 2.4 GB, but leaves little room. The full BEN image is Intel/AMD only. The Vektr64 box is not suitable: its 4 cores and 7.8 GB already serve the chess bot and other services, and it normally swaps.
 
 **Files:**
 - Create: `docs/ben-bot-service.md`

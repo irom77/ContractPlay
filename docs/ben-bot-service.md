@@ -1,12 +1,50 @@
 # Running the BEN service
 
-BEN ([`lorserker/ben`](https://github.com/lorserker/ben)) is an open-source bridge engine that uses neural networks. Signed-in players can choose it for their custom bots in solo, and for bot seats at online tables, once this service runs and ContractPlay knows its address. **It is not hosted yet.** The commands below have not been run on a rented server. On 2026-12-29 BEN ran without Docker on a PC, with ContractPlay on the same machine, and the Caddy configuration was tested there without a certificate: it refused requests without the right key. The Docker command has not been tested. Background, results and BEN's HTTP contract are in the [plan](superpowers/plans/2026-11-27-ben-bot-engine.md).
+BEN ([`lorserker/ben`](https://github.com/lorserker/ben)) is an open-source bridge engine that uses neural networks. Signed-in players can choose it for their custom bots in solo, and for bot seats at online tables, once this service runs and ContractPlay knows its address. Since 2026-12-31 it runs on the owner's Ubuntu machine: see [The current setup](#the-current-setup). The Docker instructions after that are for a rented server, and have not been tested. Background, results and BEN's HTTP contract are in the [plan](superpowers/plans/2026-11-27-ben-bot-engine.md).
 
 BEN is under GPL-3.0. Run it unmodified, as a separate service. ContractPlay does not include or distribute it.
 
 **Version in use: 0.9.0.10.**
 
-## Server
+## The current setup
+
+An Intel N95 mini PC (4 cores, 7 GB of memory) with Ubuntu 26.10, reached over [Tailscale Funnel](https://tailscale.com/docs/features/tailscale-funnel). No Docker, and no router ports opened. Everything is in `~/ben-service`:
+
+| Part | What it is |
+|---|---|
+| `ben/`, `dotnet/` | BEN 0.9.0.10, unmodified, and the .NET runtime its card play uses |
+| `python/`, `venv/` | Its own Python 3.12, because Ubuntu 26.10 has only 3.14 |
+| `openssl3/` | Ubuntu's `libssl3t64` package, unpacked. .NET 10 did not find Ubuntu 26.10's OpenSSL 4: BEN bid normally, then crashed on the first card. It gets no automatic updates, and only this machine's own BEN uses it |
+| `caddy`, `Caddyfile`, `key.env` | The key check, and the key (readable only by the owner) |
+
+Two user services, `ben` (port 8085) and `ben-gate` (port 8086), listen only on the machine itself, restart after a crash, and start at boot without anyone signing in (`loginctl enable-linger`). Funnel passes public HTTPS requests to `ben-gate`, and is remembered across restarts:
+
+```sh
+sudo tailscale funnel --bg 8086
+```
+
+**Tailscale signs a machine out after 180 days** unless you choose **Disable key expiry** for it on the [Machines](https://console.tailscale.com/admin/machines) page. The machine must also never sleep: `sudo systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target`.
+
+Everyday commands, run on the machine:
+
+```sh
+systemctl --user status ben ben-gate   # are they running?
+systemctl --user restart ben           # takes about 40 seconds
+journalctl --user -u ben -n 50         # what BEN last did
+tailscale funnel status                # is the public address on?
+```
+
+Measured on 2026-12-31 by repeating 28 real requests from online hands:
+
+| Requests at the same moment | Typical | Slowest |
+|---|---|---|
+| 1 | 1.0 s | 3.9 s |
+| 2 | 1.9 s | 4.8 s |
+| 3 | 2.7 s | 5.9 s |
+
+ContractPlay waits 7 seconds, so three busy tables are about the limit. The public address adds a few tenths of a second.
+
+## A rented server
 
 - 64-bit Intel or AMD: the full image is not published for ARM.
 - 4 processors and 8 GB of memory. One BEN process peaked at 2.4 GB in the trial, so 4 GB should work but leaves little room.

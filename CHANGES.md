@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.90 - 2026-12-31
+
+- BEN is switched on. Signed-in players can now choose **BEN (beta)**, an open-source bridge engine that uses neural networks: in solo under **Custom bots play with**, and for any bot seat at an online table. BEN usually takes about a second or two for a call or card. The built-in bots take over any turn it doesn't answer.
+
 ## 0.1.89 - 2026-12-29
 
 - Online tables are ready for BEN bots too. Once BEN is switched on, a signed-in player can give any bot seat to **BEN (beta)**, so you and a friend can play against two BEN bots, or each have one as partner. An Expert takes BEN's turn if it doesn't answer. MiniBridge tables, Auto play and stand-ins keep the built-in bots.
