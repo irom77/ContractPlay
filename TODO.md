@@ -29,7 +29,8 @@ MiniBridge hands carry a separate `[MiniBridge "Yes"]` tag in PBN exports, inclu
   - [x] Set up on the owner's machine by [Running the BEN service](docs/ben-bot-service.md), and its speed measured (2026-12-31).
   - [x] Tailscale key expiry turned off for that machine, and BEN came back by itself after a restart (2026-12-31).
   - [x] Play an online hand with BEN on a real iPad (2026-12-31: BEN answered all 13 requests, each within 2.2 seconds on its server).
-  - [ ] Play a solo hand with BEN on a real iPad, and see how BEN does as a person's partner over more hands.
+  - [x] Play a solo hand with BEN on a real iPad and on a PC (2026-12-31).
+  - [ ] See how BEN does as a person's partner over more hands. The first five online hands with two BEN partners (2026-12-31) ran without a missed turn.
   - Follow-ups: a BEN benchmark profile, and BEN's call explanations. WBridge5 (closed-source, Windows-only, needs the author's permission) and GIB (proprietary to BBO) were ruled out on 2026-11-27.
 - [ ] Decide whether to version the benchmark score transform for close cohorts. Live session margins are about a third of the calibration fixture's (75th percentile 2.4 against 5 cross-IMPs a board), so `cross-imp-per-board-10.5-v1` compresses the rating spread and deviations shrink slowly. Refitting to the live cohort would give a scale of 5.0, but it needs a new transform version, and old ratings would not compare with new ones. Also run a 2/1 cohort, which has not run live yet. Evidence: "Live review" in `docs/benchmark-rating-calibration.md`.
 - [ ] Low priority: with Simulation off in 2/1, opener can pass the forcing 1NT response (1♥ or 1♠ – 1NT) with 18 points, in bots and hints. The Simulation engine already bids on.
