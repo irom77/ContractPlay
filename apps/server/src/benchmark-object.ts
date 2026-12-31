@@ -1,7 +1,8 @@
 import { DurableObject } from "cloudflare:workers";
-import { BENCHMARK_ENGINE_VERSION, BENCHMARK_ROTATION_VERSION, createRotation } from "@contractplay/benchmark";
+import { BEN_PROFILE_ID, BENCHMARK_ROTATION_VERSION, createRotation, runsHere } from "@contractplay/benchmark";
 import { MAX_TABLE_NAME } from "@contractplay/protocol";
 import { BenchmarkStore, type BenchmarkClaim, type BenchmarkJob, type BenchmarkJobAction } from "./benchmark-store.js";
+import { peoplePlayBen } from "./ben.js";
 import { generatedSessionBoards, lobbyOf } from "./lobby-object.js";
 
 const STEP_MS = 1_000;
@@ -14,7 +15,9 @@ const BOARD_TIMEOUT_MS = 30 * 60_000;
 const REPLAY_RETENTION_MS = 90 * 24 * 60 * 60_000;
 const REPLAY_RETENTION_BOARD_BUDGET = 10_000;
 type Progress = { phase: "assign" | "boards" | "tables" | "session" | "admit" | "deal" | "wait";
-  tableIds: string[]; boardIndex: number; nextTable: number; retries: number; deadline?: number };
+  tableIds: string[]; boardIndex: number; nextTable: number; retries: number; deadline?: number;
+  /** Resumed since the board was last looked at, so its time starts again when the job's turn comes. */
+  resumed?: true };
 type Lease = { id: string; token: string };
 type Cleanup = { id: string; nextTable: number; count: number; nextAt: number; retries: number };
 const runKey = (id: string) => `run:${id}`;
@@ -66,7 +69,7 @@ export class BenchmarkObject extends DurableObject<Env> {
       if (action === "resume" && job.status === "paused") {
         const key = runKey(id);
         const progress = await this.ctx.storage.get<Progress>(key);
-        if (progress?.phase === "wait") await this.ctx.storage.put(key, { ...progress, deadline: Date.now() + BOARD_TIMEOUT_MS });
+        if (progress?.phase === "wait") await this.ctx.storage.put(key, { ...progress, resumed: true });
       }
       return store.changeJobStatus(id, action, Date.now());
     });
@@ -127,7 +130,7 @@ export class BenchmarkObject extends DurableObject<Env> {
       const progress = await this.ctx.storage.get<Progress>(runKey(job.id)) ?? initial();
       let delay = STEP_MS;
       try {
-        if (job.rotationVersion !== BENCHMARK_ROTATION_VERSION || job.profiles.some((p) => p.engineVersion !== BENCHMARK_ENGINE_VERSION)) {
+        if (job.rotationVersion !== BENCHMARK_ROTATION_VERSION || !job.profiles.every(runsHere)) {
           await this.finish(job, lease!.token, "failed");
         } else {
           delay = await this.advance(job, lease!.token, progress);
@@ -192,6 +195,7 @@ export class BenchmarkObject extends DurableObject<Env> {
       case "admit":
         if (!await store.startBoard(job.id, p.boardIndex, claim())) throw new Error("Board admission failed");
         p.nextTable = 0;
+        delete p.resumed;
         p.phase = "deal";
         break;
       case "deal": {
@@ -209,6 +213,12 @@ export class BenchmarkObject extends DurableObject<Env> {
         const next = await session.currentBoardIndex();
         if (next === undefined) throw new Error("Session unavailable");
         if (next === p.boardIndex) {
+          if (p.resumed) {
+            p.deadline = Date.now() + BOARD_TIMEOUT_MS;
+            delete p.resumed;
+          }
+          // Tables with BEN wait while people play with it; that time doesn't count.
+          if (job.profiles.some(({ profileId }) => profileId === BEN_PROFILE_ID) && await peoplePlayBen(this.env, Date.now())) p.deadline = Date.now() + BOARD_TIMEOUT_MS;
           if (p.deadline !== undefined && Date.now() >= p.deadline) {
             await this.finish(job, token, "failed");
             return STEP_MS;

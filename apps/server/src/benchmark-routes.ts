@@ -1,6 +1,6 @@
 import { DD_METRIC_VERSION, analysisBoard, parseBaseline, profileDiagnostics, recordAnalysis, refreshMetrics } from "./benchmark-double-dummy.js";
 import { benchmarkOf } from "./benchmark-object.js";
-import { benchmarkProfileVersionId, createBenchmarkProfile } from "@contractplay/benchmark";
+import { BEN_PROFILE_ID, benchmarkProfileVersionId, createBenchmarkProfile, createBenProfile } from "@contractplay/benchmark";
 import { BOT_CHARACTERS, cardId, cleanName, SEATS } from "@contractplay/core";
 import { parsePbn } from "@contractplay/pbn";
 import type { DuplicateSessionBoard } from "@contractplay/table";
@@ -111,10 +111,12 @@ async function profilesAdminRoute(request: Request, store: BenchmarkStore, tail:
     if (request.method !== "POST") return methodNotAllowed("GET, POST");
     const data = await configBody(request);
     if (!data) return badRequest();
-    const { skill, aggression, biddingStyle, version, engineVersion } = data;
+    const { profileId, skill, aggression, biddingStyle, version, engineVersion } = data;
     const bot = BOT_CHARACTERS.find((bot) => bot.skill === skill && bot.aggression === aggression);
-    if (!bot || !isStyle(biddingStyle) || !isId(version) || !isId(engineVersion)) return badRequest();
-    const profile = createBenchmarkProfile({ skill: bot.skill, aggression: bot.aggression, biddingStyle, version, engineVersion });
+    if (!isStyle(biddingStyle) || !isId(version)) return badRequest();
+    const profile = profileId === BEN_PROFILE_ID ? createBenProfile({ biddingStyle, version })
+      : bot && isId(engineVersion) ? createBenchmarkProfile({ skill: bot.skill, aggression: bot.aggression, biddingStyle, version, engineVersion }) : undefined;
+    if (!profile) return badRequest();
     const result = await store.addProfileVersion(profile, Date.now());
     if (result === "conflict") return conflict();
     return json(await store.getProfile(profile), result === "created" ? 201 : 200);

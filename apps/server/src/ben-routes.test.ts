@@ -2,10 +2,11 @@ import { env } from "cloudflare:test";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import migration from "../migrations/0001_auth.sql?raw";
 import limitsMigration from "../migrations/0002_auth_rate_limits.sql?raw";
+import useMigration from "../migrations/0017_ben_use.sql?raw";
 import worker from "./index.js";
 import { hash } from "./auth.js";
 import { AuthStore } from "./auth-store.js";
-import { askBen, BEN_REQUESTS_PER_HOUR, BEN_WAIT_MS } from "./ben.js";
+import { askBen, BEN_REQUESTS_PER_HOUR, BEN_WAIT_MS, peoplePlayBen } from "./ben.js";
 import { BEN_TIMEOUT_MS } from "@contractplay/bots";
 
 const origin = "https://bridge.example";
@@ -19,10 +20,10 @@ const ben = (answer: () => Response | Promise<Response>) => vi.spyOn(globalThis,
 const play = "/play?hand=AKQ9.T98.765.432&dummy=2.2.2.AKQJT98765&seat=N&dealer=W&vul=None&ctx=P-1S-P-P-P&played=DQD2&ourSystem=SAYC&theirSystem=SAYC";
 
 beforeAll(async () => {
-  for (const sql of [migration, limitsMigration]) await env.DB.exec(sql.replace(/--[^\n]*/g, "").replace(/\n/g, " "));
+  for (const sql of [migration, limitsMigration, useMigration]) await env.DB.exec(sql.replace(/--[^\n]*/g, "").replace(/\n/g, " "));
 });
 beforeEach(async () => {
-  await env.DB.batch(["auth_rate_limits", "sessions", "accounts"].map((table) => env.DB.prepare(`DELETE FROM ${table}`)));
+  await env.DB.batch(["auth_rate_limits", "sessions", "accounts", "ben_use"].map((table) => env.DB.prepare(`DELETE FROM ${table}`)));
   const credential = "b".repeat(43);
   accountId = (await store.getOrCreateAccount("owner@example.com", "Owner", Date.now())).id;
   await env.DB.prepare("INSERT INTO sessions (session_hash, account_id, expires_at) VALUES (?, ?, ?)").bind(await hash(credential), accountId, Date.now() + 60_000).run();
@@ -110,5 +111,14 @@ describe("BEN proxy", () => {
       expect(dropped).toBe(true);
       expect(await answer).toBeUndefined();
     } finally { vi.useRealTimers(); }
+  });
+
+  it("remembers that people are playing with BEN, for the benchmarks to wait", async () => {
+    expect(await peoplePlayBen(settings, Date.now())).toBe(false);
+    ben(() => Response.json({ card: "S3" }));
+    expect((await call(play)).status).toBe(200);
+    expect(await peoplePlayBen(settings, Date.now())).toBe(true);
+    expect(await peoplePlayBen(settings, Date.now() + 4 * 60_000)).toBe(true);
+    expect(await peoplePlayBen(settings, Date.now() + 5 * 60_000)).toBe(false);
   });
 });

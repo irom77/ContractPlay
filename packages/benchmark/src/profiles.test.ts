@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeBenchmarkProfiles, benchmarkProfileVersionId, createBenchmarkProfile } from "./profiles.js";
+import { activeBenchmarkProfiles, BENCHMARK_ENGINE_VERSION, BEN_ENGINE_VERSION, benchmarkBotName, benchmarkBotStyle, benchmarkProfileVersionId, createBenchmarkProfile, createBenProfile, runsHere } from "./profiles.js";
 
 const strategy = {
   skill: "beginner",
@@ -44,5 +44,17 @@ describe("benchmark profiles", () => {
     const roster = [{ profile: retired, status: "retired" }, { profile: active, status: "active" }] as const;
     expect(activeBenchmarkProfiles(roster)).toEqual([active]);
     expect(roster[0].profile).toBe(retired);
+  });
+
+  it("has a BEN profile of its own, played by BEN's engine version only", () => {
+    const ben = createBenProfile({ biddingStyle: "SAYC", version: "v1" });
+    expect(ben).toEqual({ profileId: "ben", version: "v1", skill: "expert", aggression: "normal", biddingStyle: "SAYC", engineVersion: BEN_ENGINE_VERSION });
+    const kim = createBenchmarkProfile({ ...strategy, skill: "expert", aggression: "normal", engineVersion: BENCHMARK_ENGINE_VERSION });
+    expect([ben, kim].map(runsHere)).toEqual([true, true]);
+    expect(runsHere({ ...ben, engineVersion: BENCHMARK_ENGINE_VERSION })).toBe(false);
+    expect(runsHere({ ...kim, engineVersion: BEN_ENGINE_VERSION })).toBe(false);
+    expect([ben, kim].map(({ profileId }) => benchmarkBotName(profileId))).toEqual(["BEN", "Sharp Kim"]);
+    expect([ben, kim].map(benchmarkBotStyle)).toEqual(["neural network", "expert · normal"]);
+    expect(() => createBenProfile({ biddingStyle: "SAYC", version: " " })).toThrow();
   });
 });

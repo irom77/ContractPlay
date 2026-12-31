@@ -1,4 +1,4 @@
-import { BENCHMARK_ENGINE_VERSION } from "@contractplay/benchmark";
+import { BENCHMARK_ENGINE_VERSION, createBenProfile } from "@contractplay/benchmark";
 import { deal, type Contract } from "@contractplay/core";
 import { expect, it } from "vitest";
 import { createBenchmarkPractice, type ReleasedPracticeResult } from "./benchmarkPractice.js";
@@ -44,4 +44,10 @@ it("gives practice the bots of the engine that played the deal", () => {
   expect(createBenchmarkPractice(released, "cora", "v1")?.onlineBots).toBe(false);
   const next = Object.fromEntries(Object.entries(assignment).map(([seat, profile]) => [seat, { ...profile, version: "v2", engineVersion: BENCHMARK_ENGINE_VERSION }])) as typeof assignment;
   expect(createBenchmarkPractice({ ...released, assignment: next }, "cora", "v2")?.onlineBots).toBe(true);
+});
+
+it("lets you take BEN's seat, but not sit against BEN, which practice can't seat", () => {
+  const withBen = { ...released, assignment: { ...assignment, north: createBenProfile({ biddingStyle: "SAYC", version: "v1" }) } };
+  expect(createBenchmarkPractice(withBen, "ben", "v1")).toMatchObject({ userSeat: "north", cast: { partner: "eddie", left: "ray", right: "cora" } });
+  expect(createBenchmarkPractice(withBen, "cora", "v1")).toBeUndefined();
 });

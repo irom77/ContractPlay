@@ -46,6 +46,16 @@ describe("BenchmarkAdmin", () => {
     expect((screen.getByLabelText("Profile version") as HTMLInputElement).value).toBe("v2");
     expect((screen.getByLabelText("Engine version") as HTMLInputElement).value).toBe(BENCHMARK_ENGINE_VERSION);
     await user.click(screen.getByRole("button", { name: "Save profile" }));
+    // BEN has no skill, aggressiveness or engine to choose.
+    await user.click(screen.getByRole("button", { name: "Add profile" }));
+    await user.selectOptions(screen.getByLabelText("Bot"), "ben");
+    expect(screen.queryByLabelText("Skill")).toBeNull();
+    expect(screen.queryByLabelText("Engine version")).toBeNull();
+    await user.clear(screen.getByLabelText("Profile version"));
+    await user.type(screen.getByLabelText("Profile version"), "v1");
+    await user.click(screen.getByRole("button", { name: "Save profile" }));
+    const added = fetcher.mock.calls.filter(([url, init]) => url.toString().endsWith("/profiles") && init?.method === "POST").at(-1)!;
+    expect(JSON.parse(String(added[1]!.body))).toEqual({ profileId: "ben", biddingStyle: "SAYC", version: "v1" });
     await user.click(screen.getByRole("button", { name: "Create cohort" }));
     await user.selectOptions(screen.getByLabelText("PBN board set"), "private-set");
     await user.click(screen.getAllByRole("button", { name: "Create cohort" }).filter((button) => button.textContent === "Create cohort")[1]!);
@@ -134,5 +144,14 @@ describe("BenchmarkAdmin", () => {
     expect(screen.queryByText("Profile version saved.")).toBeNull();
     await save();
     expect((await screen.findByRole("alert")).textContent).toContain("already exists with other settings. Save it under a new version.");
+  });
+
+  it("starts a new cohort with built-in bots, leaving BEN to be chosen", async () => {
+    const profiles = ["ben", "kim", "bea", "sam", "will"].map((profileId) => ({ profile: { profileId, version: "v1", skill: "expert", aggression: "normal", biddingStyle: "SAYC", engineVersion: "e" }, status: "active" }));
+    vi.stubGlobal("fetch", vi.fn(async (input: string | URL | Request) => Response.json(input.toString().endsWith("/profiles") ? { profiles } : { cohorts: [], jobs: [], imports: [] })));
+    render(<BenchmarkAdmin baseUrl="https://x.test" />);
+    await screen.findByText("ben · v1");
+    await userEvent.setup().click(screen.getByRole("button", { name: "Create cohort" }));
+    expect(screen.getAllByRole<HTMLInputElement>("checkbox").map((box) => box.checked)).toEqual([false, true, true, true, true]);
   });
 });

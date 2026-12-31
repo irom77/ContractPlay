@@ -97,4 +97,13 @@ describe("benchmark public pages", () => {
     for (let i = 0; i < 4; i++) await user.click(screen.getByRole("button", { name: "Next action" }));
     expect(container.querySelectorAll(".table-card")).toHaveLength(52);
   });
+
+  it("offers only BEN's own seat for practice at a table with BEN", async () => {
+    const bot = (profileId: string) => ({ profileId, version: "v1", skill: "beginner", aggression: "normal", biddingStyle: "SAYC", engineVersion: "contractplay-bots-v2" });
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ jobId: "job1", tableIndex: 0, boardIndex: 0, scoring: "imps", board: { number: 4, deal: deal(), dealer: "north", vulnerability: "None" },
+      assignment: { north: bot("ben"), east: bot("ray"), south: bot("eddie"), west: bot("cora") },
+      field: [{ tableIndex: 0, nsScore: 0, contract: null, tricks: null }, { tableIndex: 1, nsScore: 40, contract: null, tricks: null }], actions: [], contract: null, tricks: null, nsScore: 0 })));
+    render(<BenchmarkReplay baseUrl="https://x.test" jobId="job1" tableIndex={0} boardIndex={0} />);
+    expect((await screen.findAllByRole("link", { name: /^Play as/ })).map((link) => link.textContent)).toEqual(["Play as BEN · v1"]);
+  });
 });

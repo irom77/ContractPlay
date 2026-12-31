@@ -1,5 +1,10 @@
 # Changes
 
+## 0.1.92 - 2026-12-31
+
+- BEN can play in the bot benchmarks. Admins can add a **BEN (neural network)** profile and use it in cohorts, and there is a ready-made **BEN** cohort with Sharp Kim, Bold Bea and Steady Sam. Its rating appears on the bot leaderboard. No other bot ever takes BEN's turn there, and the benchmark waits while people are playing with BEN.
+- A finished benchmark board with BEN can be played from BEN's own seat, against its three built-in bots.
+
 ## 0.1.91 - 2026-12-31
 
 - BEN gets up to 12 seconds for a call or card, instead of 7. In long slam auctions its hardest bids can take about 8 seconds, and a built-in bot was taking over. Most turns are as quick as before.

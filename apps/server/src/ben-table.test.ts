@@ -8,7 +8,7 @@ import { AuthStore } from "./auth-store.js";
 import worker from "./index.js";
 
 // @ts-expect-error Vite's glob import; this package has no Vite client types.
-const migrations: Record<string, string> = import.meta.glob("../migrations/{0001,0002,0003,0007,0008,0012,0013,0016}_*.sql", { query: "?raw", import: "default", eager: true });
+const migrations: Record<string, string> = import.meta.glob("../migrations/{0001,0002,0003,0007,0008,0012,0013,0016,0017}_*.sql", { query: "?raw", import: "default", eager: true });
 const origin = "https://bridge.example";
 // The table objects share this env object, so settings made on it reach them.
 const config = env as Env;

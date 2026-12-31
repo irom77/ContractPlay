@@ -1,4 +1,4 @@
-import { BENCHMARK_ENGINE_VERSION } from "@contractplay/benchmark";
+import { BEN_PROFILE_ID, BENCHMARK_ENGINE_VERSION, benchmarkBotStyle } from "@contractplay/benchmark";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { calculateDoubleDummyBaseline } from "../doubleDummy.js";
 import { analyzeBenchmarkJob } from "../online/benchmarkAnalysis.js";
@@ -28,7 +28,7 @@ export function BenchmarkAdmin({ baseUrl, tab }: { baseUrl: string; tab?: string
   const [messageBox, setMessageBox] = useState<BenchmarkTab>("profiles");
   const [busy, setBusy] = useState(false);
   const [profileForm, setProfileForm] = useState(false);
-  const [profileDraft, setProfileDraft] = useState({ skill: "beginner", aggression: "normal", biddingStyle: "SAYC", version: "v2", engineVersion: BENCHMARK_ENGINE_VERSION });
+  const [profileDraft, setProfileDraft] = useState({ bot: "built-in", skill: "beginner", aggression: "normal", biddingStyle: "SAYC", version: "v2", engineVersion: BENCHMARK_ENGINE_VERSION });
   const [cohortForm, setCohortForm] = useState(false);
   const [editingCohort, setEditingCohort] = useState<string>();
   const [unavailableCohortMembers, setUnavailableCohortMembers] = useState(0);
@@ -80,15 +80,17 @@ export function BenchmarkAdmin({ baseUrl, tab }: { baseUrl: string; tab?: string
     if (await mutate(() => request("/jobs", "POST", { id, cohortId }), message)) pendingJobIds.current.delete(operationKey);
   }
   async function addProfile() {
-    const { skill, aggression, version } = profileDraft;
+    const { bot, version, biddingStyle, ...settings } = profileDraft;
+    const name = bot === BEN_PROFILE_ID ? "BEN" : `${settings.skill} · ${settings.aggression}`;
+    const body = bot === BEN_PROFILE_ID ? { profileId: bot, biddingStyle, version } : { ...settings, biddingStyle, version };
     await mutate(async () => {
-      try { return (await send("/profiles", "POST", profileDraft)).status; }
+      try { return (await send("/profiles", "POST", body)).status; }
       catch (cause) {
-        if (cause instanceof Error && cause.message === "Request failed (409)") throw new Error(`A ${skill} · ${aggression} profile ${version} already exists with other settings. Save it under a new version.`);
+        if (cause instanceof Error && cause.message === "Request failed (409)") throw new Error(`A ${name} profile ${version} already exists with other settings. Save it under a new version.`);
         throw cause;
       }
     },
-      (status) => status === 201 ? "Profile version saved." : `A ${skill} · ${aggression} profile ${version} already exists; nothing was added. Change the skill or aggressiveness, or use a new version.`);
+      (status) => status === 201 ? "Profile version saved." : `A ${name} profile ${version} already exists; nothing was added. ${bot === BEN_PROFILE_ID ? "Use" : "Change the skill or aggressiveness, or use"} a new version.`);
     setProfileForm(false);
   }
   async function addCohort() {
@@ -149,16 +151,19 @@ export function BenchmarkAdmin({ baseUrl, tab }: { baseUrl: string; tab?: string
   return <>
     {box("profiles", "Benchmark profiles", "Profiles", "Bot profile versions that benchmark cohorts are built from.", <button className="secondary-button" type="button" onClick={() => setProfileForm((open) => !open)} disabled={busy}>Add profile</button>, <>
         {profileForm ? <form onSubmit={(event) => { event.preventDefault(); void addProfile(); }} className="benchmark-form">
+          <label>Bot<select value={profileDraft.bot} onChange={(event) => setProfileDraft({ ...profileDraft, bot: event.target.value })}><option value="built-in">Built-in bot</option><option value={BEN_PROFILE_ID}>BEN (neural network)</option></select></label>
+          {profileDraft.bot === BEN_PROFILE_ID ? null : <>
           <label>Skill<select value={profileDraft.skill} onChange={(event) => setProfileDraft({ ...profileDraft, skill: event.target.value })}>{["beginner", "intermediate", "advanced", "expert"].map((value) => <option key={value}>{value}</option>)}</select></label>
           <label>Aggressiveness<select value={profileDraft.aggression} onChange={(event) => setProfileDraft({ ...profileDraft, aggression: event.target.value })}>{["conservative", "normal", "aggressive"].map((value) => <option key={value}>{value}</option>)}</select></label>
+          </>}
           <label>Bidding style<select value={profileDraft.biddingStyle} onChange={(event) => setProfileDraft({ ...profileDraft, biddingStyle: event.target.value })}>{["SAYC", "2/1"].map((value) => <option key={value}>{value}</option>)}</select></label>
           <label>Profile version<input aria-label="Profile version" value={profileDraft.version} onChange={(event) => setProfileDraft({ ...profileDraft, version: event.target.value })} /></label>
-          <label>Engine version<input aria-label="Engine version" value={profileDraft.engineVersion} onChange={(event) => setProfileDraft({ ...profileDraft, engineVersion: event.target.value })} /></label>
+          {profileDraft.bot === BEN_PROFILE_ID ? null : <label>Engine version<input aria-label="Engine version" value={profileDraft.engineVersion} onChange={(event) => setProfileDraft({ ...profileDraft, engineVersion: event.target.value })} /></label>}
           <button className="primary-button" type="submit" disabled={busy}>Save profile</button>
         </form> : null}
-        {profiles.map(({ profile, status }) => <div className="admin-table" key={`${profile.profileId}:${profile.version}`}><strong>{profile.profileId} · {profile.version}</strong><span>{profile.skill} · {profile.aggression} · {profile.biddingStyle} · engine {profile.engineVersion} · {status}</span>{status === "active" ? <button className="secondary-button" type="button" disabled={busy} onClick={() => void mutate(() => request(`/profiles/${profile.profileId}/${profile.version}`, "DELETE"), "Profile retired; its history is retained.")}>Retire profile</button> : null}</div>)}
+        {profiles.map(({ profile, status }) => <div className="admin-table" key={`${profile.profileId}:${profile.version}`}><strong>{profile.profileId} · {profile.version}</strong><span>{benchmarkBotStyle(profile)} · {profile.biddingStyle} · engine {profile.engineVersion} · {status}</span>{status === "active" ? <button className="secondary-button" type="button" disabled={busy} onClick={() => void mutate(() => request(`/profiles/${profile.profileId}/${profile.version}`, "DELETE"), "Profile retired; its history is retained.")}>Retire profile</button> : null}</div>)}
     </>)}
-    {box("cohorts", "Benchmark cohorts", "Cohorts", "Duplicate cohorts: which profiles meet, on how many boards, and how often.", <button className="secondary-button" type="button" onClick={() => { setEditingCohort(undefined); setUnavailableCohortMembers(0); setCohortDraft({ name: "Main", profileKeys: profiles.filter((item) => item.status === "active").slice(0, 4).map(({ profile }) => `${profile.profileId}\u0000${profile.version}`), boardCount: 8, maxTables: 2, biddingStyle: "SAYC", scoring: "imps", rotationSeed: Date.now() >>> 0, importId: "", intervalMinutes: "" }); setCohortForm(true); }} disabled={busy}>Create cohort</button>, <>
+    {box("cohorts", "Benchmark cohorts", "Cohorts", "Duplicate cohorts: which profiles meet, on how many boards, and how often.", <button className="secondary-button" type="button" onClick={() => { setEditingCohort(undefined); setUnavailableCohortMembers(0); setCohortDraft({ name: "Main", profileKeys: profiles.filter((item) => item.status === "active" && item.profile.profileId !== BEN_PROFILE_ID).slice(0, 4).map(({ profile }) => `${profile.profileId}\u0000${profile.version}`), boardCount: 8, maxTables: 2, biddingStyle: "SAYC", scoring: "imps", rotationSeed: Date.now() >>> 0, importId: "", intervalMinutes: "" }); setCohortForm(true); }} disabled={busy}>Create cohort</button>, <>
         {cohortForm ? <form className="benchmark-form" onSubmit={(event) => { event.preventDefault(); void addCohort(); }}>
           {unavailableCohortMembers > 0 ? <p className="admin-notice">{unavailableCohortMembers} retired profile {unavailableCohortMembers === 1 ? "version is" : "versions are"} excluded. Select active replacement profiles before saving.</p> : null}
           <label>Cohort name<input value={cohortDraft.name} onChange={(event) => setCohortDraft({ ...cohortDraft, name: event.target.value })} /></label>
@@ -176,6 +181,8 @@ export function BenchmarkAdmin({ baseUrl, tab }: { baseUrl: string; tab?: string
       <section aria-label="Benchmark PBN uploads"><h2>Private PBN board sets</h2><label>Upload PBN<input aria-label="Upload PBN board set" type="file" accept=".pbn,text/plain" onChange={(event) => void uploadPbn(event.target.files?.[0])} /></label>{imports.map((item) => <p key={item.id}>{item.boardCount} boards · {item.id.slice(0, 12)}…</p>)}</section>
     </>)}
     {box("jobs", "Benchmark jobs", "Jobs", "Queued, running and finished benchmark rounds, newest first.", null, <>
+        {jobs.some((job) => ["queued", "running", "paused"].includes(job.status) && job.profiles.some(({ profileId }) => profileId === BEN_PROFILE_ID))
+          ? <p className="quiet-copy">A job with BEN waits while someone is playing with BEN, and goes on about five minutes after their last turn. If BEN stops answering, the job is paused: check the BEN server, then resume it.</p> : null}
         {jobs.map((job) => <div className="admin-table" key={job.id}><strong>{job.id} · {job.status}</strong><span>{job.cohort.name} · round {job.roundIndex} · {job.cohort.boardCount} boards</span>{job.status === "queued" || job.status === "running" ? <button className="secondary-button" aria-label={`Pause job ${job.id}`} onClick={() => void mutate(() => request(`/jobs/${job.id}/pause`), "Job paused.")}>Pause</button> : null}{job.status === "paused" ? <button className="secondary-button" aria-label={`Resume job ${job.id}`} onClick={() => void mutate(() => request(`/jobs/${job.id}/resume`), "Job resumed.")}>Resume</button> : null}{["queued", "running", "paused"].includes(job.status) ? <button className="secondary-button" aria-label={`Cancel job ${job.id}`} onClick={() => void mutate(() => request(`/jobs/${job.id}/cancel`), "Job cancelled.")}>Cancel</button> : null}{job.status === "failed" ? <button className="secondary-button" aria-label={`Retry job ${job.id}`} disabled={busy} onClick={() => void startJob(`retry:${job.id}`, job.cohortId, "Retry queued as a new round.")}>Retry as new round</button> : null}{job.status === "completed" ? <button className="secondary-button" aria-label={`Analyze completed job ${job.id}`} disabled={busy} onClick={() => void analyze(job)}>Analyze DD par and tricks</button> : null}</div>)}
       {jobs.length === 0 ? <p className="quiet-copy">No jobs yet.</p> : null}
     </>)}

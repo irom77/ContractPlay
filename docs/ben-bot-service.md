@@ -110,7 +110,7 @@ For local development, put both values in the git-ignored `apps/server/.dev.vars
 
 ## Update BEN
 
-Read its release notes, start the new version, and repeat the checks above. Bid systems are asked for by name (`SAYC`, `BEN-21GF`, `BBA-21GF`), so check that `/` still lists them. Then change the version in this file. To see whether a new version is really stronger, repeat the match in the plan.
+Read its release notes, start the new version, and repeat the checks above. Bid systems are asked for by name (`SAYC`, `BEN-21GF`, `BBA-21GF`), so check that `/` still lists them. Then change the version in this file, and `BEN_ENGINE_VERSION` in `packages/benchmark/src/profiles.ts` with a new BEN profile version, because ratings compare only while the engine stays the same. To see whether a new version is really stronger, repeat the match in the plan.
 
 ## Remove BEN
 

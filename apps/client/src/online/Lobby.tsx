@@ -14,7 +14,7 @@ import { benchmarkAdminApi, type BenchmarkAdminApi } from "./benchmarkStop.js";
 import { StopRunButton } from "./StopRunButton.js";
 import { createSession as defaultCreateSession, createTable as defaultCreateTable, listLeaderboard as defaultListLeaderboard, listPlayerLeaderboard as defaultListPlayerLeaderboard, listTables as defaultListTables, renameTable as defaultRenameTable } from "./connection.js";
 import type { LeaderboardRating, PlayerLeaderboardRating, SessionBoardInput } from "./connection.js";
-import { botCharacter } from "@contractplay/bots";
+import { benchmarkBotName } from "@contractplay/benchmark";
 import { loadIdentity, saveIdentity, type Identity } from "./identity.js";
 import { SignInTour } from "./SignInTour.js";
 import { currentAccount, requestMagicLink, signOut, updateDisplayName, type AccountSession } from "./auth.js";
@@ -223,7 +223,7 @@ function BotLeaderboardPanel({ baseUrl, api }: { baseUrl: string; api: LobbyApi 
   }, [api, baseUrl]);
   const ranked = [...(ratings ?? [])].sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.rating - a.rating).slice(0, LEADERBOARD_ROWS);
   const nameOf = (competitorId: string) => {
-    try { const [id, version] = JSON.parse(competitorId) as [string, string]; return `${botCharacter(id)?.name ?? id} · ${version}`; }
+    try { const [id, version] = JSON.parse(competitorId) as [string, string]; return `${benchmarkBotName(id)} · ${version}`; }
     catch { return competitorId; }
   };
   return <section className={`lobby-panel collapsible-panel${open ? " open" : ""}`} aria-label="Bot leaderboard">

@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { createDeck, deal } from "@contractplay/core";
+import { dealBotSessionHand } from "./hand.js";
 import { seatSessionBots } from "./seats.js";
 import { createTable } from "./state.js";
 import { newTable, send, sendOk } from "./test-helpers.js";
@@ -104,4 +106,8 @@ it("seats the four named bots only at an empty duplicate session table before pl
   const seated = seatSessionBots(state, characters);
   expect(seated.state.seats.north).toEqual({ kind: "bot", character: "tess", skill: "beginner" });
   expect(seatSessionBots(seated.state, characters).refused).toBe("not-ready");
+  const ben = seatSessionBots(state, { ...characters, north: "ben" }).state;
+  expect(ben.seats.north).toEqual({ kind: "bot", skill: "expert", ben: { owner: "benchmark" } });
+  const board = { number: 1, index: 0, deal: deal(createDeck()), dealer: "north" as const, vulnerability: "None" as const };
+  expect(dealBotSessionHand(ben, board, 1).state.handNumber).toBe(1);
 });

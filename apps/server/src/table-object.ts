@@ -2,9 +2,10 @@ import { DurableObject } from "cloudflare:workers";
 import { MAX_MESSAGE_BYTES, MAX_SIGNAL_BYTES, PROTOCOL_VERSION, parseClientMessage } from "@contractplay/protocol";
 import type { CallClientMessage, CallEndReason, CallRefusal, ClientMessage, ServerMessage, TableMode, TableScoring, TableStyle, TableSummary } from "@contractplay/protocol";
 import { botCharacter, SEATS, summarizeRubber, type Aggression, type GameAction, type Seat } from "@contractplay/core";
-import { BENCHMARK_ENGINE_VERSION, type BenchmarkTableAssignment } from "@contractplay/benchmark";
+import { BEN_PROFILE_ID, BENCHMARK_ENGINE_VERSION, runsHere, type BenchmarkTableAssignment } from "@contractplay/benchmark";
+import { benchmarkOf } from "./benchmark-object.js";
 import { BenchmarkStore } from "./benchmark-store.js";
-import { benRest, type BenHealth } from "@contractplay/bots";
+import { benRest, type BenHealth, type BenTransport } from "@contractplay/bots";
 import { activeTable, benToAct, BOT_PAUSE_MS, botToAct, botWake, chooseBotAction, dealBotSessionHand, dealsNow, createTable, isReplayHand, nextWake, observerViewFor, reduce, replayVulnerability, seatSessionBots, sessionWeights, summaryOf, viewFor } from "@contractplay/table";
 import type { Outcome, PlayerId, TableEvent, TableState } from "@contractplay/table";
 import { lobbyOf } from "./lobby-object.js";
@@ -14,7 +15,7 @@ import type { Account } from "./auth-store.js";
 import { PlayerRatingStore } from "./player-rating-store.js";
 import type { PlayerSessionOutcome } from "./player-ratings.js";
 import { hash } from "./auth.js";
-import { admitBen, askBen } from "./ben.js";
+import { admitBen, askBen, BEN_BENCHMARK_WAIT_MS, peoplePlayBen } from "./ben.js";
 import { callsOpenTo, callStop, CallUsageStore, mayCall } from "./call-usage.js";
 import { CALL_JOINS_PER_HOUR, callSeat, publicCallId, RENEW_AFTER_MS, rosterOf, SIGNAL_WINDOW_MS, SIGNALS_PER_WINDOW, WindowLimit, type CallPlace } from "./table-call.js";
 import { issueRelay, RELAY_RENEW_MS, RELAY_TTL_MS, revokeRelay } from "./turn.js";
@@ -30,6 +31,11 @@ const PENDING_PLAYER_RESULT = "pendingPlayerRatingResult:";
 const RELAY_PASSWORD = "relay:";
 /** BEN's recent failures, stored so that a table put to sleep still leaves a failing BEN alone. */
 const BEN_HEALTH = "benHealth";
+/** When a benchmark table may ask BEN again, and how often in a row BEN has failed it. */
+const BEN_HOLD = "benHold";
+type BenHold = { until: number; failures: number };
+/** A benchmark table looks this often whether BEN is free, or back. After this many failures in a row its job is paused. */
+const BEN_RETRY_MS = 30_000, BEN_TRIES = 5;
 /** How many people this table last reported in its call. */
 const CALL_PEOPLE = "callPeople";
 const HOUR_MS = 3_600_000;
@@ -141,9 +147,9 @@ export class TableObject extends DurableObject<Env> {
     for (const seat of SEATS) {
       const profile = input.assignment[seat];
       const bot = botCharacter(profile.profileId);
-      if (!bot || profile.engineVersion !== BENCHMARK_ENGINE_VERSION || bot.skill !== profile.skill
-        || bot.aggression !== profile.aggression || input.style !== profile.biddingStyle) throw new Error("Unsupported benchmark profile");
-      characters[seat] = bot.id;
+      const known = profile.profileId === BEN_PROFILE_ID || (bot?.skill === profile.skill && bot.aggression === profile.aggression);
+      if (!known || !runsHere(profile) || input.style !== profile.biddingStyle) throw new Error("Unsupported benchmark profile");
+      characters[seat] = profile.profileId;
       profiles[seat] = { profileId: profile.profileId, version: profile.version };
     }
     const fresh = { ...createTable({ ...input, scoring: "duplicate", listed: input.boardSource === "generated", at: Date.now() }),
@@ -158,6 +164,8 @@ export class TableObject extends DurableObject<Env> {
     const state = await this.load();
     if (!Number.isSafeInteger(boardIndex) || boardIndex < 0 || !state?.sessionId || state.benchmark?.engineVersion !== BENCHMARK_ENGINE_VERSION) return false;
     if (state.handNumber > boardIndex) {
+      // The coordinator is running this job again, so BEN gets another chance.
+      if ((await this.ctx.storage.get<BenHold>(BEN_HOLD))?.until === Infinity) await this.ctx.storage.delete(BEN_HOLD);
       if (await this.ctx.storage.getAlarm() === null) await this.arm(state);
       await this.publishBenchmarkState(state);
       return true;
@@ -318,7 +326,8 @@ export class TableObject extends DurableObject<Env> {
       const current = await this.load();
       // During a replay of the finished hand, the bots to move are the replay's.
       const active = current ? activeTable(current) : undefined;
-      const due = active ? botWake(active) : undefined;
+      const wake = active ? botWake(active) : undefined;
+      const due = wake !== undefined && current?.benchmark ? Math.max(wake, (await this.ctx.storage.get<BenHold>(BEN_HOLD))?.until ?? 0) : wake;
       if (current?.benchmark && isFinished(current)) await this.reportFinishedSessionHand(current);
       if (current?.benchmark && current.benchmark.engineVersion !== BENCHMARK_ENGINE_VERSION) {
         await this.ctx.storage.deleteAlarm();
@@ -343,6 +352,7 @@ export class TableObject extends DurableObject<Env> {
    */
   private async botAction(state: TableState): Promise<GameAction | undefined> {
     const owner = benToAct(state);
+    if (owner !== undefined && state.benchmark) return this.benBenchmarkAction(state, state.benchmark.jobId);
     if (owner === undefined || !this.env.BEN_API_URL) return chooseBotAction(state);
     const dropped = new AbortController();
     this.benTurn = { state, dropped };
@@ -362,6 +372,41 @@ export class TableObject extends DurableObject<Env> {
     } finally {
       this.benTurn = undefined;
       if ((health.failures !== before.failures || health.restUntil !== before.restUntil) && await this.load()) await this.ctx.storage.put(BEN_HEALTH, health);
+    }
+  }
+
+  /**
+   * BEN's turn at a benchmark table. Its results are BEN's rating, so no other bot ever takes the turn: the table waits while
+   * people play with BEN, tries again when BEN fails, and pauses the job if it goes on failing. Undefined means not now.
+   */
+  private async benBenchmarkAction(state: TableState, jobId: string): Promise<GameAction | undefined> {
+    const failures = (await this.ctx.storage.get<BenHold>(BEN_HOLD))?.failures ?? 0;
+    const hold = async (next: BenHold) => { if (await this.load()) await this.ctx.storage.put(BEN_HOLD, next); };
+    try {
+      if (!this.env.BEN_API_URL) throw new Error("BEN is not connected");
+      if (await peoplePlayBen(this.env, Date.now())) {
+        await hold({ until: Date.now() + BEN_RETRY_MS, failures });
+        return undefined;
+      }
+      const ask: BenTransport = async ({ endpoint, params }, signal) => askBen(this.env, endpoint, new URLSearchParams(params), signal, BEN_BENCHMARK_WAIT_MS);
+      const action = await chooseBotAction(state, { ask, only: true, timeoutMs: BEN_BENCHMARK_WAIT_MS + 1_000 });
+      if (failures) await this.ctx.storage.delete(BEN_HOLD);
+      return action;
+    } catch (error) {
+      if (failures + 1 < BEN_TRIES) {
+        await hold({ until: Date.now() + BEN_RETRY_MS, failures: failures + 1 });
+        return undefined;
+      }
+      console.error("benchmark paused: BEN isn't answering", jobId, error);
+      try {
+        await benchmarkOf(this.env).pause(jobId);
+        // Asleep until the job is resumed. Only now, as the coordinator wakes a sleeping table of a job it still runs.
+        await hold({ until: Infinity, failures: 0 });
+      } catch (pauseError) {
+        console.error("benchmark pause failed", jobId, pauseError);
+        await hold({ until: Date.now() + BEN_RETRY_MS, failures });
+      }
+      return undefined;
     }
   }
 
@@ -492,7 +537,8 @@ export class TableObject extends DurableObject<Env> {
    */
   private async arm(state: TableState | null, floorMs = 0): Promise<void> {
     const now = Date.now();
-    const wake = state ? nextWake(state) : undefined;
+    const next = state ? nextWake(state) : undefined;
+    const wake = next !== undefined && state?.benchmark ? Math.max(next, (await this.ctx.storage.get<BenHold>(BEN_HOLD))?.until ?? 0) : next;
     const backstop = state && Object.keys(state.connections).length > 0 ? now + RECONCILE_MS : Infinity;
     const hello = Math.min(...this.openSockets().flatMap((ws) => {
       const attachment = attachmentOf(ws);

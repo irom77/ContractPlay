@@ -1,6 +1,6 @@
-import { contractText, type Contract, type Deal, type HandRecord, type Seat, type SkillLevel, type Vulnerability } from "@contractplay/core";
+import { contractText, SEATS, type Contract, type Deal, type HandRecord, type Seat, type SkillLevel, type Vulnerability } from "@contractplay/core";
 import type { TableStyle } from "@contractplay/protocol";
-import { playsOnlineBots, type BenchmarkProfileSnapshot, type BenchmarkTableAssignment } from "@contractplay/benchmark";
+import { BEN_PROFILE_ID, playsOnlineBots, type BenchmarkProfileSnapshot, type BenchmarkTableAssignment } from "@contractplay/benchmark";
 import { castRoleOf, customCast, type BotCast } from "../soloSetup.js";
 
 export type ReleasedPracticeResult = Readonly<{
@@ -28,13 +28,17 @@ export type BenchmarkPracticeSetup = Readonly<{
   benchmark: Readonly<{ profileId: string; version: string; sideScore: number; side: "NS" | "EW" }>;
 }>;
 
+/** The seats a person can take: practice seats the other three bots itself, and it can't seat BEN. */
+export const practiceSeats = (assignment: BenchmarkTableAssignment): readonly Seat[] =>
+  SEATS.filter((seat) => SEATS.every((other) => other === seat || assignment[other].profileId !== BEN_PROFILE_ID));
+
 /** Build a single-board practice deal from an already released, generated result and its complete duplicate field. */
 export function createBenchmarkPractice(result: ReleasedPracticeResult, profileId: string, version: string): BenchmarkPracticeSetup | undefined {
   const userSeat = (Object.keys(result.assignment) as Seat[]).find((seat) => {
     const profile = result.assignment[seat];
     return profile.profileId === profileId && profile.version === version;
   });
-  if (!userSeat || result.field.length < 2 || !result.field.some((row) => row.tableIndex === result.tableIndex)) return undefined;
+  if (!userSeat || !practiceSeats(result.assignment).includes(userSeat) || result.field.length < 2 || !result.field.some((row) => row.tableIndex === result.tableIndex)) return undefined;
   const selected = result.assignment[userSeat];
   let cast = customCast;
   for (const seat of Object.keys(result.assignment) as Seat[]) {

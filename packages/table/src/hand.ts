@@ -71,7 +71,7 @@ export function dealBotSessionHand(state: TableState, board: NonNullable<TableSt
   if (!state.sessionId || scoringOf(state) !== "duplicate" || !betweenHands(state) || board.index !== state.handNumber
     || !SEATS.every((seat) => {
       const occupant = state.seats[seat];
-      return occupant.kind === "bot" && !occupant.custom && occupant.character !== undefined && botCharacter(occupant.character)?.skill === occupant.skill;
+      return occupant.kind === "bot" && !occupant.custom && (occupant.ben !== undefined || occupant.character !== undefined && botCharacter(occupant.character)?.skill === occupant.skill);
     })) return refuse(state, "not-ready");
   return startHand({ ...state, sessionBoard: board }, at);
 }
@@ -298,6 +298,10 @@ export function botToAct(state: TableState): Seat | undefined {
   return botSkill(state, game.currentActor) === undefined ? undefined : game.currentActor;
 }
 
+/** Takes no turn for BEN. */
+const refuseTurn = async (): Promise<never> => { throw new Error("BEN didn't answer"); };
+const NOBODY = { chooseBid: refuseTurn, chooseCard: refuseTurn };
+
 /** The player who seated the BEN bot deciding this turn, or undefined when it isn't BEN's turn. */
 export function benToAct(state: TableState): PlayerId | undefined {
   const seat = botToAct(state);
@@ -307,9 +311,10 @@ export function benToAct(state: TableState): PlayerId | undefined {
 
 /**
  * What the bot to act does. `ben` is how to ask the BEN engine on a BEN seat's turn; the seat's Expert plays without it,
- * or when BEN fails. Rejects with the reason of `ben.signal` if that aborts first.
+ * or when BEN fails. With `only`, nobody plays for a failing BEN and the promise rejects. `timeoutMs` is how long to wait for
+ * it. Rejects with the reason of `ben.signal` if that aborts first.
  */
-export async function chooseBotAction(state: TableState, ben?: Readonly<{ ask: BenTransport; signal?: AbortSignal }>): Promise<GameAction | undefined> {
+export async function chooseBotAction(state: TableState, ben?: Readonly<{ ask: BenTransport; signal?: AbortSignal; timeoutMs?: number; only?: true }>): Promise<GameAction | undefined> {
   const seat = botToAct(state);
   const game = state.game;
   if (seat === undefined || !game) return undefined;
@@ -325,7 +330,8 @@ export async function chooseBotAction(state: TableState, ben?: Readonly<{ ask: B
   const engine = skill === "expert" ? "sim" : "rules";
   const config = { skill, partnerSkill: botSkill(state, partner) ?? "expert", biddingStyle: state.style, ...botConfig(state, seat), engine } as const;
   const builtIn = createBot(config, ONLINE_BOT);
-  const bot = ben && benToAct(state) !== undefined ? createBenBot(config, ben.ask, builtIn, ben.signal ? { signal: ben.signal } : {}) : builtIn;
+  const bot = ben && benToAct(state) !== undefined ? createBenBot(config, ben.ask, ben.only ? NOBODY : builtIn,
+    { ...(ben.signal ? { signal: ben.signal } : {}), ...(ben.timeoutMs ? { timeoutMs: ben.timeoutMs } : {}) }) : builtIn;
   if (game.phase === "auction") return { type: "bid", seat, bid: await bot.chooseBid(game.hands[seat], game.auction, seat, game.vulnerability) };
   return { type: "play", seat, card: await bot.chooseCard(playContextFor(game, seat)) };
 }

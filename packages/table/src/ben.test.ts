@@ -107,4 +107,12 @@ describe("BEN at an online table", () => {
       expect(reduce(mixed, { type: "message", player: "alice", message: { type: "askAgreement", revision: mixed.revision, defender: "west" }, at: 5 }, seededRandom(1)).state.agreement?.answer).toBe(answer);
     }
   });
+
+  it("has nobody take BEN's turn when only BEN will do", async () => {
+    let state = tableWith(["east"]);
+    while (state.game!.currentActor !== "east") state = act(state, { type: "bid", seat: state.game!.currentActor, bid: "pass" });
+    await expect(chooseBotAction(state, { ask: async () => { throw new Error("down"); }, only: true })).rejects.toThrow("BEN didn't answer");
+    await expect(chooseBotAction(state, { ask: asking({ bid: "nonsense" }), only: true })).rejects.toThrow("BEN didn't answer");
+    expect(await chooseBotAction(state, { ask: asking({ bid: "PASS" }), only: true })).toEqual({ type: "bid", seat: "east", bid: "pass" });
+  });
 });

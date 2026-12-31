@@ -269,7 +269,7 @@ Earlier versions of this plan began by giving bots the dealer, vulnerability and
 - **Only a signed-in player can seat BEN**, where `BEN_API_URL` is set, and not in MiniBridge. Anyone at the table then plays with it. Requests count for the account of the player who seated it, within the same 1,500 an hour as solo.
 - **The table's Durable Object asks BEN itself**, on the bot's own turn. The fetch lets other events in, so the answer is applied only if it is still the same turn (`sameTurn`). A take-back or an abandoned hand drops the request at once; a mere change of setting doesn't.
 - **An Expert takes over** when BEN fails, answers something illegal or takes more than 12 seconds. After two failures in a row the table leaves BEN alone for a minute (`benRest`, shared with solo; the table stores the count, so it survives hibernation).
-- **Auto play, stand-ins and the bot that replaces a leaver stay built-in.** Dummy goes with declarer, as in solo. Benchmark tables cannot seat BEN.
+- **Auto play, stand-ins and the bot that replaces a leaver stay built-in.** Dummy goes with declarer, as in solo. Benchmark tables seat BEN by its own profile (0.1.92, below).
 - Not tried: BEN as a person's partner, and several tables asking one BEN at once.
 
 ## Open questions
@@ -278,5 +278,5 @@ Earlier versions of this plan began by giving bots the dealer, vulnerability and
 
 ## Follow-ups (not in this plan)
 
-- A BEN benchmark profile: `packages/benchmark` profiles are tied to `BOT_CHARACTERS` and need an engine field and a new `engineVersion` (for example `ben-0.9.0.10`).
+- ~~A BEN benchmark profile~~: built in 0.1.92. The rules (no substitutes, people first, a longer wait) are in [platform delivery](../../platform-delivery.md#ben-bots). A 2/1 BEN profile can be added in `/admin`.
 - Showing BEN's own `explanation` of a bid in the call explanations.

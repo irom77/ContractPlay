@@ -1,7 +1,7 @@
 import { env } from "cloudflare:test";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { BOT_CHARACTERS } from "@contractplay/core";
-import { BENCHMARK_ENGINE_VERSION, createBenchmarkProfile, createRotation } from "@contractplay/benchmark";
+import { BENCHMARK_ENGINE_VERSION, BEN_ENGINE_VERSION, createBenchmarkProfile, createRotation } from "@contractplay/benchmark";
 import authMigration from "../migrations/0001_auth.sql?raw";
 import migration from "../migrations/0006_bot_benchmarks.sql?raw";
 import adminMigration from "../migrations/0007_admin_accounts.sql?raw";
@@ -128,6 +128,15 @@ describe("benchmark HTTP routes", () => {
     expect(await (await call(`${publicPath}/leaderboard`)).json()).toEqual({ ratings: [] });
     expect((await call(`${publicPath}/profiles?limit=100000`)).status).toBe(400);
     expect((await call(`${publicPath}/profiles?limit=1`)).status).toBe(200);
+  });
+
+  it("adds a BEN profile, on the BEN version this service runs", async () => {
+    const created = await write("/profiles", { profileId: "ben", biddingStyle: "SAYC", version: "v1", engineVersion: "made-up" });
+    expect(created.status).toBe(201);
+    expect(await created.json()).toMatchObject({ profile: { profileId: "ben", version: "v1", engineVersion: BEN_ENGINE_VERSION }, status: "active" });
+    expect((await write("/profiles", { profileId: "ben", biddingStyle: "SAYC", version: "v1" })).status).toBe(200);
+    expect((await write("/profiles", { profileId: "ben", biddingStyle: "Acol", version: "v2" })).status).toBe(400);
+    expect((await write("/profiles", { profileId: "kim", biddingStyle: "SAYC", version: "v2" })).status).toBe(400);
   });
 
   it("stops the benchmark job behind a watched table for admins only", async () => {

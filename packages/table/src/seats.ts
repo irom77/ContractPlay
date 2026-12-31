@@ -29,12 +29,19 @@ export function leave(state: TableState, player: PlayerId): Outcome {
   return vacate(state, seat, player, { kind: "bot", skill: "intermediate" });
 }
 
-/** Trusted setup for a fresh duplicate table, before clients or any game can occupy a seat. */
+/** Stands for the player who seated BEN where nobody did. */
+const BENCHMARK_OWNER = "benchmark";
+
+/** Trusted setup for a fresh duplicate table, before clients or any game can occupy a seat. Each seat gets a named bot, or the BEN engine for `ben`. */
 export function seatSessionBots(state: TableState, characters: Readonly<Record<Seat, string>>): Outcome {
   if (!state.sessionId || scoringOf(state) !== "duplicate" || state.handNumber !== 0 || state.game
     || SEATS.some((seat) => state.seats[seat].kind !== "empty")) return refuse(state, "not-ready");
   const seats = { ...state.seats };
   for (const seat of SEATS) {
+    if (characters[seat] === "ben") {
+      seats[seat] = { kind: "bot", skill: "expert", ben: { owner: BENCHMARK_OWNER } };
+      continue;
+    }
     const bot = botCharacter(characters[seat]);
     if (!bot) return refuse(state, "not-allowed");
     seats[seat] = { kind: "bot", character: bot.id, skill: bot.skill };
