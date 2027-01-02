@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import * as ben from "../benBots.js";
 import { Profiler } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
@@ -224,7 +225,7 @@ describe("OnlineTable seating", () => {
     service.push(tableView({ revision: 4, yourSeat: "north", host: "north", seats: { ...seats, south: { kind: "bot", skill: "expert", ben: true } } }));
     expect(south.getByText("BEN · Neural network (beta)")).toBeTruthy();
     expect((south.getByLabelText("Bot") as HTMLSelectElement).value).toBe("ben");
-    expect(screen.getByText(/an Expert takes BEN’s turn/)).toBeTruthy();
+    expect(screen.getByText(/BEN suggests bids and cards/)).toBeTruthy();
     service.push(tableView({ revision: 5, mode: "minibridge", yourSeat: "north", host: "north", seats }));
     expect(within(screen.getByRole("group", { name: "West seat" })).queryByRole("option", { name: "BEN (beta)" })).toBeNull();
   });
@@ -433,6 +434,28 @@ describe("OnlineTable seating", () => {
       game: publicGame(apply(game, { type: "bid", seat: "north", bid: "5spades" }), ["north"]) }));
     await user.click(screen.getByRole("button", { name: "Explain North's 5 spades" }));
     expect(/key card/i.test(document.querySelector(".call-meaning")?.textContent ?? "")).toBe(answer === "5♠");
+  });
+
+  it("asks BEN for a private opening lead when an opponent is BEN", async () => {
+    const user = userEvent.setup();
+    const service = setup();
+    const game = apply(createGameState({ deal: deal(createDeck()), dealer: "west", vulnerability: "None" }),
+      { type: "bid", seat: "west", bid: "1notrump" },
+      { type: "bid", seat: "north", bid: "pass" },
+      { type: "bid", seat: "east", bid: "pass" },
+      { type: "bid", seat: "south", bid: "pass" });
+    const card = game.hands.north[0]!;
+    const ask = vi.spyOn(ben, "askBen").mockResolvedValue({ card: card.suit[0]!.toUpperCase() + card.rank });
+    try {
+      service.push(tableView({ handInProgress: true, handNumber: 1, revision: 12, yourSeat: "north",
+        seats: { ...seatedNorth, east: { kind: "bot", skill: "expert", ben: true } }, game: publicGame(game, ["north"]) }));
+      await user.click(screen.getByRole("switch", { name: "Hints" }));
+      await waitFor(() => expect(document.querySelector(".hint-controls")?.textContent).toContain("Recommended by BEN"));
+      expect(ask.mock.calls[0]?.[0].endpoint).toBe("lead");
+      expect(document.querySelectorAll(".hinted-card")).toHaveLength(1);
+    } finally {
+      ask.mockRestore();
+    }
   });
 
   it("highlights a suggested legal card on the seated player's lead", async () => {

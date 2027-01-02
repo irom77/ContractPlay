@@ -42,6 +42,6 @@ export function CustomEngineField({ value, onChange, check = benAvailable }: { v
     <label>Custom bots play with<select aria-label="Custom bots play with" value={value} onChange={(event) => onChange(event.target.value as CustomEngine)}>
       <option value="built-in">Built-in</option><option value="ben">BEN (beta)</option>
     </select></label>
-    {value === "ben" ? <p className="quiet-copy">BEN, a neural-network bridge engine, bids and plays for your custom bots over the internet. Call explanations and hints still come from the built-in bots, and so do the bots’ turns if BEN doesn’t answer.</p> : null}
+    {value === "ben" ? <p className="quiet-copy">BEN, a neural-network bridge engine, bids and plays for your custom bots over the internet. BEN also suggests bids and cards. Built-in bots explain calls and step in if BEN is unavailable.</p> : null}
   </>;
 }

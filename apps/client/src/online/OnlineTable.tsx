@@ -1,3 +1,4 @@
+import { hintSource } from "../benHints.js";
 import { LimitSettings } from "./LimitSettings.js";
 import { SeatSwapStatus } from "./SeatSwapStatus.js";
 import { GameProgress, rubberHandLabel } from "../table/GameProgress.js";
@@ -343,6 +344,7 @@ export function OnlineTable({ storage, onLeave, ...props }: OnlineTableProps) {
 }
 
 function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer = false, benchmarkAdmin = benchmarkAdminApi, connect = defaultConnect, menuOpen = false, initialSettingsOpen = false, rubberOpen = false, initialReviewAt, initialQueued, initialSelectedCall, previewCall, checkBen }: Omit<OnlineTableProps, "observer"> & { identity?: Identity | AccountSession; observer?: boolean }) {
+  const preview = usePreviewMode();
   const accountIdentity = identity && "playerId" in identity ? identity : undefined;
   const playerId = accountIdentity?.playerId;
   const [ownCharacters, setOwnCharacters] = useState<readonly OwnCharacter[]>(() => charactersFor(loadOwnCharacters(storage), playerId));
@@ -599,20 +601,24 @@ function ConnectedTable({ baseUrl, tableId, storage, onLeave, identity, observer
     const hasStandIn = seatInfo.kind === "human" && seatInfo.standIn !== undefined;
     const canHint = !hasStandIn && deciderOf(game, view.seats) === view.yourSeat;
     if (!canHint) return;
-    // The hint is what an Expert bot at this table would do.
     let cancelled = false;
+    const request = new AbortController();
+    const useBen = !preview && view.mode !== "minibridge" && Object.values(view.seats).some(info => info.kind === "bot" && info.ben);
+    const source = hintSource(useBen, view.style, request.signal);
     const failed = () => { if (!cancelled) setNotice({ text: "Unable to get a hint. Please try again." }); };
     if (game.phase === "auction") {
-      suggestBid(game.hands[seat], game.auction, seat, view.style, biddingSkill(view.seats[partnerOf(seat)]), keyCardPair(view, seat), {}).then((suggestion) => {
+      source.bid([game.hands[seat], game.auction, seat, game.vulnerability], () =>
+        suggestBid(game.hands[seat], game.auction, seat, view.style, biddingSkill(view.seats[partnerOf(seat)]), keyCardPair(view, seat), {})).then((suggestion) => {
         if (!cancelled && isCallAvailable(game, suggestion.bid)) setBidHint({ view, ...suggestion });
       }).catch(failed);
     } else if (game.phase === "play") {
-      suggestPlay(publicPlayContext(game), { style: view.style, ...ONLINE_BOT }).then(({ card, reason }) => {
+      const context = publicPlayContext(game);
+      source.play(context, () => suggestPlay(context, { style: view.style, ...ONLINE_BOT })).then(({ card, reason }) => {
         if (!cancelled) setPlayHint({ view, cardIds: new Set([cardId(card)]), reason });
       }).catch(failed);
     }
-    return () => { cancelled = true; };
-  }, [view, hintsOn]);
+    return () => { cancelled = true; request.abort(); };
+  }, [view, hintsOn, preview]);
 
   // A card the player must play (the only legal one) is sent for them after a short pause.
   const holdingNow = hold !== undefined && hold.handNumber === view?.handNumber;

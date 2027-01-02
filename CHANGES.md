@@ -1,5 +1,9 @@
 # Changes
 
+## 0.1.94 - 2027-01-02
+
+- Hints now asks BEN for bids and cards when you choose BEN for solo custom bots or any online seat. If BEN is unavailable, you’ll see a labeled Expert suggestion. Clicked calls still show the built-in system’s explanation.
+
 ## 0.1.93 - 2026-12-31
 
 - **Auto play** at online tables now plays as an Expert bot instead of an Intermediate one, in both the bidding and the play. The Intermediate bot could give away a contract you had beaten, for example by playing low on partner's lead when its queen would have won the trick. A bot that takes over for a player who is away is now an Expert too.

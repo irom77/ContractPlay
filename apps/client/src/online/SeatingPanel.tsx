@@ -131,7 +131,7 @@ export function SeatingPanel({ view, own, totals, rubberSummary, rubberHand, sco
             })}
           </div>
           {seats.some((seat) => { const info = view.seats[seat]; return info.kind === "bot" && info.ben; })
-            ? <p className="quiet-copy">BEN is a neural-network bridge engine that plays over the internet. Call explanations and hints still come from the built-in bots, and an Expert takes BEN’s turn if it doesn’t answer.</p> : null}
+            ? <p className="quiet-copy">BEN is a neural-network bridge engine that plays over the internet. BEN suggests bids and cards for everyone using Hints here. Built-in bots explain calls and step in if BEN is unavailable.</p> : null}
           {view.handInProgress ? null : <DealButton view={view} newRubber={!!rubberSummary?.wonOn} className="primary-button online-deal" send={send} />}
         </div>
         {statusLine}

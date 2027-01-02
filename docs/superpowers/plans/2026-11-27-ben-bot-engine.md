@@ -47,8 +47,8 @@ Start-up took 42 s the first time. Disk: about 4.5 GB. The PC's processor is fas
 - **Solo play only, and only seats played by the custom bot**, including auto play for the user's seat. Characters keep their own bots and personalities. Dummy goes with declarer: BEN plays both hands when declarer is its own, and neither when declarer is a character.
 - **A dropped turn stops waiting for BEN.** Taking a card back or changing a setting aborts the request without asking the fallback, and doesn't count as a BEN failure.
 - **MiniBridge and benchmark practice are left out.** MiniBridge stays with the built-in bots: it has no auction, and BEN needs one. So does benchmark practice (`onlineBots`), which must reproduce a chosen profile. Online tables and benchmark profiles are follow-ups.
-- **BEN is a setting of its own, not a third "Expert bots" choice.** `BotEngine` (`"rules" | "sim"`) also decides how Expert characters play, key-card Blackwood and Hints, so it stays as it is. The new setting is "Custom bots play with": Built-in or BEN.
-- **BEN bids the table's system.** BEN takes the system by name in each request: SAYC is `SAYC`, and 2/1 is `BEN-21GF`. BEN does not know ContractPlay's own agreements, so its calls can still differ from the explanations and Hints, which stay with the built-in system.
+- **BEN is a setting of its own, not a third "Expert bots" choice.** `BotEngine` (`"rules" | "sim"`) also decides how Expert characters play, key-card Blackwood and built-in Hints, so it stays as it is. The new setting is "Custom bots play with": Built-in or BEN.
+- **BEN bids the table's system.** BEN takes the system by name in each request: SAYC is `SAYC`, and 2/1 is `BEN-21GF`. BEN does not know ContractPlay's own agreements, so its calls can still differ from the built-in call explanations. From 0.1.94, solo with BEN custom bots and online tables with any BEN seat use BEN for private hints through the authenticated proxy, with labeled Expert fallback.
 - **BEN ignores skill, aggressiveness and dials.** They still decide how the built-in bot plays when it takes over.
 - **The fallback is the bot the player would have had:** the simulating Expert in the browser's worker when "Expert bots" is Simulation and the skill is Expert, otherwise the rules.
 - **Bots see only their own view.** Each request carries only the acting seat's hand, plus dummy once it is visible, plus public information. `playContextFor` already enforces this.
@@ -227,7 +227,7 @@ Earlier versions of this plan began by giving bots the dealer, vulnerability and
 - UI copy:
   - select label "Custom bots play with"
   - options "Built-in" and "BEN (beta)" (a longer name is cut off on iPad)
-  - helper text when BEN is chosen: "BEN, a neural-network bridge engine, bids and plays for your custom bots over the internet. Call explanations and hints still come from the built-in bots, and so do the bots' turns if BEN doesn't answer."
+  - helper text when BEN is chosen: "BEN, a neural-network bridge engine, bids and plays for your custom bots over the internet. BEN also suggests bids and cards. Built-in bots explain calls and step in if BEN is unavailable."
 
 - [x] **Step 1: Write failing tests**
   - `soloSetup`: `customEngine:"ben"` survives saving and loading, and a missing or garbage value loads as `"built-in"`.

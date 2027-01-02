@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import * as ben from "./benBots.js";
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { SUITS, applyAction, createDeck, createGameState, type Card, type GameState } from "@contractplay/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -55,4 +56,19 @@ it.each(["solved", "failed"] as const)("says it is thinking until a slow hint is
   finish();
   await waitFor(() => expect(note()).toMatch(outcome === "solved" ? /^Suggested: 4♥/ : /^Suggested: Pass/));
   expect(document.querySelectorAll(".hint-controls p")).toHaveLength(1);
+});
+
+it.each([
+  ["4S", /Suggested: 4♠ .*Recommended by BEN/],
+  ["1S", /Suggested: Pass .*Expert \(BEN unavailable\)/]
+] as const)("asks BEN for a solo hint and rejects illegal calls (%s)", async (bid, expected) => {
+  const ask = vi.spyOn(ben, "askBen").mockResolvedValue({ bid });
+  try {
+    saveSoloSetup(window.localStorage, { ...defaultSoloSetup, seat: "south", botEngine: "rules", customEngine: "ben" });
+    render(<App />);
+    await waitFor(() => expect(document.querySelector(".hint-controls p")?.textContent).toMatch(expected));
+    expect(ask.mock.calls[0]?.[0].endpoint).toBe("bid");
+  } finally {
+    ask.mockRestore();
+  }
 });

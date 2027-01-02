@@ -1,3 +1,4 @@
+import { hintSource } from "./benHints.js";
 import { RubberLimit } from "./RubberLimit.js";
 import { GameProgress, rubberHandLabel } from "./table/GameProgress.js";
 import { ReplayButton } from "./table/ExpertReplay.js";
@@ -534,27 +535,30 @@ export default function App({ solver, preview, initialDialog, autoStart, benchma
       window.clearTimeout(thinking);
       if (!cancelled) setThinkingHint(undefined);
     };
+    const request = new AbortController();
+    const useBen = playAgainstBots && customEngine === "ben" && hintGame.mode !== "minibridge" && castHasCustom(cast, ownCharacters) && !preview;
+    const source = hintSource(useBen, biddingStyle, request.signal);
     const failed = () => { if (!cancelled) setMessage("Unable to get a hint. Please try again."); };
     if (hintGame.phase === "auction") {
       // With Expert bots on Simulation, the hint is the simulated Expert's call and how it did on likely layouts.
       const hand = hintGame.hands[seat], { auction, vulnerability } = hintGame, partnerSkill = biddingSkill(partnerOf(seat)), keyCards = keyCardPair(seat);
-      (botEngine === "sim" ? askBot("bidHint", { online: onlineBots, hand, auction, seat, style: biddingStyle, partnerSkill, keyCards, vulnerability })
+      source.bid([hand, auction, seat, vulnerability], () => botEngine === "sim" ? askBot("bidHint", { online: onlineBots, hand, auction, seat, style: biddingStyle, partnerSkill, keyCards, vulnerability })
         : suggestBid(hand, auction, seat, biddingStyle, partnerSkill, keyCards)).then((suggestion) => {
         if (!cancelled && isCallAvailable(hintGame, suggestion.bid)) setBidHint({ game: hintGame, ...suggestion });
       }).catch(failed).finally(settled);
     } else if (hintGame.phase === "play") {
       const context = playContextFor(hintGame, seat);
-      const suggestion = solver
+      const suggestion = solver && !useBen
         ? requestHint(context, solver).then((cards) => ({ cards, reason: "Recommended by the solver." }))
         // With Expert bots on Simulation, the hint is the simulated Expert's card and how it did on likely layouts.
-        : (botEngine === "sim" ? askBot("playHint", { online: onlineBots, context, style: biddingStyle }) : suggestPlay(context))
+        : source.play(context, () => botEngine === "sim" ? askBot("playHint", { online: onlineBots, context, style: biddingStyle }) : suggestPlay(context))
           .then(({ card, reason }) => ({ cards: [card], reason }));
       suggestion.then(({ cards, reason }) => {
         if (!cancelled) setPlayHint({ game: hintGame, cardIds: new Set(cards.map(cardId)), reason });
       }).catch(failed).finally(settled);
     } else settled();
-    return () => { cancelled = true; window.clearTimeout(thinking); };
-  }, [hintGame, biddingStyle, solver, playAgainstBots, botsFinishing, userSeat, cast, botSkill, botAggression, botEngine, onlineBots, ownCharacters]);
+    return () => { cancelled = true; request.abort(); window.clearTimeout(thinking); };
+  }, [hintGame, customEngine, preview, biddingStyle, solver, playAgainstBots, botsFinishing, userSeat, cast, botSkill, botAggression, botEngine, onlineBots, ownCharacters]);
 
   // The user may claim on their own play turn (as declarer, on dummy's turn too); not while bots finish or in review.
   const claimSeat = canShowHand && game?.phase === "play" ? claimSeatFor(game) : undefined;

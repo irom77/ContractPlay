@@ -26,6 +26,7 @@ MiniBridge hands carry a separate `[MiniBridge "Yes"]` tag in PBN exports, inclu
 - [ ] Time solo Expert bots (Simulation) and Hints on a real iPad (tablet first, phones second). If a turn or hint feels slow, reduce the thinking time.
 - [ ] Optional: rebuild `checkClaim` on the pure-TS solver. Claims work today.
 - [ ] BEN neural-network engine for solo custom bots and online bot seats (plan: [`docs/superpowers/plans/2026-11-27-ben-bot-engine.md`](docs/superpowers/plans/2026-11-27-ben-bot-engine.md)). Built in 0.1.88 (solo) and 0.1.89 (online tables), and switched on for signed-in players in 0.1.90, on the owner's own Ubuntu machine. In a trial on 2026-12-29, BEN 0.9.0.10 beat the solo Expert by 2.3 IMPs a board over 160 boards (95% interval 1.4 to 3.2).
+  - [x] BEN bid and card hints in solo and online with Expert fallback (0.1.94).
   - [x] Set up on the owner's machine by [Running the BEN service](docs/ben-bot-service.md), and its speed measured (2026-12-31).
   - [x] Tailscale key expiry turned off for that machine, and BEN came back by itself after a restart (2026-12-31).
   - [x] Play an online hand with BEN on a real iPad (2026-12-31: BEN answered all 13 requests, each within 2.2 seconds on its server).
